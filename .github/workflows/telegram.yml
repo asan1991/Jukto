@@ -1,0 +1,86 @@
+name: Telegram
+
+# After the Release workflow publishes a version, post it to the Telegram channel.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   TELEGRAM_BOT_TOKEN   token from @BotFather; the bot must be an admin of the channel
+#   TELEGRAM_CHAT_ID     the channel id, e.g. -1001234567890
+# Optional, to attach the .dmg files themselves (Telegram's normal bot limit is 50 MB, the disk images are larger):
+#   TELEGRAM_API_ID, TELEGRAM_API_HASH   from https://my.telegram.org → API development tools
+# Without the optional pair the post carries download links and SHA-256 sums instead of the files.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to post, e.g. v1.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.event.inputs.tag || github.event.workflow_run.head_branch }}
+      GH_TOKEN: ${{ github.token }}
+      BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+    steps:
+      - name: Check settings
+        run: |
+          if [ -z "$BOT_TOKEN" ] || [ -z "$CHAT_ID" ]; then
+            echo "::warning::TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID are not set — nothing posted."; echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+      - name: Download release files
+        if: env.SKIP != '1'
+        run: |
+          mkdir dist
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D dist -p '*.dmg' -p '*.sha256'
+          ls -lh dist
+      - name: Start a local Bot API server (uploads up to 2 GB)
+        if: env.SKIP != '1' && env.API_ID != '' && env.API_HASH != ''
+        run: |
+          # A bot must leave the cloud server once before a local one serves it (an error just means it already did).
+          curl -s "https://api.telegram.org/bot$BOT_TOKEN/logOut" >/dev/null || true
+          docker run -d --name tgapi -p 8081:8081 \
+            -e TELEGRAM_API_ID="$API_ID" -e TELEGRAM_API_HASH="$API_HASH" aiogram/telegram-bot-api:latest
+          for i in $(seq 1 30); do curl -s "http://127.0.0.1:8081/bot$BOT_TOKEN/getMe" | grep -q '"ok":true' && break; sleep 2; done
+          echo "API=http://127.0.0.1:8081" >> "$GITHUB_ENV"
+      - name: Post to the channel
+        if: env.SKIP != '1'
+        run: |
+          API="${API:-https://api.telegram.org}"
+          VERSION="${TAG#v}"
+          URL="https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          send() { curl -sS --fail-with-body "$API/bot$BOT_TOKEN/$1" "${@:2}" >/dev/null; }
+
+          TEXT="Jukto $VERSION
+          $URL
+
+          Apple Silicon (M1–M4): Jukto-$VERSION-AppleSilicon.dmg
+          Intel: Jukto-$VERSION-Intel.dmg
+
+          SHA-256:
+          $(cd dist && cat Jukto-"$VERSION"-*.dmg.sha256 2>/dev/null || cat Jukto-"$VERSION".sha256)"
+          TEXT="$(printf '%s\n' "$TEXT" | sed 's/^          //')"
+          send sendMessage --form-string chat_id="$CHAT_ID" --form-string text="$TEXT" \
+            --form-string disable_web_page_preview=true
+
+          for f in dist/Jukto-"$VERSION"-AppleSilicon.dmg dist/Jukto-"$VERSION"-Intel.dmg; do
+            [ -f "$f" ] || continue
+            SIZE=$(stat -c %s "$f")
+            if [ "$API" = "https://api.telegram.org" ] && [ "$SIZE" -gt 50000000 ]; then
+              echo "$(basename "$f") is $((SIZE/1048576)) MB: too big for the normal Bot API, link only."
+              continue
+            fi
+            send sendDocument --form-string chat_id="$CHAT_ID" -F document=@"$f" \
+              --form-string caption="$(basename "$f")" --max-time 1200
+          done

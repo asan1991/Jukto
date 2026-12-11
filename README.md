@@ -71,6 +71,10 @@ git tag v1.1.0 && git push origin v1.1.0
 
 GitHub Actions builds both disk images, the `.sha256` files and the release notes, and publishes the release. The in-app updater relies on the asset names `Jukto-<version>-AppleSilicon.dmg`, `Jukto-<version>-Intel.dmg` and `Jukto-<version>.sha256`.
 
+### Telegram
+
+After a release is published, the **Telegram** workflow posts it to the channel: version, link, SHA-256 sums and, if possible, the disk images themselves. Set these repository secrets (**Settings → Secrets and variables → Actions**): `TELEGRAM_BOT_TOKEN` (a bot from @BotFather, added to the channel as an admin) and `TELEGRAM_CHAT_ID` (the channel id, `-100…`). The disk images are larger than Telegram's 50 MB bot limit, so to attach them also add `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` from [my.telegram.org](https://my.telegram.org) (use a bot only for this: it is switched to a private Bot API server). To post an existing release again: **Actions → Telegram → Run workflow**.
+
 ## Responsible use
 
 Jukto is a tool for saving videos you have the right to save: your own, public-domain, Creative Commons, or where the owner or the site's terms allow it. You are responsible for how you use it. It does not and will not bypass DRM.
