@@ -36,7 +36,7 @@ enum ComponentUpdater {
     }
 
     // MARK: Jukto itself (GitHub Releases of JuktoConstants.appRepo)
-    static var appConfigured: Bool { !JuktoConstants.appRepo.contains("YOUR-GITHUB-USERNAME") }
+    static var appConfigured: Bool { !JuktoConstants.appRepo.isEmpty }
     private static var appRepoURL: String { "https://github.com/\(JuktoConstants.appRepo)" }
     private static var appDMGKind: String {
         #if arch(arm64)
@@ -68,7 +68,9 @@ enum ComponentUpdater {
         guard let sumsURL = URL(string: base + "Jukto-\(version).sha256"), let dmgURL = URL(string: base + name) else {
             throw JuktoError.message("Unexpected release name.")
         }
-        let sums = try await fetchText(sumsURL)
+        // Either one file for both disk images (Jukto-<ver>.sha256) or one per image (<image>.sha256).
+        var sums = (try? await fetchText(sumsURL)) ?? ""
+        if !sums.contains(name), let single = URL(string: base + name + ".sha256") { sums = (try? await fetchText(single)) ?? "" }
         guard let line = sums.split(separator: "\n").first(where: { $0.contains(name) }),
               let expected = firstHex64(String(line)) else {
             throw JuktoError.message("The release has no checksum for \(name) — download skipped.")
@@ -209,6 +211,24 @@ final class UpdateService: ObservableObject {
         do { latestAppTag = try await ComponentUpdater.latestApp() }
         catch { latestAppTag = nil; if !silent, errorMessage == nil { errorMessage = "Couldn't check Jukto: \(error.localizedDescription)" } }
         if !updateAvailable && !silent && errorMessage == nil { flash("Everything is up to date") }
+    }
+
+    /// Only Jukto itself (the footer "Jukto vX" button): one quick request to GitHub, nothing else is touched.
+    func checkApp() async {
+        guard !isChecking, !isUpdating else { return }
+        isChecking = true; errorMessage = nil
+        defer { isChecking = false }
+        do {
+            latestAppTag = try await ComponentUpdater.latestApp()
+            if appUpdateAvailable, let v = latestAppVersion {
+                statusMessage = nil
+                ToastCenter.shared.show("Jukto \(v) is available.", seconds: 2)
+            } else {
+                flash("Jukto \(JuktoConstants.appVersion) is the latest version")
+            }
+        } catch {
+            errorMessage = "Couldn't check for a new Jukto: \(error.localizedDescription)"
+        }
     }
 
     func updateAll() async {

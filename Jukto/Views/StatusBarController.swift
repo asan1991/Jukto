@@ -90,6 +90,7 @@ final class StatusBarController: NSObject {
         if NSApp.currentEvent?.type == .rightMouseUp {
             let menu = NSMenu()
             menu.addItem(withTitle: "Open Jukto", action: #selector(openMain), keyEquivalent: "").target = self
+            menu.addItem(withTitle: "About Jukto", action: #selector(openAbout), keyEquivalent: "").target = self
             menu.addItem(.separator())
             menu.addItem(withTitle: "Quit Jukto", action: #selector(quit), keyEquivalent: "q").target = self
             statusItem?.menu = menu
@@ -109,5 +110,6 @@ final class StatusBarController: NSObject {
         }
     }
     @objc private func openMain() { popover.performClose(nil); MainWindow.show() }
+    @objc private func openAbout() { popover.performClose(nil); AboutWindow.show() }
     @objc private func quit() { NSApp.terminate(nil) }
 }

@@ -8,7 +8,7 @@ struct SettingsView: View {
     @AppStorage(JuktoConstants.Keys.defaultFormat) private var defaultFormat = OutputFormat.mp4.rawValue
     @AppStorage(JuktoConstants.Keys.defaultResolution) private var defaultResolution = Resolution.best.rawValue
     @AppStorage(CompletionFeedback.soundKey) private var completionSound = "Glass"
-    @AppStorage(JuktoConstants.Keys.showThanksOnClose) private var showThanks = true
+    @AppStorage(SessionGate.protectKey) private var protectSessions = true
     @AppStorage(JuktoConstants.Keys.resumeOnLaunch) private var resumeOnLaunch = true
     @AppStorage(JuktoConstants.Keys.textScale) private var textScale = 1.0
 
@@ -39,7 +39,6 @@ struct SettingsView: View {
                 Text("Also ⌘+ and ⌘− (⌘0 resets).").font(.caption).foregroundStyle(.secondary)
             }
             Section("General") {
-                Toggle("Show the thank-you window when closing", isOn: $showThanks)
                 Toggle("Continue unfinished downloads when Jukto opens", isOn: $resumeOnLaunch)
             }
             Section("Notifications") {
@@ -55,14 +54,17 @@ struct SettingsView: View {
                         Label(p.displayName, systemImage: p.symbol)
                         Spacer()
                         if auth.isSignedIn(p) {
-                            Text("Signed in").font(.caption).foregroundStyle(Color.juktoSuccess)
+                            Text(auth.accountLabel(p) ?? "Signed in").font(.caption).foregroundStyle(Color.juktoSuccess)
+                            if protectSessions { Image(systemName: "touchid").foregroundStyle(.secondary).help("Unlocked with Touch ID") }
                             Button("Sign out") { auth.signOut(p) }
                         } else {
                             Button("Sign in…") { auth.requestLogin(p); MainWindow.show() }
                         }
                     }
                 }
-                Text("Sessions are stored encrypted in your Keychain. Jukto never sees or stores your password.")
+                Toggle("Unlock saved sign-ins with Touch ID", isOn: $protectSessions)
+                    .onChange(of: protectSessions) { _, _ in Task { await SessionGate.shared.lockAll() } }
+                Text("Sessions are stored encrypted in your Keychain, on this Mac only. Jukto never sees or stores your password. With Touch ID on, a saved sign-in is used only after you confirm it (once until Jukto quits, the Mac locks or 30 minutes pass); signing in to a different account always goes through the website.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Components") {
@@ -81,6 +83,10 @@ struct SettingsView: View {
             Section {
                 LabeledContent("Jukto", value: "v\(JuktoConstants.appVersion)")
                 LabeledContent("Made by", value: JuktoConstants.author)
+                HStack {
+                    Button("About Jukto…") { AboutWindow.show() }
+                    Link("GitHub", destination: JuktoConstants.githubURL)
+                }
             }
         }
         .formStyle(.grouped)

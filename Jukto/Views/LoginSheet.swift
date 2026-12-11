@@ -61,8 +61,33 @@ final class LoginController: NSObject, ObservableObject, WKNavigationDelegate, W
         finalizing = true
         try? await Task.sleep(nanoseconds: 1_200_000_000)    // let the site finish setting its cookies
         let cookies = await relevantCookies()
+        let previousAccount = CookieVault.load(platform).first { $0.name == "ds_user_id" }?.value
         CookieVault.save(cookies.map { StoredCookie($0) }, for: platform)
+        let label = await accountLabel(cookies)
+        if label != nil || previousAccount != cookies.first(where: { $0.name == "ds_user_id" })?.value {
+            CookieVault.setAccountLabel(label, for: platform)
+        }
+        await SessionGate.shared.markUnlocked(platform)  // just signed in with the password: no Touch ID right now
         finish(true)
+    }
+
+    /// "@name" of the account that just signed in, read by the site's own page (same origin, nothing leaves it).
+    /// Best effort: Instagram only; nil if the site doesn't answer within a few seconds.
+    private func accountLabel(_ cookies: [HTTPCookie]) async -> String? {
+        guard platform == .instagram,
+              let id = cookies.first(where: { $0.name == "ds_user_id" })?.value,
+              id.allSatisfy(\.isNumber) else { return nil }
+        let js = """
+        const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
+        const r = await fetch('/api/v1/users/' + id + '/info/', {headers: {'X-IG-App-ID': '936619743392459'},
+                              credentials: 'include', signal: ctl.signal});
+        const j = await r.json(); return (j && j.user && j.user.username) || null;
+        """
+        let name = try? await webView.callAsyncJavaScript(js, arguments: ["id": id], contentWorld: .defaultClient) as? String
+        if let name, !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "." || $0 == "_" }) {
+            return "@" + name
+        }
+        return "ID \(id)"
     }
 
     func confirmManually() {
@@ -128,7 +153,7 @@ struct LoginSheet: View {
                 Image(systemName: "lock.shield.fill").font(.system(size: 26)).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Sign in to \(platform.displayName)").font(.headline)
-                    Text("Your password goes straight to the website — Jukto never sees it. Only the session is kept, encrypted in your Keychain, and you can remove it any time in Settings.")
+                    Text("Your password goes straight to the website — Jukto never sees or stores it. Only the session is kept, encrypted in your Keychain and unlocked with Touch ID. Remove it any time in Settings → Accounts.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)

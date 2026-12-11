@@ -1,17 +1,11 @@
 import SwiftUI
 import AppKit
 
-/// The red close button shows the thank-you window first; closing THAT window hides (not destroys) the main window.
+/// The red close button hides (not destroys) the main window, so it reopens instantly from the menu bar or Dock.
 final class WindowCloseInterceptor: NSObject, NSWindowDelegate {
     static let shared = WindowCloseInterceptor()
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        Task { @MainActor in
-            if UserDefaults.standard.bool(forKey: JuktoConstants.Keys.showThanksOnClose) {
-                AppState.shared.showDonation = true
-            } else {
-                sender.orderOut(nil)
-            }
-        }
+        sender.orderOut(nil)
         return false
     }
 }

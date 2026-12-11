@@ -9,6 +9,7 @@ Jukto/Jukto.entitlements
 Jukto/Resources/bin/*
 !Jukto/Resources/bin/.gitkeep
 Jukto/Resources/ffmpeg-tag.txt
+Jukto/Resources/components.txt
 
 # macOS / editors
 .DS_Store

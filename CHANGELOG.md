@@ -3,6 +3,29 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0]
+
+### Added
+- **About Jukto** window (Jukto menu → About Jukto, the menu-bar icon's right-click menu, or Settings): version and build, a **GitHub** button, a one-click check for a newer Jukto, the app's SHA-256, and the MBank / USDT QR codes and USDT address (unchanged).
+- Click **Jukto v…** in the footer to look for a newer Jukto on GitHub. If there is one, the update banner offers it.
+- Saved sign-ins are unlocked with **Touch ID** (or the Mac password on Macs without Touch ID): once until Jukto quits, the Mac locks or sleeps, or 30 minutes pass without use. Settings → Accounts shows which account is saved (e.g. the Instagram @name) and can turn the Touch ID lock off.
+- GitHub Actions: every push is compiled; pushing a `v*` tag builds both disk images with their checksums and publishes the release.
+
+### Changed
+- The thank-you card no longer appears when the window is closed or Jukto quits. Its QR codes moved into About Jukto.
+- Instagram stories (and the other sites Jukto can sign in to) now use only Jukto's own saved sign-in, sent with the same browser identity it was created with. Jukto no longer reads Chrome / Brave / Edge / Safari cookies for these sites, which caused repeated macOS Keychain password prompts. Renewed cookies are saved back, so the session lasts instead of asking to sign in again.
+- Other sites try the cookies of at most two browsers (the default one first), and only when the site asks for a login.
+- Downloads use 8 connections instead of 16, which sites throttled or blocked.
+
+### Fixed
+- Cancelling or replacing an analysis now stops yt-dlp at once instead of leaving it running.
+- A failed download is no longer retried 3 more times when retrying cannot help (removed video, unsupported link, full disk, 404…).
+- Reading a large analysis answer was quadratic; it is now linear (faster analysis of big playlists and 8K videos).
+- ffprobe runs once per file instead of up to three times.
+- The saved analysis, which can contain the site's session cookies, is written to a private temporary folder (0700/0600) and removed after use.
+- The in-app updater accepts both `Jukto-<ver>.sha256` and `<image>.sha256` checksum files (1.0.3 was published with the second kind).
+- The release build scripts require deno's published checksum, and the bundled component versions can be pinned (`YTDLP_VERSION`, `FFMPEG_TAG`, `DENO_VERSION`).
+
 ## [1.0.3]
 
 ### Fixed

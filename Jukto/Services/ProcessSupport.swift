@@ -80,8 +80,11 @@ final class LockedLines: @unchecked Sendable {
     }
 }
 
+/// Splits a byte stream into lines. Each byte is scanned once and the consumed prefix is dropped in one step per
+/// chunk, so a single multi-megabyte line (the `yt-dlp -J` answer) costs O(n) instead of O(n²).
 final class LineSplitter: @unchecked Sendable {
     private var buffer = Data()
+    private var scanned = 0                 // bytes of `buffer` already known to hold no line break
     private let lock = NSLock()
     private let onLine: @Sendable (String) -> Void
     init(_ onLine: @escaping @Sendable (String) -> Void) { self.onLine = onLine }
@@ -91,16 +94,30 @@ final class LineSplitter: @unchecked Sendable {
         var out: [String] = []
         lock.lock()
         buffer.append(data)
-        while let idx = buffer.firstIndex(where: { $0 == 0x0A || $0 == 0x0D }) {
-            out.append(String(decoding: buffer[buffer.startIndex..<idx], as: UTF8.self))
-            buffer.removeSubrange(buffer.startIndex...idx)
+        let consumed: Int = buffer.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Int in
+            let bytes = raw.bindMemory(to: UInt8.self)
+            var lineStart = 0
+            var i = scanned
+            while i < bytes.count {
+                let b = bytes[i]
+                if b == 0x0A || b == 0x0D {
+                    if i > lineStart {
+                        out.append(String(decoding: UnsafeBufferPointer(rebasing: bytes[lineStart..<i]), as: UTF8.self))
+                    }
+                    lineStart = i + 1
+                }
+                i += 1
+            }
+            return lineStart
         }
+        if consumed > 0 { buffer = buffer.count > consumed ? Data(buffer.dropFirst(consumed)) : Data() }
+        scanned = buffer.count
         lock.unlock()
         out.forEach(onLine)
     }
 
     func flush() {
-        lock.lock(); let rest = buffer; buffer = Data(); lock.unlock()
+        lock.lock(); let rest = buffer; buffer = Data(); scanned = 0; lock.unlock()
         if !rest.isEmpty { onLine(String(decoding: rest, as: UTF8.self)) }
     }
 }
@@ -112,6 +129,21 @@ func runProcess(_ executable: String,
                 handle: ProcessHandle? = nil,
                 onOut: @escaping @Sendable (String) -> Void = { _ in },
                 onErr: @escaping @Sendable (String) -> Void = { _ in }) async throws -> Int32 {
+    // Cancelling the calling Task (e.g. a new analysis replacing the old one) terminates the child process at once,
+    // instead of leaving yt-dlp running in the background until it finishes on its own.
+    let handle = handle ?? ProcessHandle()
+    return try await withTaskCancellationHandler {
+        try await launchProcess(executable, arguments, handle: handle, onOut: onOut, onErr: onErr)
+    } onCancel: {
+        handle.cancel()
+    }
+}
+
+private func launchProcess(_ executable: String,
+                           _ arguments: [String],
+                           handle: ProcessHandle?,
+                           onOut: @escaping @Sendable (String) -> Void,
+                           onErr: @escaping @Sendable (String) -> Void) async throws -> Int32 {
     try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Int32, Error>) in
         let p = Process()
         p.executableURL = URL(fileURLWithPath: executable)

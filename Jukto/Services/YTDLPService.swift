@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 
 actor YTDLPService {
     static let shared = YTDLPService()
@@ -23,7 +24,7 @@ actor YTDLPService {
 
         if platform == .reddit, let resolved = try? await RedditResolver.resolve(url) { return resolved }
 
-        // 1. the normal way (with the sign-in saved in Jukto, if any)
+        // 1. the normal way (with the sign-in saved in Jukto, if any — unlocked with Touch ID)
         let first: JuktoError
         do {
             return try await infoAttempt(url: url, platform: platform, extra: [], browser: nil)
@@ -36,12 +37,19 @@ actor YTDLPService {
             md.impersonate = true
             return md
         }
+        if Task.isCancelled { throw CancellationError() }
 
-        // 3. the sign-in of a browser the person already uses (Chrome, Brave, Edge, Firefox, Safari) — only when the
-        //    site wants a login (or is unknown), and only after everything above failed.
-        let wantsLogin = AuthDetector.looksLikeAuthError(first.localizedDescription)
-        if wantsLogin || platform == .unknown {
-            for b in Self.installedBrowsers() {
+        // 3. Sites Jukto can sign in to (Instagram, YouTube, X, TikTok, Reddit) use Jukto's own saved sign-in only:
+        //    no more reading other browsers' cookies, which made macOS ask for the Keychain password again and again.
+        if case .authRequired = first { throw first }
+        if platform == .instagram, url.path.contains("/stories/"), !CookieVault.hasLogin(.instagram) {
+            throw JuktoError.authRequired(.instagram, first.localizedDescription)   // stories always need an account
+        }
+        if platform.supportsLogin { throw first }
+
+        // 4. Other sites: the sign-in of the browser the person uses, only when the site actually asks for a login.
+        if AuthDetector.looksLikeAuthError(first.localizedDescription) {
+            for b in Self.installedBrowsers().prefix(2) {
                 if Task.isCancelled { throw CancellationError() }
                 if var md = try? await infoAttempt(url: url, platform: platform, extra: [], browser: b) {
                     md.browser = b
@@ -49,24 +57,22 @@ actor YTDLPService {
                 }
             }
         }
-
-        // 4. nothing worked. Stories are tried without an account first; only now is the sign-in offered.
-        if case .authRequired = first { throw first }
-        if platform == .instagram, url.path.contains("/stories/"), !CookieVault.hasLogin(.instagram) {
-            throw JuktoError.authRequired(.instagram, first.localizedDescription)
-        }
         throw first
     }
 
-    /// Browsers on this Mac whose cookies yt-dlp can read, in the order they are tried.
+    /// Browsers on this Mac whose cookies yt-dlp can read: the default browser first.
     private static func installedBrowsers() -> [String] {
         let fm = FileManager.default
         let home = NSHomeDirectory()
         let known: [(String, String)] = [
             ("chrome", "Google Chrome"), ("brave", "Brave Browser"), ("edge", "Microsoft Edge"),
             ("firefox", "Firefox"), ("vivaldi", "Vivaldi"), ("opera", "Opera"), ("safari", "Safari")]
-        return known.filter { fm.fileExists(atPath: "/Applications/\($0.1).app") || fm.fileExists(atPath: home + "/Applications/\($0.1).app") }
-            .map(\.0)
+        let installed = known.filter {
+            fm.fileExists(atPath: "/Applications/\($0.1).app") || fm.fileExists(atPath: home + "/Applications/\($0.1).app")
+        }
+        let defaultApp = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!)?
+            .deletingPathExtension().lastPathComponent
+        return (installed.filter { $0.1 == defaultApp } + installed.filter { $0.1 != defaultApp }).map(\.0)
     }
 
     /// Extra arguments that make YouTube hand over EVERY format, 8K included: the default clients plus android_vr
@@ -76,10 +82,12 @@ actor YTDLPService {
     }
 
     private func infoAttempt(url: URL, platform: Platform, extra: [String], browser: String?) async throws -> VideoMetadata {
-        let cookies = browser == nil ? TempCookieFile(platform: platform) : nil
-        defer { cookies?.cleanup() }
+        var cookies: TempCookieFile?
+        if browser == nil { cookies = try await TempCookieFile.forSavedLogin(platform) }
+        defer { cookies?.finish(saveBackTo: platform) }
 
         var args = Self.baseArgs + ["-J", "--no-playlist", "--skip-download", "--socket-timeout", "20"] + extra
+        if cookies != nil { args += Self.sessionArgs(platform) }
         if platform == .youtube { args += Self.youtubeArgs() }
         if let b = browser { args += ["--cookies-from-browser", b] }
         if let c = cookies { args += ["--cookies", c.url.path] }
@@ -106,14 +114,19 @@ actor YTDLPService {
         try JuktoEnvironment.ensureExecutable(JuktoEnvironment.ffmpegPath)
 
         let useBrowser = metadata.browser
-        let cookies: TempCookieFile? = useBrowser != nil ? nil
-            : (metadata.cookies.isEmpty ? TempCookieFile(platform: metadata.platform) : TempCookieFile(cookies: metadata.cookies))
-        defer { cookies?.cleanup() }
+        let savedLogin = useBrowser == nil && metadata.cookies.isEmpty
+        var cookies: TempCookieFile?
+        if useBrowser == nil {
+            if savedLogin { cookies = try await TempCookieFile.forSavedLogin(metadata.platform) }
+            else { cookies = TempCookieFile(cookies: metadata.cookies) }
+        }
+        defer { if savedLogin { cookies?.finish(saveBackTo: metadata.platform) } else { cookies?.cleanup() } }
 
         var args: [String] = Self.baseArgs + [
             "--no-playlist", "--newline", "--progress", "--no-mtime",
-            // speed: 16 parallel fragment connections, big read buffer, auto re-extract when a site throttles
-            "-N", "16", "--buffer-size", "1M", "--throttled-rate", "100K",
+            // speed: 8 parallel fragment connections (16 made sites throttle or block, and 2 downloads at once
+            // meant 32 connections), big read buffer, auto re-extract when a site throttles
+            "-N", "8", "--buffer-size", "1M", "--throttled-rate", "100K",
             "--retries", "10", "--fragment-retries", "10", "--socket-timeout", "20",
             "--progress-template",
             "download:CLIPPROG %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.speed)s %(progress.eta)s",
@@ -131,6 +144,7 @@ actor YTDLPService {
                      "--downloader-args", "ffmpeg_i:-multiple_requests 1 -probesize 5M -analyzeduration 3M -reconnect 1 -reconnect_streamed 1"]
         }
         if let c = cookies { args += ["--cookies", c.url.path] }
+        if savedLogin, cookies != nil { args += Self.sessionArgs(metadata.platform) }
         if let b = useBrowser { args += ["--cookies-from-browser", b] }
         if metadata.sniffed {                       // look like the browser that found the stream
             args += ["--user-agent", JuktoConstants.browserUserAgent]
@@ -178,11 +192,11 @@ actor YTDLPService {
         let plain = ["--", metadata.downloadURL.absoluteString]
         var plans: [[String]] = []
         var infoFile: URL?
-        if let box = metadata.info {
-            let u = FileManager.default.temporaryDirectory.appendingPathComponent("jukto-info-\(UUID().uuidString).json")
-            if (try? box.data.write(to: u, options: .atomic)) != nil { infoFile = u; plans.append(["--load-info-json", u.path]) }
+        // The saved analysis can hold the site's session cookies, so it goes in a private (0700/0600) folder.
+        if let box = metadata.info, let u = PrivateTemp.write(box.data, name: "info.json") {
+            infoFile = u; plans.append(["--load-info-json", u.path])
         }
-        defer { if let f = infoFile { try? FileManager.default.removeItem(at: f) } }
+        defer { if let f = infoFile { PrivateTemp.remove(f) } }
         if metadata.platform == .youtube {
             // "Download 8K by any means": fresh extraction with the extra clients, then another client set,
             // then any best video+audio into MKV (holds every codec).
@@ -198,8 +212,9 @@ actor YTDLPService {
             result = try await attempt(tail)
             if handle.isCancelled { break }
             if result.code == 0, let p = result.path, FileManager.default.fileExists(atPath: p) { break }
-            // A sign-in problem is not fixed by another try with the same account.
-            if AuthDetector.looksLikeAuthError(result.errors.lines.joined(separator: " ")) { break }
+            // A sign-in problem, a removed video, a full disk… are not fixed by trying again: stop at once.
+            let text = result.errors.lines.joined(separator: " ")
+            if AuthDetector.looksLikeAuthError(text) || Self.isFinalError(text) { break }
         }
 
         if handle.isCancelled { throw CancellationError() }
@@ -210,6 +225,23 @@ actor YTDLPService {
     }
 
     // MARK: helpers
+    /// Errors that another extraction attempt cannot fix.
+    private static let finalMarkers = [
+        "unsupported url", "video unavailable", "has been removed", "is not available in your country",
+        "no space left on device", "permission denied", "read-only file system", "drm", "http error 404",
+        "http error 410", "this live event will begin", "premieres in", "is offline"
+    ]
+    static func isFinalError(_ text: String) -> Bool {
+        let l = text.lowercased()
+        return finalMarkers.contains { l.contains($0) }
+    }
+
+    /// Instagram ties a session to the browser that created it: send the same browser identity Jukto signed in with,
+    /// so the saved session is not flagged as suspicious and thrown away.
+    private static func sessionArgs(_ p: Platform) -> [String] {
+        p == .instagram ? ["--user-agent", JuktoConstants.browserUserAgent] : []
+    }
+
     private static func classify(_ err: LockedLines, platform: Platform, hadCookies: Bool, code: Int32) -> JuktoError {
         let msg = err.lastError ?? "yt-dlp exited with code \(code)"
         if platform.supportsLogin, AuthDetector.looksLikeAuthError(err.lines.joined(separator: " ")) {
