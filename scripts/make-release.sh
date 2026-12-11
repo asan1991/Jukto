@@ -12,6 +12,7 @@
 #   UNIVERSAL=1 ./scripts/make-release.sh   -> also a universal .dmg (both CPUs in one, larger)
 #   SKIP_FETCH=1 ./scripts/make-release.sh  -> reuse the components already downloaded
 #   NO_LAUNCH=1 ./scripts/make-release.sh   -> don't open the app at the end
+#   OUT_DIR=dist ./scripts/make-release.sh  -> put the files somewhere other than the Desktop (used by CI)
 set -euo pipefail
 trap 'echo "✗ Failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 cd "$(dirname "$0")/.."
@@ -35,7 +36,7 @@ xcodebuild -project Jukto.xcodeproj -scheme Jukto -configuration Release -derive
 APP="build/Build/Products/Release/Jukto.app"
 ENT="Jukto/Jukto.entitlements"
 [ -d "$APP" ] || { echo "Build failed"; exit 1; }
-DESK="$HOME/Desktop"
+DESK="${OUT_DIR:-$HOME/Desktop}"; mkdir -p "$DESK"; DESK="$(cd "$DESK" && pwd)"
 
 # Nested tools are signed first and the app last, so the app's seal covers everything.
 sign_app() {
@@ -95,7 +96,8 @@ ARM_APP="$(make_thin arm64)";  make_dmg "$ARM_APP"  "Jukto-$VERSION-AppleSilicon
 X86_APP="$(make_thin x86_64)"; make_dmg "$X86_APP" "Jukto-$VERSION-Intel"
 [ "${UNIVERSAL:-0}" = "1" ] && make_dmg "$APP" "Jukto-$VERSION-Universal"
 
-( cd "$DESK" && shasum -a 256 Jukto-"$VERSION"-*.dmg > "Jukto-$VERSION.sha256" )
+( cd "$DESK" && shasum -a 256 Jukto-"$VERSION"-*.dmg > "Jukto-$VERSION.sha256"
+  for d in Jukto-"$VERSION"-*.dmg; do shasum -a 256 "$d" > "$d.sha256"; done )
 {
   echo "$(app_sha "$ARM_APP")  Jukto $VERSION AppleSilicon (shown in the app)"
   echo "$(app_sha "$X86_APP")  Jukto $VERSION Intel (shown in the app)"

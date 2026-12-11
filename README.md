@@ -6,7 +6,7 @@
 
 <p align="center">
   A small, fast, native macOS video downloader. A clean SwiftUI front-end for <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>.<br>
-  No tracking · no accounts · no automatic updates.
+  No tracking · no automatic updates.
 </p>
 
 ---
@@ -21,14 +21,14 @@
 - **Capture browser** for sites yt-dlp can't read on its own. DRM-protected streams are detected and refused.
 - **Menu-bar status** with progress, a completion sound and a notification.
 - **Light and dark.** A minimal day/night switch in the window corner and in Settings.
-- **Private.** Jukto collects nothing and sends nothing anywhere. Site sign-ins are kept in your Keychain.
+- **Private.** Jukto collects nothing and sends nothing anywhere. Site sign-ins (Instagram stories, private videos) are kept encrypted in your Keychain and unlocked with Touch ID; your password only ever goes to the site itself.
 - **Universal.** Separate builds for Apple Silicon and Intel Macs; macOS 14 or newer.
 
 ## Install
 
 1. Download the disk image for your Mac from the [Releases](../../releases) page:
-   - `Jukto-1.0.3-AppleSilicon.dmg` — M1 / M2 / M3 / M4 Macs
-   - `Jukto-1.0.3-Intel.dmg` — Intel Macs
+   - `Jukto-<version>-AppleSilicon.dmg` — M1 / M2 / M3 / M4 Macs
+   - `Jukto-<version>-Intel.dmg` — Intel Macs
 2. Open it and drag **Jukto** into **Applications**.
 3. First launch: the app is not notarized, so macOS asks for confirmation. Open **System Settings → Privacy & Security**, scroll down and press **Open Anyway**. Or run once in Terminal:
    ```bash
@@ -39,7 +39,10 @@ Not sure which Mac you have? Apple menu → **About This Mac**: "Chip: Apple M�
 
 ## Updates
 
-Jukto never checks for updates on its own. When you want fresh `yt-dlp` / `ffmpeg` components (sites change often), click **yt-dlp** in the footer or use **Settings → Check for Updates**. Downloads go over HTTPS, are verified against the publisher's SHA-256 and self-tested before use. The same click also looks for a newer Jukto on this repository's [Releases](../../releases) page and downloads the disk image for your Mac.
+Jukto never checks for updates on its own.
+
+- **Jukto itself:** click **Jukto v…** in the footer (or **About Jukto → Check for Updates**). If this repository's [Releases](../../releases) page has a newer version, press **Update**: the disk image for your Mac is downloaded, checked against the release's SHA-256 and opened.
+- **yt-dlp / ffmpeg** (sites change often): click **yt-dlp** in the footer or use **Settings → Check for Updates**. Downloads go over HTTPS, are verified against the publisher's SHA-256 and self-tested before use.
 
 ## Build from source
 
@@ -47,16 +50,26 @@ Requirements: macOS 14+, full Xcode, [XcodeGen](https://github.com/yonaskolb/Xco
 
 ```bash
 brew install xcodegen
-git clone https://github.com/<your-username>/Jukto.git
+git clone https://github.com/asan1991/Jukto.git
 cd Jukto
 ./scripts/make-release.sh
 ```
 
-This downloads and verifies the bundled components, builds the app and puts `Jukto-1.0.3-AppleSilicon.dmg` and `Jukto-1.0.3-Intel.dmg` on your Desktop. For a quick development build:
+This downloads and verifies the bundled components, builds the app and puts `Jukto-<version>-AppleSilicon.dmg` and `Jukto-<version>-Intel.dmg` on your Desktop (the version comes from `MARKETING_VERSION` in `project.yml`). For a quick development build:
 
 ```bash
 ./scripts/fetch-binaries.sh && xcodegen generate && open Jukto.xcodeproj
 ```
+
+## Publishing a release
+
+Bump `MARKETING_VERSION` in `project.yml`, add the version to `CHANGELOG.md`, then push a tag:
+
+```bash
+git tag v1.1.0 && git push origin v1.1.0
+```
+
+GitHub Actions builds both disk images, the `.sha256` files and the release notes, and publishes the release. The in-app updater relies on the asset names `Jukto-<version>-AppleSilicon.dmg`, `Jukto-<version>-Intel.dmg` and `Jukto-<version>.sha256`.
 
 ## Responsible use
 

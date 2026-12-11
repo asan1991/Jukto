@@ -18,12 +18,16 @@ enum JuktoConstants {
     static let clipboardPollInterval: TimeInterval = 1.0
     static let minClipLength: Double = 1
     static let ytdlpRepo = "yt-dlp/yt-dlp"
-    /// GitHub repository that hosts Jukto's own releases, as "username/Jukto". Replace YOUR-GITHUB-USERNAME once.
-    static let appRepo = "YOUR-GITHUB-USERNAME/Jukto"
+    /// GitHub repository that hosts Jukto's source and its releases.
+    static let appRepo = "asan1991/Jukto"
+    static let githubURL = URL(string: "https://github.com/asan1991/Jukto")!
     static let homebrewPaths = ["/opt/homebrew/bin", "/usr/local/bin"]
 
     static var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+    }
+    static var buildNumber: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
     }
     static var userAgent: String { "Jukto/\(appVersion) (macOS)" }
     /// Used only in the sign-in window so sites such as Google accept it as a normal Safari.
@@ -37,7 +41,6 @@ enum JuktoConstants {
         static let defaultFormat = "defaultFormat"
         static let defaultResolution = "defaultResolution"
         static let appearance = "appearance"          // "system" | "light" | "dark"
-        static let showThanksOnClose = "showThanksOnClose"
         static let textScale = "textScale"            // 0.8 … 2.0, ⌘+ / ⌘− / ⌘0
         static let resumeOnLaunch = "resumeOnLaunch"
     }

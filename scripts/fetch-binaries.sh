@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# Downloads the LATEST yt-dlp, ffmpeg, ffprobe and deno as universal (Apple Silicon + Intel) binaries
+# Downloads yt-dlp, ffmpeg, ffprobe and deno as universal (Apple Silicon + Intel) binaries
 # into Jukto/Resources/bin, verifying every download against the publisher's SHA-256.
+#
+# Versions: the latest release of each by default. Pin them for a reproducible build with
+#   YTDLP_VERSION=2025.12.08  FFMPEG_TAG=n7.1-2  DENO_VERSION=v2.5.6  ./scripts/fetch-binaries.sh
+# (the versions actually used are written to Jukto/Resources/components.txt).
 set -euo pipefail
 trap 'echo "✗ Failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 
@@ -15,7 +19,8 @@ sha_check() { # file expected
 
 # ---------- yt-dlp (single universal2 binary) — uses GitHub's /latest/download alias, no API quota
 echo "→ yt-dlp"
-Y="https://github.com/yt-dlp/yt-dlp/releases/latest/download"
+if [ -n "${YTDLP_VERSION:-}" ]; then Y="https://github.com/yt-dlp/yt-dlp/releases/download/$YTDLP_VERSION"
+else Y="https://github.com/yt-dlp/yt-dlp/releases/latest/download"; fi
 echo "  $Y/yt-dlp_macos"
 curl -fL --retry 3 "$Y/yt-dlp_macos" -o "$DEST/yt-dlp"
 curl -fsSL --retry 3 "$Y/SHA2-256SUMS" -o "$TMP/sums"
@@ -28,7 +33,7 @@ echo "  yt-dlp verified"
 # GitHub shows a SHA-256 for every release asset; we read it from the release page and verify against it.
 S="https://github.com/shaka-project/static-ffmpeg-binaries"
 echo "→ ffmpeg / ffprobe"
-STAG="$(curl -fsSL --connect-timeout 20 -o /dev/null -w '%{url_effective}' "$S/releases/latest" | sed 's#.*/tag/##')"
+STAG="${FFMPEG_TAG:-$(curl -fsSL --connect-timeout 20 -o /dev/null -w '%{url_effective}' "$S/releases/latest" | sed 's#.*/tag/##')}"
 [ -n "$STAG" ] || { echo "✗ Couldn't read the latest ffmpeg release tag" >&2; exit 1; }
 echo "  release $STAG"
 curl -fsSL --connect-timeout 20 --retry 3 "$S/releases/expanded_assets/$STAG" -o "$TMP/ffassets.html"
@@ -55,17 +60,27 @@ printf '%s' "$STAG" > "$DEST/../ffmpeg-tag.txt"      # lets the app know which f
 
 # ---------- deno (JavaScript runtime that YouTube downloads need)
 echo "→ deno"
+if [ -n "${DENO_VERSION:-}" ]; then D="https://github.com/denoland/deno/releases/download/$DENO_VERSION"
+else D="https://github.com/denoland/deno/releases/latest/download"; fi
 for arch in aarch64 x86_64; do
-  U="https://github.com/denoland/deno/releases/latest/download/deno-$arch-apple-darwin.zip"
+  U="$D/deno-$arch-apple-darwin.zip"
   echo "  $U"
   curl -fL --retry 3 "$U" -o "$TMP/deno-$arch.zip"
-  if curl -fsSL "$U.sha256sum" -o "$TMP/deno-$arch.sha" 2>/dev/null; then
-    sha_check "$TMP/deno-$arch.zip" "$(awk '{print $1}' "$TMP/deno-$arch.sha")"
-  fi
+  # The checksum is required: an unverified runtime is never bundled.
+  curl -fsSL --retry 3 "$U.sha256sum" -o "$TMP/deno-$arch.sha" || { echo "✗ No published checksum for deno ($arch)" >&2; exit 1; }
+  WANT="$(awk '{print $1}' "$TMP/deno-$arch.sha")"
+  [ "${#WANT}" = 64 ] || { echo "✗ Bad deno checksum file ($arch)" >&2; exit 1; }
+  sha_check "$TMP/deno-$arch.zip" "$WANT"
   mkdir -p "$TMP/deno-$arch.d"; unzip -oq "$TMP/deno-$arch.zip" -d "$TMP/deno-$arch.d"
 done
 lipo -create "$TMP/deno-aarch64.d/deno" "$TMP/deno-x86_64.d/deno" -output "$DEST/deno"
 
 chmod +x "$DEST"/*; xattr -cr "$DEST" || true
+{
+  echo "yt-dlp  $("$DEST/yt-dlp" --version 2>/dev/null || echo "${YTDLP_VERSION:-latest}")"
+  echo "ffmpeg  $STAG"
+  echo "deno    $("$DEST/deno" --version 2>/dev/null | head -1 | awk '{print $2}' || echo "${DENO_VERSION:-latest}")"
+} > "$DEST/../components.txt"
+cat "$DEST/../components.txt"
 echo; echo "✓ Components in $DEST"
 for f in yt-dlp ffmpeg ffprobe deno; do printf '  %-8s %s\n' "$f" "$(lipo -archs "$DEST/$f")"; done

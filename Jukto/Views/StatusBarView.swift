@@ -5,23 +5,8 @@ struct StatusBarView: View {
     @EnvironmentObject var downloads: DownloadViewModel
     @EnvironmentObject var updates: UpdateService
     @EnvironmentObject var monitor: ClipboardMonitor
-    @State private var checksum: String?
 
-    var body: some View {
-        VStack(spacing: 0) {
-            if let sum = checksum {
-                HStack(spacing: 6) {
-                    Text("SHA-256 · \(AppChecksum.variant)").fontWeight(.semibold)
-                    Text(sum).font(.system(size: 10, design: .monospaced)).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
-                    Spacer(minLength: 0)
-                }
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 20).padding(.top, 6)
-            }
-            bar
-        }
-    }
+    var body: some View { bar }
 
     private var bar: some View {
         HStack(spacing: 10) {
@@ -45,20 +30,15 @@ struct StatusBarView: View {
             .disabled(updates.isChecking || updates.isUpdating)
             .help("Check for updates")
 
+            // Jukto's own version — click to look for a newer Jukto on GitHub
             Button {
-                Task {
-                    let sum = await Task.detached(priority: .utility) { try? AppChecksum.compute() }.value
-                    guard let sum else { ToastCenter.shared.show("Couldn't compute the SHA-256.", seconds: 2); return }
-                    checksum = sum
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(sum, forType: .string)
-                    ToastCenter.shared.show("SHA-256 copied to clipboard.", seconds: 2)
-                }
+                Task { await updates.checkApp() }
             } label: {
                 Text("· Jukto v\(JuktoConstants.appVersion)")
             }
             .buttonStyle(.plain)
-            .help("Show this app's SHA-256 (the same value is in the release's in-app checksum file) and copy it")
+            .disabled(updates.isChecking || updates.isUpdating)
+            .help("Check GitHub for a newer Jukto")
 
             // Clickable attribution — opens the Telegram link
             Link(destination: JuktoConstants.telegramURL) {

@@ -1,0 +1,63 @@
+name: Release
+
+# Push a tag like v1.1.0 → builds both disk images, checksums and release notes, and publishes a GitHub release.
+# The in-app updater downloads Jukto-<ver>-AppleSilicon.dmg / Jukto-<ver>-Intel.dmg and checks them against
+# Jukto-<ver>.sha256 (or <image>.sha256), so these names must not change.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v1.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      # Optional pins for reproducible builds (empty = latest release of each component).
+      YTDLP_VERSION: ${{ vars.YTDLP_VERSION }}
+      FFMPEG_TAG: ${{ vars.FFMPEG_TAG }}
+      DENO_VERSION: ${{ vars.DENO_VERSION }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Check the tag matches project.yml
+        run: |
+          VERSION="${TAG#v}"
+          IN_PROJECT="$(sed -n 's/.*MARKETING_VERSION: *"\([^"]*\)".*/\1/p' project.yml | head -1)"
+          [ "$VERSION" = "$IN_PROJECT" ] || { echo "Tag $TAG but project.yml says $IN_PROJECT"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build disk images
+        run: OUT_DIR=dist NO_LAUNCH=1 ./scripts/make-release.sh "$VERSION"
+      - name: Release notes
+        run: |
+          {
+            awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md
+            echo
+            echo "### Bundled components"
+            echo '```'
+            cat Jukto/Resources/components.txt 2>/dev/null || true
+            echo '```'
+            echo
+            cat "dist/Jukto-$VERSION-release-notes.md"
+          } > dist/notes.md
+          cat dist/notes.md
+      - name: Publish
+        run: |
+          FILES=(dist/Jukto-"$VERSION"-*.dmg dist/Jukto-"$VERSION"-*.dmg.sha256 dist/Jukto-"$VERSION".sha256 dist/Jukto-"$VERSION"-in-app.sha256)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            gh release create "$TAG" "${FILES[@]}" --title "Jukto $VERSION" --notes-file dist/notes.md
+          fi

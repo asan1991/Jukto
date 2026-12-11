@@ -6,6 +6,7 @@ struct ContentView: View {
     @EnvironmentObject var auth: AuthCoordinator
     @EnvironmentObject var updates: UpdateService
     @EnvironmentObject var app: AppState
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(spacing: 0) {
@@ -58,16 +59,8 @@ struct ContentView: View {
                          onPick: { md in main.useSniffed(md) },
                          onPage: { u in main.urlText = u.absoluteString; main.analyze(userInitiated: true) })
         }
-        .overlay {
-            // A plain in-window overlay, not a sheet: no extra window is created, so it opens and closes instantly.
-            if app.showDonation {
-                DonationView {
-                    app.showDonation = false
-                    if app.quitRequested { app.quitConfirmed = true; NSApp.terminate(nil) } else { MainWindow.hide() }
-                }
-            }
-        }
         .overlay { ToastOverlay() }
+        .onAppear { AboutWindow.opener = openWindow }
     }
 
     private var header: some View {

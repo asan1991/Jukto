@@ -10,17 +10,12 @@ final class AppState: ObservableObject {
     let monitor = ClipboardMonitor()
     let updates = UpdateService()
     let auth = AuthCoordinator()
-    @Published var showDonation = false
-    /// True when the thank-you card was opened by Cmd+Q / Quit, so closing it quits the app.
-    var quitRequested = false
-    var quitConfirmed = false
     private var bag = Set<AnyCancellable>()
 
     private init() {
         UserDefaults.standard.register(defaults: [
             JuktoConstants.Keys.clipboardMonitoring: true,
             JuktoConstants.Keys.autoAnalyze: true,
-            JuktoConstants.Keys.showThanksOnClose: true,
             JuktoConstants.Keys.resumeOnLaunch: true,
             JuktoConstants.Keys.textScale: 1.0,
             JuktoConstants.Keys.defaultResolution: Resolution.best.rawValue
@@ -60,6 +55,16 @@ final class AppState: ObservableObject {
     }
 }
 
+/// Opens the "About Jukto" window from anywhere (menus, Settings, AppKit code).
+enum AboutWindow {
+    static let id = "about"
+    @MainActor static var opener: OpenWindowAction?
+    @MainActor static func show() {
+        NSApp.activate(ignoringOtherApps: true)
+        opener?(id: id)          // a Window scene is single: this brings the open one to the front
+    }
+}
+
 enum MainWindow {
     @MainActor static func hide() {
         NSApp.windows.first { $0.identifier?.rawValue == JuktoConstants.mainWindowIdentifier }?.orderOut(nil)
@@ -89,19 +94,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             // No automatic update check — yt-dlp/ffmpeg are only checked when the person asks
             // (clicking the version text, or the Settings button), to keep launch fast and quiet.
-        }
-    }
-
-    /// Cmd+Q / "Quit Jukto": show the thank-you card first; closing it (or pressing Cmd+Q again) quits.
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        MainActor.assumeIsolated { () -> NSApplication.TerminateReply in
-            let state = AppState.shared
-            guard UserDefaults.standard.bool(forKey: JuktoConstants.Keys.showThanksOnClose),
-                  !state.showDonation, !state.quitConfirmed else { return .terminateNow }
-            state.quitRequested = true
-            state.showDonation = true
-            MainWindow.show()
-            return .terminateCancel
         }
     }
 
@@ -137,6 +129,9 @@ struct JuktoApp: App {
         .windowResizability(.contentMinSize)
         .defaultSize(width: 620, height: 780)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Jukto") { AboutWindow.show() }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Paste & Analyze Link") { state.main.paste(analyze: true); MainWindow.show() }
                     .keyboardShortcut("v", modifiers: [.command, .shift])
@@ -153,6 +148,12 @@ struct JuktoApp: App {
                 Button("Center Window") { JuktoZoom.snap(.center) }.keyboardShortcut(.downArrow, modifiers: [.control, .command])
             }
         }
+
+        Window("About Jukto", id: AboutWindow.id) {
+            AboutView().environmentObject(state.updates)
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
 
         Settings {
             SettingsView()

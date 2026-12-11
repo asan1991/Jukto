@@ -126,7 +126,33 @@ enum FFmpegService {
         }
     }
 
+    /// Remembers the last probe per file (keyed by size + modification time), so the clip clean-up, the QuickTime
+    /// check and the frame-rate check share ONE ffprobe run. Any change to the file invalidates it automatically.
+    private final class ProbeCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var items: [String: (key: String, value: MediaProbe)] = [:]
+        func get(_ path: String, _ key: String) -> MediaProbe? {
+            lock.lock(); defer { lock.unlock() }
+            return items[path].flatMap { $0.key == key ? $0.value : nil }
+        }
+        func set(_ path: String, _ key: String, _ v: MediaProbe) {
+            lock.lock(); defer { lock.unlock() }
+            if items.count > 16 { items.removeAll() }
+            items[path] = (key, v)
+        }
+    }
+    private static let probeCache = ProbeCache()
+
     static func probe(_ url: URL) async -> MediaProbe? {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let key = "\(attrs?[.size] ?? 0)|\((attrs?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)|\(attrs?[.systemFileNumber] ?? 0)"
+        if let hit = probeCache.get(url.path, key) { return hit }
+        guard let p = await runProbe(url) else { return nil }
+        probeCache.set(url.path, key, p)
+        return p
+    }
+
+    private static func runProbe(_ url: URL) async -> MediaProbe? {
         let out = LockedLines()
         guard let code = try? await runProcess(JuktoEnvironment.ffprobePath,
               ["-v", "error", "-show_entries",
@@ -211,13 +237,7 @@ enum FFmpegService {
         return input
     }
 
-    static func duration(of url: URL) async -> Double? {
-        let out = LockedLines()
-        guard let code = try? await runProcess(JuktoEnvironment.ffprobePath,
-              ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", url.path],
-              onOut: { out.append($0) }), code == 0 else { return nil }
-        return out.lines.first.flatMap(Double.init)
-    }
+    static func duration(of url: URL) async -> Double? { await probe(url)?.formatDur }
 
     /// Re-encodes `input` to roughly `targetMB` using a computed bitrate. Replaces the original file.
     static func compress(input: URL, format: OutputFormat, targetMB: Int,
