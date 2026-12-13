@@ -16,13 +16,11 @@ struct MenuPill<Content: View>: View {
                 Text(title).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .semibold))
             }
-            .font(.system(size: 12.5, weight: .medium))
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+            .font(.system(size: 13.5, weight: .medium))
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.85))
             .background(Capsule(style: .continuous)
-                .fill(isSelected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.06)))
-            .overlay(Capsule(style: .continuous)
-                .strokeBorder(isSelected ? Color.accentColor.opacity(0.35) : Color.primary.opacity(0.05)))
+                .fill(isSelected ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(Color.primary.opacity(0.07))))
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
@@ -40,8 +38,8 @@ struct FormatPickerView: View {
     var compact = false
 
     var body: some View {
-        GlassCard(padding: compact ? 10 : 14) {
-            VStack(alignment: .leading, spacing: compact ? 8 : 12) {
+        GlassCard(padding: compact ? 10 : 18) {
+            VStack(alignment: .leading, spacing: compact ? 8 : 10) {
                 row("Format") {
                     ForEach(OutputFormat.allCases) { f in
                         ChoicePill(title: f.label, isSelected: options.format == f) { options.format = f }
@@ -150,9 +148,9 @@ struct FormatPickerView: View {
                     .textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 44)
                 Text("MB").foregroundStyle(.secondary)
             }
-            .font(.system(size: 12.5, weight: .medium))
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.06)))
+            .font(.system(size: 13.5, weight: .medium))
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.07)))
             .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
         }
     }
@@ -160,7 +158,7 @@ struct FormatPickerView: View {
     @ViewBuilder
     private func row<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
         let pills = ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) { content() }.padding(.vertical, 1)
+            HStack(spacing: 8) { content() }.padding(.vertical, 6).padding(.horizontal, 2)
         }
         if compact {
             VStack(alignment: .leading, spacing: 4) {
@@ -169,7 +167,7 @@ struct FormatPickerView: View {
             }
         } else {
             HStack(spacing: 10) {
-                Text(title).font(.caption).foregroundStyle(.secondary).frame(width: 78, alignment: .leading)
+                Text(title).font(.system(size: 13.5)).foregroundStyle(.secondary).frame(width: 112, alignment: .leading)
                 pills
             }
         }

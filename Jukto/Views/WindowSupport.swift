@@ -40,7 +40,7 @@ final class WindowTaggingView: NSView {
 
     /// The frosted layer behind everything (only in a Liquid Glass theme).
     private func setGlass(_ on: Bool) {
-        if !on { glass?.removeFromSuperview(); glass = nil; return }
+        if !on { glass?.removeFromSuperview(); glass = nil; glassTint?.removeFromSuperview(); glassTint = nil; return }
         guard glass == nil else { return }
         let v: NSView
         #if compiler(>=6.2)
@@ -54,9 +54,16 @@ final class WindowTaggingView: NSView {
         #endif
         v.frame = bounds
         v.autoresizingMask = [.width, .height]
+        // a deep-navy tint in the dark glass theme (as in the design); none in the light one
+        let tint = NSView(frame: bounds)
+        tint.autoresizingMask = [.width, .height]
+        tint.wantsLayer = true
         addSubview(v)
+        addSubview(tint)
+        glassTint = tint
         glass = v
     }
+    private var glassTint: NSView?
 
     private static func blurView() -> NSVisualEffectView {
         let e = NSVisualEffectView()
@@ -86,6 +93,8 @@ final class WindowTaggingView: NSView {
         setGlass(isGlass)
         if isGlass {
             w.backgroundColor = .clear
+            glassTint?.layer?.backgroundColor = dark
+                ? NSColor(srgbRed: 0.05, green: 0.09, blue: 0.17, alpha: 0.55).cgColor : NSColor.clear.cgColor
         } else if dark {
             // Dark theme: pure black at 95%, so the desktop shows through a little.
             w.backgroundColor = NSColor.black.withAlphaComponent(JuktoConstants.darkWindowAlpha)

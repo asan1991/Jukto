@@ -100,10 +100,10 @@ struct GlassCard<Content: View>: View {
     private var monoBackground: some View {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     // dark: a faint light layer on the black window, so the cards stay black-and-see-through too
-                    .fill(scheme == .dark ? Color.white.opacity(0.06) : Color(nsColor: .controlBackgroundColor))
+                    .fill(scheme == .dark ? Color.white.opacity(0.045) : Color(nsColor: .controlBackgroundColor))
                     .overlay(
                         RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .strokeBorder(scheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06), lineWidth: 1)
+                            .strokeBorder(scheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.07), lineWidth: 1)
                     )
                     .shadow(color: .black.opacity(0.06), radius: 4, x: 0, y: 2)
     }
@@ -136,15 +136,18 @@ struct GlassProgressBar: View {
 struct PillButtonStyle: ButtonStyle {
     var prominent = false
     var tint: Color = .accentColor
+    /// The big call to action (Download): larger, with a soft glow.
+    var large = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: .medium))
-            .padding(.horizontal, 14).padding(.vertical, 7)
+            .font(.system(size: large ? 16 : 13.5, weight: large ? .semibold : .medium))
+            .padding(.horizontal, large ? 24 : 16).padding(.vertical, large ? 12 : 8)
             .foregroundStyle(prominent ? Color.white : Color.primary)
-            .background(Capsule(style: .continuous).fill(prominent ? tint : Color.primary.opacity(0.07)))
-            .overlay(Capsule(style: .continuous).strokeBorder(Color.primary.opacity(prominent ? 0 : 0.06)))
+            .background(Capsule(style: .continuous).fill(prominent ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(Color.primary.opacity(0.06))))
+            .overlay(Capsule(style: .continuous).strokeBorder(Color.primary.opacity(prominent ? 0 : 0.12)))
+            .shadow(color: prominent && isEnabled ? tint.opacity(large ? 0.45 : 0.30) : .clear, radius: large ? 14 : 8, y: large ? 4 : 2)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .opacity(!isEnabled ? 0.45 : (configuration.isPressed ? 0.85 : 1))
             .animation(JuktoAnimation.pill, value: configuration.isPressed)
@@ -164,18 +167,18 @@ struct IconButtonStyle: ButtonStyle {
     }
 }
 
+/// Option "pills" as in the design: the chosen one solid blue with a soft glow, the others quiet grey capsules.
 struct ChoicePillStyle: ButtonStyle {
     var isSelected: Bool
     var isDimmed: Bool
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 12.5, weight: .medium))
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+            .font(.system(size: 13.5, weight: .medium))
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.85))
             .background(Capsule(style: .continuous)
-                .fill(isSelected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.06)))
-            .overlay(Capsule(style: .continuous)
-                .strokeBorder(isSelected ? Color.accentColor.opacity(0.35) : Color.primary.opacity(0.05)))
+                .fill(isSelected ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(Color.primary.opacity(0.07))))
+            .shadow(color: isSelected ? Color.accentColor.opacity(0.35) : .clear, radius: 8, y: 2)
             .opacity(isDimmed ? 0.4 : (configuration.isPressed ? 0.8 : 1))
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(JuktoAnimation.pill, value: isSelected)
@@ -214,14 +217,14 @@ struct GlassTabs: View {
             ForEach(titles.indices, id: \.self) { i in
                 Button { withAnimation(JuktoAnimation.tab) { selection = i } } label: {
                     Text(titles[i])
-                        .font(.system(size: 12.5, weight: .medium))
-                        .padding(.horizontal, 14).padding(.vertical, 5)
+                        .font(.system(size: 13.5, weight: .medium))
+                        .padding(.horizontal, 18).padding(.vertical, 7)
                         .foregroundStyle(selection == i ? Color.primary : Color.secondary)
                         .background {
                             if selection == i {
                                 Capsule(style: .continuous)
-                                    .fill(Color(nsColor: .controlBackgroundColor))
-                                    .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
+                                    .fill(Color.primary.opacity(0.12))
+                                    .shadow(color: .black.opacity(0.10), radius: 3, y: 1)
                                     .matchedGeometryEffect(id: "tab", in: ns)
                             }
                         }
@@ -229,7 +232,8 @@ struct GlassTabs: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(3)
-        .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.06)))
+        .padding(4)
+        .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.04)))
+        .overlay(Capsule(style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
     }
 }

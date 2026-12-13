@@ -11,11 +11,11 @@ struct DownloadListView: View {
                 Spacer()
                 if tab == 0, downloads.items.contains(where: { $0.status.isFinished }) {
                     Button("Clear finished") { downloads.clearFinished() }
-                        .buttonStyle(.plain).font(.caption).foregroundStyle(.secondary)
+                        .buttonStyle(.plain).font(.system(size: 13.5)).foregroundStyle(.secondary)
                 }
                 if tab == 1, !downloads.history.entries.isEmpty {
                     Button("Clear history") { downloads.history.clear() }
-                        .buttonStyle(.plain).font(.caption).foregroundStyle(.secondary)
+                        .buttonStyle(.plain).font(.system(size: 13.5)).foregroundStyle(.secondary)
                 }
             }
             ZStack {
@@ -28,7 +28,7 @@ struct DownloadListView: View {
 
     @ViewBuilder private var downloadsList: some View {
         if downloads.items.isEmpty {
-            emptyState("No downloads yet", symbol: "arrow.down.circle")
+            emptyState("Paste a link above and press Analyze to begin.", symbol: "arrow.down.circle")
         } else {
             VStack(spacing: 8) {
                 ForEach(downloads.items) { item in DownloadRowView(item: item) }
@@ -38,11 +38,13 @@ struct DownloadListView: View {
 }
 
 func emptyState(_ text: String, symbol: String) -> some View {
-    VStack(spacing: 8) {
-        Image(systemName: symbol).font(.system(size: 26)).foregroundStyle(.tertiary)
-        Text(text).font(.callout).foregroundStyle(.secondary)
+    GlassCard(radius: JuktoConstants.cardRadius, padding: 0) {
+        VStack(spacing: 8) {
+            Image(systemName: symbol).font(.system(size: 22)).foregroundStyle(.tertiary)
+            Text(text).font(.system(size: 14)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 36)
     }
-    .frame(maxWidth: .infinity).padding(.vertical, 28)
 }
 
 struct DownloadRowView: View {

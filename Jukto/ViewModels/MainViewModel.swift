@@ -32,6 +32,15 @@ final class MainViewModel: ObservableObject {
         if let f = d.string(forKey: JuktoConstants.Keys.defaultFormat).flatMap(OutputFormat.init(rawValue:)) { options.format = f }
         let r = d.integer(forKey: JuktoConstants.Keys.defaultResolution)
         if let res = Resolution(rawValue: r) { options.resolution = res }
+        // Screenshots of the design (built by CI): `Jukto -JuktoDesignPreview` shows a sample video, no network.
+        if ProcessInfo.processInfo.arguments.contains("-JuktoDesignPreview"),
+           let u = URL(string: "https://www.youtube.com/watch?v=4FS0R2_Oq1w") {
+            urlText = u.absoluteString
+            metadata = VideoMetadata(title: "Sample video — design preview", uploader: "Jukto", duration: 754,
+                                     thumbnail: nil, platform: .youtube, originalURL: u, downloadURL: u, maxHeight: 4320,
+                                     subtitleTracks: [SubtitleTrack(code: "en", name: "English", isAuto: false)])
+            options.resolution = .p1080
+        }
     }
 
     var autoAnalyze: Bool { defaults.bool(forKey: JuktoConstants.Keys.autoAnalyze) }
