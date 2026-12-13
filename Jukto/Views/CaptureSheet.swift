@@ -120,6 +120,14 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
 
     private static func isPlaylist(_ s: SniffedStream) -> Bool { s.kind == "HLS" || s.kind == "DASH" }
 
+    /// What the window offers: the video that plays; if the page's player won't start (some players stall when
+    /// their ads are blocked), the playlist the page's own player loaded for its video.
+    var offered: (stream: SniffedStream, isPlaying: Bool)? {
+        if let p = playing { return (p, true) }
+        if let p = streams.last(where: { Self.isPlaylist($0) }) { return (p, false) }
+        return nil
+    }
+
     /// Called when a <video> on the page starts playing. A plain file source is that video; a streamed (blob:)
     /// source is fed from the playlist its frame loaded, so the newest playlist of that frame is taken.
     private func videoStartedPlaying(src: String, frame: String) {
@@ -251,6 +259,7 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
         var v = e.target;
         if (!v || v.tagName !== 'VIDEO') return;
         if ((v.videoWidth || v.clientWidth || 0) < 200 && v.muted) return;
+        if (v.duration > 0 && v.duration < 3) return;            // a blank placeholder clip some players start with
         post({ kind: 'playing', src: v.currentSrc || v.src || '', frame: location.href });
       }, true);
       setInterval(function () { document.querySelectorAll('video,source,audio').forEach(function (v) { report(v.currentSrc || v.src, 'tag'); }); }, 1500);
@@ -351,11 +360,12 @@ struct CaptureSheet: View {
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 if !choosing || videoPage == nil {
-                    if let s = ctl.playing {
+                    if let offer = ctl.offered {
+                        let s = offer.stream, isPlaying = offer.isPlaying
                         HStack(spacing: 10) {
-                            Image(systemName: "play.circle.fill").foregroundStyle(Color.juktoSuccess)
+                            Image(systemName: isPlaying ? "play.circle.fill" : "film").foregroundStyle(Color.juktoSuccess)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text("Playing video · \(s.kind)").font(.callout)
+                                Text(isPlaying ? "Playing video · \(s.kind)" : "This page's video · \(s.kind)").font(.callout)
                                 Text(s.host).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
                             Spacer()
@@ -365,6 +375,10 @@ struct CaptureSheet: View {
                                     onPick(md); dismiss()
                                 }
                             }.buttonStyle(PillButtonStyle(prominent: true))
+                        }
+                        if !isPlaying && ctl.blockAds {
+                            Text("If the video doesn't start, turn off “Block ads” below: some players wait for their ads.")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                     } else if !choosing {
                         Text(ctl.streams.isEmpty

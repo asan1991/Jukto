@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - Videos in the page browser that only start with autoplay, or need full screen, now play.
+- Pages whose player won't start (for example when it waits for blocked ads, as on bbc.com) still offer the video the page's own player loaded; blank placeholder clips are ignored.
 
 ## [1.3.0]
 
