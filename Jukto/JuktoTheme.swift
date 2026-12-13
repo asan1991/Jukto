@@ -61,92 +61,119 @@ enum JuktoTheme: String, CaseIterable, Identifiable {
     func apply() { UserDefaults.standard.set(isDark ? "dark" : "light", forKey: JuktoConstants.Keys.appearance) }
 }
 
+/// Interface animations; nil (no animation) when animations are turned off in Settings or macOS.
 enum JuktoAnimation {
-    static let pill  = Animation.easeInOut(duration: 0.2)
-    static let range = Animation.spring(response: 0.35, dampingFraction: 0.8)
-    static let tab   = Animation.easeInOut(duration: 0.2)
+    static var pill: Animation?  { JuktoMotion.enabled ? .easeInOut(duration: 0.2) : nil }
+    static var range: Animation? { JuktoMotion.enabled ? .spring(response: 0.35, dampingFraction: 0.8) : nil }
+    static var tab: Animation?   { JuktoMotion.enabled ? .easeInOut(duration: 0.2) : nil }
 }
 
-// MARK: - Liquid Glass tokens (from the design spec)
+// MARK: - Motion and transparency switches
+/// Settings → Appearance (and the macOS accessibility settings): animations and see-through glass can be turned off.
+enum JuktoMotion {
+    static var enabled: Bool {
+        !UserDefaults.standard.bool(forKey: JuktoConstants.Keys.reduceMotion)
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
+    static var transparent: Bool {
+        !UserDefaults.standard.bool(forKey: JuktoConstants.Keys.opaqueWindow)
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+    }
+    /// The press: a barely visible, short dip (cheap: a scale on the GPU, no re-layout).
+    static let press = Animation.easeOut(duration: 0.12)
+}
+
+// MARK: - Matte glass tokens
+/// Corner radii follow the macOS 26/27 guidance: controls are capsules or circles, cards are rounded rectangles
+/// concentric with the window, and elements inside a card use the card radius minus their inset.
 enum JuktoGlass {
-    /// The inactive pill / field fill: white 8% on dark, slate 6% on light.
-    static func quiet(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.white.opacity(0.08) : Color(red: 15/255, green: 23/255, blue: 42/255).opacity(0.06)
+    static let slate = Color(red: 15/255, green: 23/255, blue: 42/255)
+    /// Matte, slightly convex glass: lighter at the top, a touch darker at the bottom.
+    static func fill(_ scheme: ColorScheme) -> LinearGradient {
+        scheme == .dark
+            ? LinearGradient(colors: [Color.white.opacity(0.13), Color.white.opacity(0.05)], startPoint: .top, endPoint: .bottom)
+            : LinearGradient(colors: [Color.white.opacity(0.85), Color.white.opacity(0.50)], startPoint: .top, endPoint: .bottom)
     }
+    /// Blue glass for the chosen options and the main buttons.
+    static let blueFill = LinearGradient(colors: [Color(red: 0.36, green: 0.65, blue: 1.0), Color.accentColor],
+                                         startPoint: .top, endPoint: .bottom)
     static func border(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.white.opacity(0.12) : Color(red: 15/255, green: 23/255, blue: 42/255).opacity(0.08)
+        scheme == .dark ? Color.white.opacity(0.12) : slate.opacity(0.10)
     }
-    /// The thin mirror highlight along the top edge (inset 0 1px 0).
-    static func highlight(_ scheme: ColorScheme) -> LinearGradient {
-        LinearGradient(colors: [Color.white.opacity(scheme == .dark ? 0.14 : 0.7), .clear],
-                       startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.18))
+    /// The rim of a glass object: a bright edge at the top fading out, a faint dark edge at the bottom.
+    static func rim(_ scheme: ColorScheme, strong: Bool = false) -> LinearGradient {
+        LinearGradient(stops: [
+            .init(color: Color.white.opacity(scheme == .dark ? (strong ? 0.45 : 0.22) : 0.95), location: 0),
+            .init(color: Color.white.opacity(0), location: 0.45),
+            .init(color: Color.black.opacity(scheme == .dark ? 0.25 : 0.06), location: 1)
+        ], startPoint: .top, endPoint: .bottom)
     }
-    static let accentGlow = Color.accentColor.opacity(0.38)
+    static func quiet(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.08) : slate.opacity(0.06)
+    }
+    static func highlight(_ scheme: ColorScheme) -> LinearGradient { rim(scheme) }
+    static let accentGlow = Color.accentColor.opacity(0.30)
 }
 
-// MARK: - Hover effects
-/// On hover, light runs once around a button's edge, like a glass rim catching the light, then the rim stays softly lit.
-struct GlassRim: ViewModifier {
-    var radius: CGFloat
+/// The glass body of a control, in any shape: matte fill, rim light, and blue glass when prominent.
+struct GlassBody<S: InsettableShape>: View {
+    let shape: S
+    var prominent = false
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        shape.fill(prominent ? AnyShapeStyle(JuktoGlass.blueFill) : AnyShapeStyle(JuktoGlass.fill(scheme)))
+            .overlay(shape.strokeBorder(prominent ? Color.white.opacity(0.0) : JuktoGlass.border(scheme), lineWidth: 1))
+            .overlay(shape.strokeBorder(JuktoGlass.rim(scheme, strong: prominent), lineWidth: 1))
+    }
+}
+
+// MARK: - Hover: a glass rim catching the light
+/// While the pointer is on a control, a soft single-colour light travels slowly and smoothly around its edge,
+/// for as long as the pointer stays; it fades out when the pointer leaves. Only the hovered control animates.
+struct GlassRim<S: InsettableShape>: ViewModifier {
+    let shape: S
     @State private var hovering = false
     @State private var angle = 0.0
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var isEnabled
+    @AppStorage(JuktoConstants.Keys.reduceMotion) private var reduceMotion = false
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let glint = Color.white.opacity(scheme == .dark ? 0.85 : 1)
-        content
-            .overlay {
+        content.overlay {
+            if hovering {
+                let light = Color.white.opacity(scheme == .dark ? 0.42 : 0.55)
                 shape.strokeBorder(
-                    AngularGradient(colors: [.clear, glint, Color.accentColor.opacity(0.55), .clear, .clear,
-                                             glint.opacity(0.6), .clear],
+                    AngularGradient(colors: [.clear, light, .clear, .clear, light.opacity(0.5), .clear],
                                     center: .center, angle: .degrees(angle)),
-                    lineWidth: 1.2)
-                    .opacity(hovering ? 1 : 0)
+                    lineWidth: 1)
                     .allowsHitTesting(false)
+                    .transition(.opacity)
             }
-            .shadow(color: hovering ? Color.white.opacity(scheme == .dark ? 0.10 : 0.35) : .clear, radius: 6)
-            .onHover { h in
-                guard isEnabled else { hovering = false; return }
-                withAnimation(.easeOut(duration: 0.25)) { hovering = h }
-                if h { withAnimation(.easeInOut(duration: 1.1)) { angle += 360 } }
+        }
+        .onHover { h in
+            guard isEnabled, !reduceMotion, JuktoMotion.enabled else { hovering = false; return }
+            withAnimation(.easeInOut(duration: 0.35)) { hovering = h }
+            if h {
+                withAnimation(.linear(duration: 4.5).repeatForever(autoreverses: false)) { angle = 360 }
+            } else {
+                var t = Transaction(); t.disablesAnimations = true
+                withTransaction(t) { angle = 0 }
             }
+        }
     }
 }
 
 extension View {
-    func glassRim(radius: CGFloat = 100) -> some View { modifier(GlassRim(radius: radius)) }
-}
-
-/// A soft light that follows the pointer over the window (matte glass lit from behind the cursor).
-struct CursorGlow: View {
-    var location: CGPoint?
-    @Environment(\.colorScheme) private var scheme
-    var body: some View {
-        GeometryReader { _ in
-            if let p = location {
-                RadialGradient(colors: [Color.white.opacity(scheme == .dark ? 0.075 : 0.35),
-                                        Color.accentColor.opacity(scheme == .dark ? 0.035 : 0.05), .clear],
-                               center: .center, startRadius: 0, endRadius: 190)
-                    .frame(width: 380, height: 380)
-                    .position(p)
-                    .blendMode(scheme == .dark ? .plusLighter : .normal)
-                    .transition(.opacity)
-            }
-        }
-        .allowsHitTesting(false)
-        .animation(.easeOut(duration: 0.18), value: location)
-    }
+    func glassRim<S: InsettableShape>(_ shape: S) -> some View { modifier(GlassRim(shape: shape)) }
+    func glassRim() -> some View { modifier(GlassRim(shape: Capsule(style: .continuous))) }
 }
 
 // MARK: - Glass card
-/// Inner glass card: 16 pt radius, white 6% (dark) / white 55% (light), 1 pt border and a top highlight.
+/// Inner glass card, concentric with the window: a matte layer with a thin rim, no shadow (cheap to draw).
 struct GlassCard<Content: View>: View {
     var radius: CGFloat
     var padding: CGFloat
     let content: Content
-    @Environment(\.colorScheme) private var scheme
 
     init(radius: CGFloat = JuktoConstants.cardRadius, padding: CGFloat = 14,
          @ViewBuilder content: () -> Content) {
@@ -169,8 +196,7 @@ struct GlassSurface: View {
         shape
             .fill(scheme == .dark ? Color.white.opacity(0.06) : Color.white.opacity(0.55))
             .overlay(shape.strokeBorder(JuktoGlass.border(scheme), lineWidth: 1))
-            .overlay(shape.strokeBorder(JuktoGlass.highlight(scheme), lineWidth: 1))
-            .shadow(color: .black.opacity(scheme == .dark ? 0.10 : 0.04), radius: 6, x: 0, y: 3)
+            .overlay(shape.strokeBorder(JuktoGlass.rim(scheme), lineWidth: 1))
     }
 }
 
@@ -201,69 +227,72 @@ struct GlassProgressBar: View {
 struct PillButtonStyle: ButtonStyle {
     var prominent = false
     var tint: Color = .accentColor
-    /// The big call to action (Download): a little larger, with the blue glow.
+    /// The main call to action (Download): a little larger, with a soft blue glow.
     var large = false
-    /// Rounded rectangle (12 pt) instead of a capsule: the Paste / Analyze buttons beside the link field.
+    /// Rounded rectangle concentric with its card (card radius 18 − inset 8 = 10) instead of a capsule:
+    /// the Paste / Analyze buttons beside the link field.
     var squared = false
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.colorScheme) private var scheme
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: squared ? 12 : 100, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: squared ? 10 : 100, style: .continuous)
         return configuration.label
             .font(.jukto(13, large ? .semibold : .medium))
             .padding(.horizontal, large ? 20 : 14).padding(.vertical, large ? 9 : 7)
             .foregroundStyle(prominent ? Color.white : Color.primary)
-            .background(shape.fill(prominent ? AnyShapeStyle(tint) : AnyShapeStyle(JuktoGlass.quiet(scheme))))
-            .overlay(shape.strokeBorder(prominent ? Color.clear : JuktoGlass.border(scheme)))
-            .overlay(shape.strokeBorder(JuktoGlass.highlight(scheme)).opacity(prominent ? 0.6 : 1))
-            .shadow(color: prominent && isEnabled ? tint.opacity(large ? 0.40 : 0.38) : .clear,
-                    radius: large ? 8 : 5, y: large ? 4 : 2)
-            .glassRim(radius: squared ? 12 : 100)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .opacity(!isEnabled ? 0.45 : (configuration.isPressed ? 0.85 : 1))
-            .animation(JuktoAnimation.pill, value: configuration.isPressed)
+            .background(GlassBody(shape: shape, prominent: prominent))
+            .shadow(color: prominent && isEnabled ? tint.opacity(large ? 0.32 : 0.22) : .clear, radius: large ? 7 : 4, y: 2)
+            .glassRim(shape)
+            .pressDip(configuration.isPressed)
+            .opacity(isEnabled ? 1 : 0.45)
     }
 }
 
 /// Round 28 pt glass buttons (copy link, show file, delete).
 struct IconButtonStyle: ButtonStyle {
     var tint: Color = .secondary
-    @Environment(\.colorScheme) private var scheme
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.jukto(12, .medium))
             .foregroundStyle(tint)
             .frame(width: 28, height: 28)
-            .background(Circle().fill(JuktoGlass.quiet(scheme).opacity(configuration.isPressed ? 2 : 1)))
-            .overlay(Circle().strokeBorder(JuktoGlass.border(scheme)))
-            .overlay(Circle().strokeBorder(JuktoGlass.highlight(scheme)))
-            .glassRim(radius: 14)
-            .scaleEffect(configuration.isPressed ? 0.92 : 1)
-            .animation(JuktoAnimation.pill, value: configuration.isPressed)
+            .background(GlassBody(shape: Circle()))
+            .glassRim(Circle())
+            .pressDip(configuration.isPressed)
     }
 }
 
-/// Option pills: 12 pt medium; the chosen one solid system blue with a soft blue glow,
-/// the others quiet glass; options above the source's resolution at 35%.
+/// Option pills: matte glass capsules; the chosen one blue glass with a soft glow; options above the source's
+/// resolution at 35%.
 struct ChoicePillStyle: ButtonStyle {
     var isSelected: Bool
     var isDimmed: Bool
-    @Environment(\.colorScheme) private var scheme
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.jukto(12, .medium))
             .padding(.horizontal, 14).padding(.vertical, 5)
             .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.88))
-            .background(Capsule(style: .continuous)
-                .fill(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(JuktoGlass.quiet(scheme))))
-            .shadow(color: isSelected ? JuktoGlass.accentGlow : .clear, radius: 5, y: 2)
+            .background(GlassBody(shape: Capsule(style: .continuous), prominent: isSelected))
+            .shadow(color: isSelected ? JuktoGlass.accentGlow : .clear, radius: 4, y: 2)
             .glassRim()
-            .opacity(isDimmed ? 0.35 : (configuration.isPressed ? 0.8 : 1))
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(JuktoAnimation.pill, value: isSelected)
-            .animation(JuktoAnimation.pill, value: configuration.isPressed)
+            .opacity(isDimmed ? 0.35 : 1)
+            .pressDip(configuration.isPressed)
     }
+}
+
+/// A very small, short press: 1.5% smaller (none with animations off).
+struct PressDip: ViewModifier {
+    var pressed: Bool
+    @AppStorage(JuktoConstants.Keys.reduceMotion) private var reduceMotion = false
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(pressed && !reduceMotion ? 0.985 : 1)
+            .brightness(pressed ? -0.03 : 0)
+            .animation(reduceMotion ? nil : JuktoMotion.press, value: pressed)
+    }
+}
+extension View {
+    func pressDip(_ pressed: Bool) -> some View { modifier(PressDip(pressed: pressed)) }
 }
 
 struct ChoicePill: View {
@@ -296,16 +325,14 @@ struct GlassTabs: View {
     var body: some View {
         HStack(spacing: 2) {
             ForEach(titles.indices, id: \.self) { i in
-                Button { withAnimation(JuktoAnimation.tab) { selection = i } } label: {
+                Button { withAnimation(JuktoMotion.enabled ? JuktoAnimation.tab : nil) { selection = i } } label: {
                     Text(titles[i])
                         .font(.jukto(12, .medium))
                         .padding(.horizontal, 14).padding(.vertical, 5)
                         .foregroundStyle(selection == i ? Color.white : Color.secondary)
                         .background {
                             if selection == i {
-                                Capsule(style: .continuous)
-                                    .fill(Color.accentColor)
-                                    .shadow(color: JuktoGlass.accentGlow, radius: 5, y: 2)
+                                GlassBody(shape: Capsule(style: .continuous), prominent: true)
                                     .matchedGeometryEffect(id: "tab", in: ns)
                             }
                         }
@@ -315,7 +342,6 @@ struct GlassTabs: View {
             }
         }
         .padding(3)
-        .background(Capsule(style: .continuous).fill(JuktoGlass.quiet(scheme)))
-        .overlay(Capsule(style: .continuous).strokeBorder(JuktoGlass.border(scheme)))
+        .background(GlassBody(shape: Capsule(style: .continuous)))
     }
 }

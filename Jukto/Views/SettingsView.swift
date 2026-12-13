@@ -13,7 +13,9 @@ struct SettingsView: View {
     @AppStorage(JuktoConstants.Keys.textScale) private var textScale = 1.0
     @AppStorage(ReportCenter.muteKey) private var offerReportsMuted = false
     @AppStorage(MediaSupport.fixFrameRateKey) private var fixFrameRate = false
-    @AppStorage(UpdateService.autoDownloadKey) private var autoDownloadUpdates = true
+    @AppStorage(UpdateService.autoDownloadKey) private var autoDownloadUpdates = false
+    @AppStorage(JuktoConstants.Keys.opaqueWindow) private var opaqueWindow = false
+    @AppStorage(JuktoConstants.Keys.reduceMotion) private var reduceMotion = false
     @AppStorage(JuktoConstants.Keys.appearance) private var appearanceMode = "dark"
 
     var body: some View {
@@ -51,6 +53,10 @@ struct SettingsView: View {
                     }
                 }
                 Text("Also ⌘+ and ⌘− (⌘0 resets).").font(.jukto(11)).foregroundStyle(.secondary)
+                Toggle("Turn off transparency (solid window)", isOn: $opaqueWindow)
+                Toggle("Turn off animations (light under the pointer, button glints)", isOn: $reduceMotion)
+                Text("Both also follow System Settings → Accessibility → Display (Reduce transparency, Reduce motion).")
+                    .font(.jukto(11)).foregroundStyle(.secondary)
             }
             Section("General") {
                 Toggle("Continue unfinished downloads when Jukto opens", isOn: $resumeOnLaunch)
@@ -86,7 +92,8 @@ struct SettingsView: View {
             }
             Section("Updates") {
                 Toggle("Download and install new versions in the background", isOn: $autoDownloadUpdates)
-                Text("Usually only a small update is downloaded (the app without the unchanged yt-dlp, ffmpeg and deno). It is checked and put in place quietly; the new version opens the next time Jukto starts, or press Restart Now.")
+                    .onChange(of: autoDownloadUpdates) { _, _ in updates.startBackgroundUpdates() }
+                Text("Off by default: Jukto then makes no connection of its own — it checks for a new version only when you click its version in the footer or in About. Usually only a small update is downloaded (the app without the unchanged yt-dlp, ffmpeg and deno). It is checked and put in place quietly; the new version opens the next time Jukto starts, or press Restart Now.")
                     .font(.jukto(11)).foregroundStyle(.secondary)
             }
             Section("Components") {

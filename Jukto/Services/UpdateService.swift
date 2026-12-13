@@ -377,6 +377,7 @@ final class UpdateService: ObservableObject {
     /// Restart Now, and otherwise the new version simply opens next time.
     func startBackgroundUpdates() {
         backgroundTimer?.invalidate()
+        guard UserDefaults.standard.bool(forKey: Self.autoDownloadKey) else { return }   // off: no network at all
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: 8_000_000_000)
             await self?.backgroundUpdate()

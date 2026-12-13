@@ -12,7 +12,7 @@ enum JuktoConstants {
     static let keychainService = "app.jukto.Jukto"
 
     static let maxConcurrentDownloads = 2
-    static let cardRadius: CGFloat = 16
+    static let cardRadius: CGFloat = 18
     static let smallRadius: CGFloat = 12
     static let darkWindowAlpha: CGFloat = 0.95
     static let clipboardPollInterval: TimeInterval = 1.0
@@ -47,6 +47,8 @@ enum JuktoConstants {
         static let themeStyle = "themeStyle"          // "mono" | "glass"
         static let textScale = "textScale"            // 0.8 … 2.0, ⌘+ / ⌘− / ⌘0
         static let resumeOnLaunch = "resumeOnLaunch"
+        static let opaqueWindow = "opaqueWindow"      // Settings → Appearance: no see-through glass
+        static let reduceMotion = "reduceMotion"      // Settings → Appearance: no hover / press animations
     }
 
     /// Never use Bundle.main.path(forResource:ofType:) — it can't see the bin/ folder reference.

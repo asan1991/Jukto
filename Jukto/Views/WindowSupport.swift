@@ -28,6 +28,12 @@ final class WindowTaggingView: NSView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         configure()
+        if a11yObserver == nil {
+            a11yObserver = NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.configure() }
+            }
+        }
         if observer == nil {
             observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
                                                               queue: .main) { [weak self] _ in
@@ -36,7 +42,64 @@ final class WindowTaggingView: NSView {
         }
     }
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); configure() }
-    deinit { if let o = observer { NotificationCenter.default.removeObserver(o) } }
+    deinit {
+        if let o = observer { NotificationCenter.default.removeObserver(o) }
+        if let o = a11yObserver { NSWorkspace.shared.notificationCenter.removeObserver(o) }
+    }
+    private var a11yObserver: NSObjectProtocol?
+
+    // MARK: light under the pointer
+    /// A soft, wide light that follows the pointer, drawn behind the glass cards so they look lit from within.
+    /// It is one Core Animation layer moved on the GPU (no SwiftUI redraw), and only while the window is key.
+    private var glowView: NSView?
+    private var glowLayer: CAGradientLayer?
+    private var tracking: NSTrackingArea?
+    private static let glowSize: CGFloat = 760          // twice the 1.4.0 area
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let t = tracking { removeTrackingArea(t) }
+        guard isMain else { return }
+        let t = NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                               owner: self, userInfo: nil)
+        addTrackingArea(t); tracking = t
+    }
+    override func mouseMoved(with event: NSEvent) { moveGlow(to: convert(event.locationInWindow, from: nil)) }
+    override func mouseEntered(with event: NSEvent) { moveGlow(to: convert(event.locationInWindow, from: nil)) }
+    override func mouseExited(with event: NSEvent) { glowLayer?.opacity = 0 }
+
+    private func moveGlow(to p: CGPoint) {
+        guard let layer = glowLayer, JuktoMotion.enabled else { glowLayer?.opacity = 0; return }
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.12)       // a short glide, so the light trails the pointer smoothly
+        layer.position = p
+        layer.opacity = 1
+        CATransaction.commit()
+    }
+
+    private func installGlow(dark: Bool) {
+        guard isMain else { return }
+        if glowView == nil {
+            let v = NSView(frame: bounds)
+            v.autoresizingMask = [.width, .height]
+            v.wantsLayer = true
+            v.layer?.masksToBounds = true
+            let g = CAGradientLayer()
+            g.type = .radial
+            g.startPoint = CGPoint(x: 0.5, y: 0.5); g.endPoint = CGPoint(x: 1, y: 1)
+            g.bounds = CGRect(x: 0, y: 0, width: Self.glowSize, height: Self.glowSize)
+            g.opacity = 0
+            v.layer?.addSublayer(g)
+            glowView = v; glowLayer = g
+        }
+        // a third of the 1.4.0 strength
+        let a: CGFloat = dark ? 0.025 : 0.12
+        glowLayer?.colors = [NSColor(white: 1, alpha: a).cgColor, NSColor(white: 1, alpha: a * 0.4).cgColor,
+                             NSColor(white: 1, alpha: 0).cgColor]
+        glowLayer?.locations = [0, 0.45, 1]
+        if let v = glowView { addSubview(v, positioned: .above, relativeTo: nil) }   // above the glass and its tint
+        if !JuktoMotion.enabled { glowLayer?.opacity = 0 }
+    }
 
     /// The frosted layer behind everything (only in a Liquid Glass theme).
     private func setGlass(_ on: Bool) {
@@ -88,7 +151,8 @@ final class WindowTaggingView: NSView {
             EdgeSnapper.attach(to: w)        // drag to a screen edge: half screen / full screen, like Finder
             Self.widenOnce(w)
         }
-        w.isOpaque = false
+        let transparent = JuktoMotion.transparent
+        w.isOpaque = !transparent
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
         w.isMovableByWindowBackground = true
@@ -97,9 +161,14 @@ final class WindowTaggingView: NSView {
         w.collectionBehavior.formUnion([.fullScreenPrimary, .managed])
 
         let dark = w.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let isGlass = JuktoTheme.current.isGlass
+        let isGlass = JuktoTheme.current.isGlass && transparent
         setGlass(isGlass)
-        if isGlass {
+        defer { installGlow(dark: dark) }
+        if !transparent {
+            // Settings → Appearance → Turn off transparency (or the macOS accessibility setting): a solid window.
+            w.backgroundColor = dark ? NSColor(srgbRed: 16/255, green: 22/255, blue: 36/255, alpha: 1)
+                                     : NSColor(srgbRed: 0.955, green: 0.962, blue: 0.975, alpha: 1)
+        } else if isGlass {
             w.backgroundColor = .clear
             glassTint?.layer?.backgroundColor = dark
                 ? NSColor(srgbRed: 16/255, green: 22/255, blue: 36/255, alpha: 0.80).cgColor

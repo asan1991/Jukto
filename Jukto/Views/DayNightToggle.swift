@@ -11,23 +11,25 @@ struct DayNightToggle: View {
     var body: some View {
         Button { mode = isDark ? "light" : "dark" } label: {
             ZStack(alignment: isDark ? .trailing : .leading) {
-                Capsule(style: .continuous)
-                    .fill(isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.07))
-                    .overlay(Capsule(style: .continuous).strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5))
+                GlassBody(shape: Capsule(style: .continuous))
+                // the knob: a small glass bead
                 Circle()
-                    .fill(isDark ? Color(white: 0.30) : Color.white)
+                    .fill(RadialGradient(colors: [Color.white.opacity(isDark ? 0.55 : 1), Color.white.opacity(isDark ? 0.22 : 0.85)],
+                                         center: UnitPoint(x: 0.35, y: 0.3), startRadius: 1, endRadius: 14))
+                    .overlay(Circle().strokeBorder(JuktoGlass.rim(isDark ? .dark : .light, strong: true), lineWidth: 1))
                     .shadow(color: .black.opacity(0.18), radius: 1.5, y: 0.5)
                     .overlay(
                         Image(systemName: isDark ? "moon.fill" : "sun.max.fill")
-                            .font(.jukto(10, .semibold))
-                            .foregroundStyle(isDark ? Color.juktoLavender : Color.orange)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(isDark ? Color.white : Color.orange)
                     )
                     .frame(width: 20, height: 20)
                     .padding(2)
             }
             .frame(width: 48, height: 24)
-            .animation(.easeInOut(duration: 0.18), value: isDark)
+            .animation(JuktoMotion.enabled ? .easeInOut(duration: 0.18) : nil, value: isDark)
             .contentShape(Capsule())
+            .glassRim()
         }
         .buttonStyle(.plain)
         .help(isDark ? "Switch to light theme" : "Switch to dark theme")

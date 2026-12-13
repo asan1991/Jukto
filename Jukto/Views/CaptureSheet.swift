@@ -45,9 +45,9 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
     /// that frame loads within a few seconds is the one.
     private var awaitingPlaylist: (frame: String, at: Date)?
     @Published var isLoading = true
-    /// Ads are blocked by default. Some sites serve their video from a host that is also on the ad list: turning
-    /// this off reloads the page without the list.
-    @Published var blockAds = true {
+    /// Ad blocking is off by default (some sites serve their video from a host that is also on the ad list, and
+    /// some players stall when their ads are blocked); ticking it reloads the page with the list.
+    @Published var blockAds = false {
         didSet { guard blockAds != oldValue else { return }; applyAdBlock(); webView.reload() }
     }
     private var adList: WKContentRuleList?

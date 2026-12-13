@@ -20,9 +20,8 @@ struct MenuPill<Content: View>: View {
             .font(.jukto(12, .medium))
             .padding(.horizontal, 14).padding(.vertical, 5)
             .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.85))
-            .background(Capsule(style: .continuous)
-                .fill(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(JuktoGlass.quiet(scheme))))
-            .shadow(color: isSelected ? JuktoGlass.accentGlow : .clear, radius: 5, y: 2)
+            .background(GlassBody(shape: Capsule(style: .continuous), prominent: isSelected))
+            .shadow(color: isSelected ? JuktoGlass.accentGlow : .clear, radius: 4, y: 2)
             .glassRim()
         }
         .menuStyle(.borderlessButton)
@@ -183,7 +182,7 @@ struct FormatPickerView: View {
             }
             .font(.jukto(12, .medium).monospacedDigit())
             .padding(.horizontal, 14).padding(.vertical, 5)
-            .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.07)))
+            .background(GlassBody(shape: Capsule(style: .continuous)))
             .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
         }
     }

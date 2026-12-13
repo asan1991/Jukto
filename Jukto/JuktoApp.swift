@@ -19,7 +19,7 @@ final class AppState: ObservableObject {
             JuktoConstants.Keys.autoAnalyze: true,
             JuktoConstants.Keys.resumeOnLaunch: true,
             JuktoConstants.Keys.appearance: "dark",          // black, 95% opaque; light stays one click away
-            UpdateService.autoDownloadKey: true,             // new versions download and install in the background
+            UpdateService.autoDownloadKey: false,            // off by default: Jukto connects to nothing on its own
             JuktoConstants.Keys.textScale: 1.0,
             JuktoConstants.Keys.defaultResolution: Resolution.best.rawValue
         ])
@@ -44,7 +44,7 @@ final class AppState: ObservableObject {
         }
         syncMonitor()
         applyAppearance()
-        updates.startBackgroundUpdates()      // a new Jukto downloads and installs itself quietly (Settings → Updates)
+        updates.startBackgroundUpdates()      // does nothing unless Settings → Updates → background updates is on
     }
 
     /// Light / dark theme chosen with the day-night switch ("system" follows macOS).
