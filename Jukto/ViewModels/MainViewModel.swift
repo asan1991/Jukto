@@ -48,7 +48,8 @@ final class MainViewModel: ObservableObject {
 
     /// `userInitiated`: the person pressed Analyze (or Return / dropped a link). If the link has no particular video
     /// in it, the page opens straight away so they can pick one; automatic analysis (paste, clipboard) only says so.
-    func analyze(userInitiated: Bool = false) {
+    /// `fallback`: a stream the page browser saw this page play, used if yt-dlp can't read the page.
+    func analyze(userInitiated: Bool = false, fallback: VideoMetadata? = nil) {
         let trimmed = urlText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URLDetector.firstURL(in: trimmed) else {
             errorMessage = "That doesn't look like a link."; return
@@ -86,6 +87,9 @@ final class MainViewModel: ObservableObject {
                     self?.errorMessage = "Sign in to \(p.displayName) to continue."
                     AppState.shared.auth.requestLogin(p)
                     MainWindow.show()
+                } else if let fb = fallback, let self {
+                    self.useSniffed(fb)            // the page played it, so download that stream directly
+                    JuktoLog.record("analyze", "\(Platform.detect(url).displayName): used the page's stream after: \(error.localizedDescription)")
                 } else {
                     self?.errorMessage = error.localizedDescription
                     JuktoLog.record("analyze", "\(Platform.detect(url).displayName): \(error.localizedDescription)")

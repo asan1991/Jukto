@@ -17,6 +17,7 @@ final class AppState: ObservableObject {
             JuktoConstants.Keys.clipboardMonitoring: true,
             JuktoConstants.Keys.autoAnalyze: true,
             JuktoConstants.Keys.resumeOnLaunch: true,
+            JuktoConstants.Keys.appearance: "dark",          // black, 95% opaque; light stays one click away
             JuktoConstants.Keys.textScale: 1.0,
             JuktoConstants.Keys.defaultResolution: Resolution.best.rawValue
         ])
@@ -86,6 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let state = AppState.shared
             StatusBarController.shared.install(state: state)
             state.downloads.resumePending()          // continue what was not finished last time
+            AppInstaller.rearmLeftover()             // an update downloaded last time but not yet installed
             // ⌘= (the unshifted "+" key) also enlarges; ⌘+ / ⌘− / ⌘0 are in the View menu.
             NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
                 if e.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
@@ -99,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { AppState.shared.downloads.prepareForQuit() }
+        AppInstaller.runIfArmed()          // a downloaded update replaces the app now that it quits
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -154,13 +157,13 @@ struct JuktoApp: App {
         }
 
         Window("Report a Problem", id: ReportWindow.id) {
-            ReportProblemView()
+            ReportProblemView().background { TranslucentWindowBackground(isMain: false) }
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
 
         Window("About Jukto", id: AboutWindow.id) {
-            AboutView().environmentObject(state.updates)
+            AboutView().environmentObject(state.updates).background { TranslucentWindowBackground(isMain: false) }
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)

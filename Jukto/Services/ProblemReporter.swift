@@ -207,12 +207,26 @@ enum ProblemReporter {
         }
     }
 
-    static var canSendDirectly: Bool { JuktoConstants.reportEndpoint != nil }
+    /// Where reports go: the address built into the app, else the one published in the repository
+    /// (docs/report-endpoint.txt), so the collector can be set up or moved without a new Jukto version.
+    /// Only a Google Apps Script web-app address is accepted.
+    static func endpoint() async -> URL? {
+        if let u = JuktoConstants.reportEndpoint { return u }
+        guard let src = URL(string: "https://raw.githubusercontent.com/\(JuktoConstants.appRepo)/main/docs/report-endpoint.txt") else { return nil }
+        var req = URLRequest(url: src); req.timeoutInterval = 15; req.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        let line = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty && !$0.hasPrefix("#") } ?? ""
+        guard line.hasPrefix("https://script.google.com/macros/s/"), line.hasSuffix("/exec"),
+              !line.contains(" "), let u = URL(string: line) else { return nil }
+        return u
+    }
 
     /// Sends the report over HTTPS to the developer's collector (a Google Apps Script that adds a row to a sheet).
     /// Nothing else is sent, and only when the person presses Send.
     static func send(_ report: ProblemReport) async throws {
-        guard let url = JuktoConstants.reportEndpoint, url.scheme == "https" else { throw SendError.notConfigured }
+        guard let url = await endpoint(), url.scheme == "https" else { throw SendError.notConfigured }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.timeoutInterval = 30

@@ -57,7 +57,10 @@ struct ContentView: View {
         .sheet(item: $main.captureRequest) { req in
             CaptureSheet(url: req.url, choosing: req.choosing,
                          onPick: { md in main.useSniffed(md) },
-                         onPage: { u in main.urlText = u.absoluteString; main.analyze(userInitiated: true) })
+                         onPage: { u, fallback in
+                             main.urlText = u.absoluteString
+                             main.analyze(userInitiated: true, fallback: fallback)
+                         })
         }
         .overlay { ToastOverlay() }
         .onAppear {

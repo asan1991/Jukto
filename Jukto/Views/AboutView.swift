@@ -75,8 +75,16 @@ struct AboutView: View {
                 if let m = updates.errorMessage ?? updates.statusMessage {
                     Text(m).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
-                if updates.appUpdateAvailable, let v = updates.latestAppVersion {
-                    Button("Download Jukto \(v)") { Task { await updates.updateAll() } }
+                if let p = updates.appDownloadProgress {
+                    VStack(spacing: 4) {
+                        ProgressView(value: p).frame(width: 220)
+                        Text("Downloading… \(Int((p * 100).rounded()))%").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                } else if let v = updates.stagedAppVersion {
+                    Button("Restart to Update to \(v)") { updates.restartToUpdate() }
+                        .buttonStyle(PillButtonStyle(prominent: true, tint: .juktoLavender))
+                } else if updates.appUpdateAvailable, let v = updates.latestAppVersion {
+                    Button("Update to Jukto \(v)") { Task { await updates.updateAll() } }
                         .buttonStyle(PillButtonStyle(prominent: true, tint: .juktoLavender))
                         .disabled(updates.isUpdating)
                 }
