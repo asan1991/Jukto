@@ -126,6 +126,12 @@ final class LoginController: NSObject, ObservableObject, WKNavigationDelegate, W
         return nil
     }
 
+    /// WebKit asks the app for the key that protects CryptoKeys a page stores (IndexedDB, workers, postMessage…).
+    /// Without an answer it uses "<App> WebCrypto Master Key" from the login Keychain, which makes macOS ask for
+    /// the Mac password. This browser keeps nothing after it closes, so a random key for this session is enough.
+    @objc(_webCryptoMasterKeyForWebView:)
+    nonisolated func _webCryptoMasterKey(for webView: WKWebView) -> NSData? { WebCryptoSessionKey.data }
+
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { isLoading = true }
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { currentHost = webView.url?.host ?? "" }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { isLoading = false }

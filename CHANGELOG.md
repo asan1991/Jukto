@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.2]
+
+### Fixed
+- The macOS password prompt for "Jukto WebCrypto Master Key" no longer appears when a page is open in Jukto's browser (choosing a video on a site, or signing in). Jukto now gives WebKit a temporary key of its own, so pages never reach the Keychain — including pages that store keys from background workers, which the 1.0.3 fix could not cover.
+
 ## [1.1.1]
 
 ### Added
