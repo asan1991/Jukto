@@ -25,7 +25,7 @@ final class DownloadViewModel: ObservableObject {
     var pendingCount: Int { items.filter { $0.status == .queued || $0.status.isActive }.count }
 
     func enqueue(_ metadata: VideoMetadata, options: DownloadOptions, directory: URL) {
-        add(DownloadItem(metadata: metadata, options: options, directory: directory))
+        add(DownloadItem(metadata: metadata, options: options.forDownload, directory: directory))
     }
 
     private func add(_ item: DownloadItem) {
@@ -109,7 +109,7 @@ final class DownloadViewModel: ObservableObject {
                 }
 
                 // (an MKV saved by the last-resort fallback is left as it is)
-                if (item.options.format == .mp4 || item.options.format == .mov),
+                if !item.options.isExtrasOnly, (item.options.format == .mp4 || item.options.format == .mov),
                    ["mp4", "mov", "m4v"].contains(file.pathExtension.lowercased()) {
                     file = try await FFmpegService.makePlayableIfNeeded(
                         input: file, format: item.options.format, handle: handle,
@@ -132,7 +132,7 @@ final class DownloadViewModel: ObservableObject {
                         onProgress: { f in Task { @MainActor in if item.status == .compressing { item.progress = f } } })
                 }
 
-                if let mb = item.options.targetSizeMB, mb > 0 {
+                if let mb = item.options.targetSizeMB, mb > 0, !item.options.isExtrasOnly {
                     item.status = .compressing; item.phaseNote = "Compressing to \(mb) MB"
                     item.progress = 0; item.speed = ""; item.eta = ""
                     file = try await FFmpegService.compress(

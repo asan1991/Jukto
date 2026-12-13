@@ -30,6 +30,7 @@ struct MenuPill<Content: View>: View {
 
 struct FormatPickerView: View {
     @Binding var options: DownloadOptions
+    private var extras: Bool { options.isExtrasOnly }
     var duration: Double? = nil
     var maxHeight: Int? = nil
     var subtitleTracks: [SubtitleTrack] = []
@@ -42,9 +43,31 @@ struct FormatPickerView: View {
             VStack(alignment: .leading, spacing: compact ? 8 : 10) {
                 row("Format") {
                     ForEach(OutputFormat.allCases) { f in
-                        ChoicePill(title: f.label, isSelected: options.format == f) { options.format = f }
+                        // Pressing the chosen format again un-chooses it: then only sound, subtitles or cover are saved.
+                        ChoicePill(title: f.label, isSelected: !extras && options.format == f) {
+                            if !extras && options.format == f { options.extrasOnly = true }
+                            else { options.format = f; options.extrasOnly = nil }
+                        }
                     }
                 }
+                if extras {
+                    Text("No video: choose what to save on its own — the sound track, subtitles or the cover. Press a format to download the video again.")
+                        .font(.caption).foregroundStyle(.secondary).padding(.leading, compact ? 0 : 122)
+                    row("Sound") {
+                        ChoicePill(title: "Off", isSelected: !(options.extraAudio ?? false)) { options.extraAudio = nil }
+                        ChoicePill(title: "Original track", symbol: "waveform", isSelected: options.extraAudio ?? false) { options.extraAudio = true }
+                        if options.extraAudio ?? false, audioLanguages.count > 1 {
+                            MenuPill(title: audioTitle, isSelected: options.audioTrack != nil) {
+                                Button("Default") { options.audioTrack = nil }
+                                ForEach(audioLanguages, id: \.self) { code in
+                                    Button(languageName(code)) { options.audioTrack = code }
+                                }
+                            }
+                        }
+                    }
+                    if !subtitleTracks.isEmpty { row("Subtitles") { subtitleControls } }
+                    row("Cover art") { coverControls }
+                } else {
                 if !options.format.isAudio {
                     row("Resolution") {
                         ForEach(Resolution.allCases) { r in
@@ -65,9 +88,16 @@ struct FormatPickerView: View {
                 if !options.format.isAudio, !subtitleTracks.isEmpty { row("Subtitles") { subtitleControls } }
                 row("Cover art") { coverControls }
                 row("Target size") { sizeControls }
+                }
             }
         }
         .animation(JuktoAnimation.pill, value: options)
+        .onChange(of: options.extrasOnly) { _, on in
+            guard on ?? false else { return }
+            if options.subtitleMode == .embed { options.subtitleMode = .srt }
+            if options.coverMode == .embed { options.coverMode = .file }
+            options.clipEnabled = false
+        }
         .onChange(of: options.format) { _, new in
             if new == .mov, options.subtitleMode == .embed { options.subtitleMode = .srt }   // .mov can't hold embedded subs reliably
             if new == .webm, options.coverMode == .embed { options.coverMode = .file }       // .webm can't hold cover art
@@ -94,7 +124,7 @@ struct FormatPickerView: View {
     // MARK: subtitles
     @ViewBuilder private var subtitleControls: some View {
         ChoicePill(title: "Off", isSelected: options.subtitleMode == .off) { options.subtitleMode = .off }
-        if options.format != .mov {
+        if options.format != .mov, !extras {
             ChoicePill(title: "Embed", isSelected: options.subtitleMode == .embed) { setSubtitles(.embed) }
         }
         ChoicePill(title: ".srt file", isSelected: options.subtitleMode == .srt) { setSubtitles(.srt) }
@@ -129,7 +159,7 @@ struct FormatPickerView: View {
     @ViewBuilder private var coverControls: some View {
         ChoicePill(title: "Off", isSelected: options.coverMode == .off) { options.coverMode = .off }
         ChoicePill(title: "File (.jpg)", isSelected: options.coverMode == .file) { options.coverMode = .file }
-        if options.format != .webm {
+        if options.format != .webm, !extras {
             ChoicePill(title: "Embed", isSelected: options.coverMode == .embed) { options.coverMode = .embed }
         }
     }

@@ -86,6 +86,7 @@ final class MainViewModel: ObservableObject {
                 self.metadata = md
                 self.options.clipEnabled = false
                 self.options.subtitleMode = .off; self.options.subtitleCode = nil; self.options.audioTrack = nil
+                self.options.extrasOnly = nil; self.options.extraAudio = nil
                 self.options.clipStart = 0
                 self.options.clipEnd = md.duration ?? 0
                 if let mh = md.maxHeight, self.options.resolution != .best, self.options.resolution.rawValue > mh {
