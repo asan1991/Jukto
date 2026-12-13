@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage(SessionGate.protectKey) private var protectSessions = true
     @AppStorage(JuktoConstants.Keys.resumeOnLaunch) private var resumeOnLaunch = true
     @AppStorage(JuktoConstants.Keys.textScale) private var textScale = 1.0
+    @AppStorage(ReportCenter.muteKey) private var offerReportsMuted = false
 
     var body: some View {
         Form {
@@ -40,6 +41,9 @@ struct SettingsView: View {
             }
             Section("General") {
                 Toggle("Continue unfinished downloads when Jukto opens", isOn: $resumeOnLaunch)
+                Toggle("Offer to send a report after a crash", isOn: Binding(
+                    get: { !offerReportsMuted }, set: { offerReportsMuted = !$0 }))
+                Button("Report a Problem…") { ReportWindow.show() }
             }
             Section("Notifications") {
                 Picker("Completion sound", selection: $completionSound) {

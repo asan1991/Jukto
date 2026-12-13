@@ -37,7 +37,7 @@ struct TimecodeField: View {
         guard !parts.isEmpty, parts.count <= 3 else { return nil }
         var total = 0.0
         for p in parts {
-            guard let v = Double(p.replacingOccurrences(of: ",", with: ".")), v >= 0 else { return nil }
+            guard let v = Double(p.replacingOccurrences(of: ",", with: ".")), v.isFinite, v >= 0 else { return nil }
             total = total * 60 + v
         }
         return total

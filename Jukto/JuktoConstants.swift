@@ -21,6 +21,9 @@ enum JuktoConstants {
     /// GitHub repository that hosts Jukto's source and its releases.
     static let appRepo = "asan1991/Jukto"
     static let githubURL = URL(string: "https://github.com/asan1991/Jukto")!
+    /// Where "Send Report" posts a problem report (the developer's Google Apps Script collector, see server/).
+    /// nil = not set up: the report window then offers GitHub, Telegram and "Save to File" only.
+    static let reportEndpoint: URL? = nil
     static let homebrewPaths = ["/opt/homebrew/bin", "/usr/local/bin"]
 
     static var appVersion: String {
@@ -61,6 +64,7 @@ enum JuktoConstants {
 
 extension Double {
     var timecode: String {
+        guard isFinite, self >= 0, self < 3_600_000 else { return "--:--" }
         let t = Int(self.rounded()); let h = t / 3600, m = (t % 3600) / 60, s = t % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }
@@ -69,6 +73,7 @@ extension Double {
 extension Double {
     /// Like `timecode`, but keeps one decimal when the value isn't a whole second (e.g. 1:23.5).
     var preciseTimecode: String {
+        guard isFinite, self >= 0, self < 3_600_000 else { return "--:--" }
         let whole = Int(self); let frac = self - Double(whole)
         let base = Double(whole).timecode
         return frac >= 0.05 ? base + ".\(Int((frac * 10).rounded(.down)))" : base

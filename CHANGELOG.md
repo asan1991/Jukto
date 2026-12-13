@@ -3,6 +3,22 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.1]
+
+### Added
+- **Report a Problem** (Help menu, About Jukto, Settings, the menu-bar icon's right-click menu): send the developer a description of the problem, with the macOS crash report and Jukto's recent error messages attached if you want. You see exactly what is sent; your user name and home folder are removed. It goes to the developer in Telegram (or GitHub, or a saved file); nothing is ever sent without your click.
+- After a crash, Jukto offers this window once on the next launch (Settings → General can turn it off).
+- Every release also carries `Jukto-<ver>-dSYM.zip` (debug symbols, kept out of the app) so crash reports can be read exactly.
+
+### Changed
+- **Trimming is much faster.** For short videos (or a clip that is a large part of the video) Jukto now downloads the whole video with the fast downloader and cuts the clip on the Mac in one frame-exact pass, instead of streaming the section through ffmpeg over one slow connection. Long videos with a short clip still fetch only the section.
+- **Faster on Intel Macs.** Their hardware encoder has no constant-quality mode, so trimming and QuickTime conversion fell back to slow software encoding. They now use the hardware encoder at a fixed bitrate first.
+- A trimmed clip that has to be re-encoded is made QuickTime-playable and constant-frame-rate in the same pass, instead of being encoded twice. Trimming now shows progress.
+- Downloads on a slow connection no longer stop and start again: yt-dlp's "throttled rate" re-extraction (which re-ran YouTube's JavaScript challenge each time) is off.
+
+### Fixed
+- Times and sizes that were not a number (an unknown or infinite ETA, a typed "inf") could crash the app; they now show "--:--".
+
 ## [1.1.0]
 
 ### Added
