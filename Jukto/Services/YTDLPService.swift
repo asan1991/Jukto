@@ -360,10 +360,10 @@ actor YTDLPService {
     }
 
     private static func speedText(_ bps: Double) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(bps), countStyle: .file) + "/s"
+        ByteCountFormatter.string(fromByteCount: bps.isFinite ? Int64(min(max(0, bps), 1e15)) : 0, countStyle: .file) + "/s"
     }
     private static func sizeText(_ bytes: Double) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+        ByteCountFormatter.string(fromByteCount: bytes.isFinite ? Int64(min(max(0, bytes), 1e15)) : 0, countStyle: .file)
     }
 
     private static func parseProgress(_ line: String, meter: SpeedMeter) -> ProgressUpdate? {

@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.1]
+
+### Added
+- **Report a Problem** (Help menu, About Jukto, Settings, the menu-bar icon's right-click menu): send the developer a description of the problem, with the macOS crash report and Jukto's recent error messages attached if you want. You see exactly what is sent; your user name and home folder are removed. Nothing is ever sent without pressing **Send Report**.
+- After a crash, Jukto offers this window once on the next launch (Settings → General can turn it off).
+- Every release also carries `Jukto-<ver>-dSYM.zip` (debug symbols, kept out of the app) so crash reports can be read exactly.
+
+### Fixed
+- Times and sizes that were not a number (an unknown or infinite ETA, a typed "inf") could crash the app; they now show "--:--".
+
 ## [1.1.0]
 
 ### Added

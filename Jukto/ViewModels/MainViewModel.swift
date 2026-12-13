@@ -88,6 +88,7 @@ final class MainViewModel: ObservableObject {
                     MainWindow.show()
                 } else {
                     self?.errorMessage = error.localizedDescription
+                    JuktoLog.record("analyze", "\(Platform.detect(url).displayName): \(error.localizedDescription)")
                 }
             }
             self?.isAnalyzing = false

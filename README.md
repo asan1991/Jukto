@@ -21,7 +21,8 @@
 - **Capture browser** for sites yt-dlp can't read on its own. DRM-protected streams are detected and refused.
 - **Menu-bar status** with progress, a completion sound and a notification.
 - **Light and dark.** A minimal day/night switch in the window corner and in Settings.
-- **Private.** Jukto collects nothing and sends nothing anywhere. Site sign-ins (Instagram stories, private videos) are kept encrypted in your Keychain and unlocked with Touch ID; your password only ever goes to the site itself.
+- **Report a Problem.** If Jukto ever quits unexpectedly, it offers to send the crash report to the developer, with an optional comment (also in Help → Report a Problem…, About Jukto and Settings). Your user name and home folder are removed from it.
+- **Private.** Jukto collects nothing and sends nothing on its own. A problem report goes to the developer only when you press **Send Report**, after you have seen exactly what it contains. Site sign-ins (Instagram stories, private videos) are kept encrypted in your Keychain and unlocked with Touch ID; your password only ever goes to the site itself.
 - **Universal.** Separate builds for Apple Silicon and Intel Macs; macOS 14 or newer.
 
 ## Install

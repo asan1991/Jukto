@@ -111,6 +111,14 @@ X86_APP="$(make_thin x86_64)"; make_dmg "$X86_APP" "Jukto-$VERSION-Intel"
   echo "| Jukto-$VERSION-AppleSilicon.dmg | \`$(shasum -a 256 "$DESK/Jukto-$VERSION-AppleSilicon.dmg" | cut -d' ' -f1)\` | \`$(app_sha "$ARM_APP")\` |"
   echo "| Jukto-$VERSION-Intel.dmg | \`$(shasum -a 256 "$DESK/Jukto-$VERSION-Intel.dmg" | cut -d' ' -f1)\` | \`$(app_sha "$X86_APP")\` |"
 } > "$DESK/Jukto-$VERSION-release-notes.md"
+
+# Debug symbols (not inside the app): turn the addresses in a user's crash report back into function names and lines.
+DSYM="build/Build/Products/Release/Jukto.app.dSYM"
+if [ -d "$DSYM" ]; then
+  rm -f "$DESK/Jukto-$VERSION-dSYM.zip"
+  ditto -c -k --keepParent "$DSYM" "$DESK/Jukto-$VERSION-dSYM.zip"
+  echo "Debug symbols: $DESK/Jukto-$VERSION-dSYM.zip (UUIDs: $(dwarfdump --uuid "$DSYM" | awk '{print $2"/"$3}' | tr '\n' ' '))"
+fi
 echo "In-app SHA-256 (AppleSilicon): $(app_sha "$ARM_APP")"
 echo "In-app SHA-256 (Intel):        $(app_sha "$X86_APP")"
 echo; echo "✓ Ready on your Desktop:"; ls -lh "$DESK"/Jukto-"$VERSION"-*.dmg

@@ -112,6 +112,8 @@ struct AboutView: View {
                         Text(sum).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
                             .textSelection(.enabled).multilineTextAlignment(.center)
                     }
+                    Button("Report a Problem…") { ReportWindow.show() }
+                        .buttonStyle(.link).font(.system(size: 11))
                     Link("Made by \(JuktoConstants.author)", destination: JuktoConstants.telegramURL)
                         .font(.system(size: 11))
                 }

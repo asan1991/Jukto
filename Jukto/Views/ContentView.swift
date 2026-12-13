@@ -60,7 +60,12 @@ struct ContentView: View {
                          onPage: { u in main.urlText = u.absoluteString; main.analyze(userInitiated: true) })
         }
         .overlay { ToastOverlay() }
-        .onAppear { AboutWindow.opener = openWindow }
+        .onAppear {
+            AboutWindow.opener = openWindow
+            ReportWindow.opener = openWindow
+            // Offer to send the crash report if Jukto crashed last time (asked once per crash, never sent on its own).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { ReportWindow.offerAfterCrashIfNeeded() }
+        }
     }
 
     private var header: some View {

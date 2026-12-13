@@ -132,6 +132,10 @@ struct JuktoApp: App {
             CommandGroup(replacing: .appInfo) {
                 Button("About Jukto") { AboutWindow.show() }
             }
+            CommandGroup(replacing: .help) {
+                Button("Report a Problem…") { ReportWindow.show() }
+                Button("Jukto on GitHub") { NSWorkspace.shared.open(JuktoConstants.githubURL) }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Paste & Analyze Link") { state.main.paste(analyze: true); MainWindow.show() }
                     .keyboardShortcut("v", modifiers: [.command, .shift])
@@ -148,6 +152,12 @@ struct JuktoApp: App {
                 Button("Center Window") { JuktoZoom.snap(.center) }.keyboardShortcut(.downArrow, modifiers: [.control, .command])
             }
         }
+
+        Window("Report a Problem", id: ReportWindow.id) {
+            ReportProblemView()
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
 
         Window("About Jukto", id: AboutWindow.id) {
             AboutView().environmentObject(state.updates)

@@ -154,6 +154,7 @@ final class DownloadViewModel: ObservableObject {
                     MainWindow.show()
                 } else {
                     item.status = .failed(error.localizedDescription)
+                    JuktoLog.record("download", "\(item.metadata.platform.displayName) \(item.options.format.rawValue) \(item.options.resolution.label): \(error.localizedDescription)")
                 }
             }
             self?.startNextQueued()
