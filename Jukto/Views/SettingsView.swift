@@ -12,6 +12,10 @@ struct SettingsView: View {
     @AppStorage(JuktoConstants.Keys.resumeOnLaunch) private var resumeOnLaunch = true
     @AppStorage(JuktoConstants.Keys.textScale) private var textScale = 1.0
     @AppStorage(ReportCenter.muteKey) private var offerReportsMuted = false
+    @AppStorage(MediaSupport.fixFrameRateKey) private var fixFrameRate = false
+    @AppStorage(UpdateService.autoDownloadKey) private var autoDownloadUpdates = true
+    @AppStorage(JuktoConstants.Keys.themeStyle) private var themeStyle = "mono"
+    @AppStorage(JuktoConstants.Keys.appearance) private var appearanceMode = "dark"
 
     var body: some View {
         Form {
@@ -26,9 +30,18 @@ struct SettingsView: View {
                 Picker("Resolution", selection: $defaultResolution) {
                     ForEach(Resolution.allCases) { Text($0.label).tag($0.rawValue) }
                 }
+                Toggle("Make variable frame rate constant (for video editors)", isOn: $fixFrameRate)
+                Text(MediaSupport.playsAV1
+                     ? "Downloads are saved ready to play in Finder and QuickTime (H.264, HEVC or AV1 — this Mac plays AV1), with no conversion."
+                     : "Downloads are saved ready to play in Finder and QuickTime (H.264 or HEVC), with no conversion. Only 1440p and above from sites that offer them just as VP9 / AV1 (like YouTube) still need converting on this Mac.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Appearance") {
-                LabeledContent("Theme") { DayNightToggle() }
+                Picker("Theme", selection: Binding(
+                    get: { _ = themeStyle; _ = appearanceMode; return JuktoTheme.current },
+                    set: { $0.apply() })) {
+                    ForEach(JuktoTheme.allCases) { Text($0.title).tag($0) }
+                }
                 LabeledContent("Text size") {
                     HStack {
                         Slider(value: Binding(get: { JuktoZoom.clamp(textScale) }, set: { JuktoZoom.set($0) }),
@@ -69,6 +82,11 @@ struct SettingsView: View {
                 Toggle("Unlock saved sign-ins with Touch ID", isOn: $protectSessions)
                     .onChange(of: protectSessions) { _, _ in Task { await SessionGate.shared.lockAll() } }
                 Text("Sessions are stored encrypted in your Keychain, on this Mac only. Jukto never sees or stores your password. With Touch ID on, a saved sign-in is used only after you confirm it (once until Jukto quits, the Mac locks or 30 minutes pass); signing in to a different account always goes through the website.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Updates") {
+                Toggle("Download and install new versions in the background", isOn: $autoDownloadUpdates)
+                Text("Usually only a small update is downloaded (the app without the unchanged yt-dlp, ffmpeg and deno). It is checked and put in place quietly; the new version opens the next time Jukto starts, or press Restart Now.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Components") {

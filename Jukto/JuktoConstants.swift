@@ -44,6 +44,7 @@ enum JuktoConstants {
         static let defaultFormat = "defaultFormat"
         static let defaultResolution = "defaultResolution"
         static let appearance = "appearance"          // "system" | "light" | "dark"
+        static let themeStyle = "themeStyle"          // "mono" | "glass"
         static let textScale = "textScale"            // 0.8 … 2.0, ⌘+ / ⌘− / ⌘0
         static let resumeOnLaunch = "resumeOnLaunch"
     }

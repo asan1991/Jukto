@@ -128,6 +128,8 @@ actor YTDLPService {
             // meant 32 connections), big read buffer. No --throttled-rate: on a slow connection it made yt-dlp
             // re-extract the video (and re-run YouTube's JavaScript challenge) again and again.
             "-N", "8", "--buffer-size", "1M",
+            // progress at most 4 times a second (yt-dlp otherwise prints a line for every chunk of every fragment)
+            "--progress-delta", "0.25",
             "--retries", "10", "--fragment-retries", "10", "--socket-timeout", "20",
             "--progress-template",
             "download:CLIPPROG %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.speed)s %(progress.eta)s",
@@ -161,7 +163,7 @@ actor YTDLPService {
             let errors = LockedLines()
             let throttle = ProgressThrottle()
             let meter = SpeedMeter()
-            let code = try await runProcess(JuktoEnvironment.ytdlpPath, finalArgs + tail, handle: handle, onOut: { raw in
+            let code = try await runProcess(JuktoEnvironment.ytdlpPath, finalArgs + tail, handle: handle, qos: .utility, onOut: { raw in
                 let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
                 if line.hasPrefix("CLIPPATH ") {
                     holder.path = String(line.dropFirst("CLIPPATH ".count))
@@ -309,9 +311,13 @@ actor YTDLPService {
             // Finder / QuickTime-playable first (H.264 / HEVC video + AAC sound): such a file needs NO conversion at all.
             // Applies to "Max" and to 1080p and below; an explicit 1440p / 4K / 8K takes the original streams
             // (YouTube only has those as VP9 / AV1), so nothing stands between you and the full resolution.
+            // On a Mac that decodes AV1 in hardware (M3 and newer), AV1 plays in Finder too, so it counts as native
+            // and 1440p / 4K / 8K come down ready to play. Elsewhere those heights exist only as VP9 / AV1 on YouTube:
+            // an explicit 1440p+ then takes the original streams and is converted (the one case that still needs it).
+            let av1 = MediaSupport.playsAV1
             let wantNative = (o.format == .mp4 || o.format == .mov) && lang == nil && !allAudio
-                && (o.resolution == .best || o.resolution.rawValue <= 1080)
-            let nativeV = "bv*[vcodec~='^(avc|h264|hev|hvc)']"
+                && (av1 || o.resolution == .best || o.resolution.rawValue <= 1080)
+            let nativeV = av1 ? "bv*[vcodec~='^(avc|h264|hev|hvc|av01)']" : "bv*[vcodec~='^(avc|h264|hev|hvc)']"
             let native = wantNative ? "\(nativeV)+ba[acodec~='^(mp4a|aac)']/\(nativeV)+ba/" : ""
             let sel = single + native + merged
             switch o.format {

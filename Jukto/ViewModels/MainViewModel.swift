@@ -17,6 +17,8 @@ final class MainViewModel: ObservableObject {
     }
 
     private var analyzeTask: Task<Void, Never>?
+    /// The last page the browser opened by itself after yt-dlp couldn't read it (never twice in a row for one page).
+    private var autoCapturedURL: URL?
     private var defaults: UserDefaults { .standard }
 
     init() {
@@ -37,7 +39,7 @@ final class MainViewModel: ObservableObject {
     func paste(analyze: Bool? = nil) {
         guard let s = NSPasteboard.general.string(forType: .string) else { return }
         urlText = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        if analyze ?? autoAnalyze { self.analyze() }
+        if analyze ?? autoAnalyze { self.analyze(userInitiated: true) }      // pressing Paste is the person's own action
     }
 
     func receiveClipboard(_ url: URL) {
@@ -90,6 +92,12 @@ final class MainViewModel: ObservableObject {
                 } else if let fb = fallback, let self {
                     self.useSniffed(fb)            // the page played it, so download that stream directly
                     JuktoLog.record("analyze", "\(Platform.detect(url).displayName): used the page's stream after: \(error.localizedDescription)")
+                } else if let self, userInitiated, Platform.detect(url) == .unknown, self.autoCapturedURL != url {
+                    // A site yt-dlp can't read: open the page right away so the person can play / choose the video there.
+                    self.autoCapturedURL = url
+                    self.errorMessage = nil
+                    self.captureRequest = CaptureRequest(url: url, choosing: false)
+                    JuktoLog.record("analyze", "\(Platform.detect(url).displayName): opened the page after: \(error.localizedDescription)")
                 } else {
                     self?.errorMessage = error.localizedDescription
                     JuktoLog.record("analyze", "\(Platform.detect(url).displayName): \(error.localizedDescription)")

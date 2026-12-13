@@ -5,6 +5,9 @@
 #   Jukto-<ver>.sha256             SHA-256 of the .dmg files (what GitHub shows for each download)
 #   Jukto-<ver>-in-app.sha256      SHA-256 of the app INSIDE each .dmg = what Jukto shows when you click its version
 #   Jukto-<ver>-release-notes.md   a ready table for the GitHub release description
+#   Jukto-<ver>-<Mac>-patch.zip    the small in-app update: the app without Contents/Resources/bin
+#   Jukto-<ver>-<Mac>-bin.sha256   SHA-256 of each bundled tool (the updater uses the patch only when they match)
+#   Jukto-<ver>-patch.sha256       SHA-256 of the patch archives
 # Then launches the freshly built app.
 #
 #   ./scripts/make-release.sh            -> version from project.yml (MARKETING_VERSION)
@@ -62,8 +65,9 @@ INSTALL
    Or run once in Terminal:  xattr -cr /Applications/Jukto.app
 
 UPDATES
-Jukto never updates itself. Click "yt-dlp" in the footer (or Settings → Check for Updates)
-when YOU want to refresh yt-dlp and ffmpeg.
+New versions of Jukto download and install themselves in the background
+(usually a small update; turn it off in Settings → Updates).
+yt-dlp and ffmpeg: click "yt-dlp" in the footer or Settings → Check for Updates.
 EOS
 
 make_dmg() { # app-path output-name
@@ -92,12 +96,24 @@ echo "CPU architectures: $(lipo -archs "$APP/Contents/MacOS/Jukto")"
 # Same recipe as the app's own footer check: main executable + code-signature seal.
 app_sha() { cat "$1/Contents/MacOS/Jukto" "$1/Contents/_CodeSignature/CodeResources" | shasum -a 256 | cut -d' ' -f1; }
 
-ARM_APP="$(make_thin arm64)";  make_dmg "$ARM_APP"  "Jukto-$VERSION-AppleSilicon"
-X86_APP="$(make_thin x86_64)"; make_dmg "$X86_APP" "Jukto-$VERSION-Intel"
+# Small in-app update: everything except the bundled tools, which stay the same between releases
+# (scripts/components.lock); the updater re-uses the copies already on the Mac when their SHA-256 match.
+make_patch() { # app-path kind
+  local stage; stage="$(mktemp -d)"
+  ( cd "$1/Contents/Resources/bin" && shasum -a 256 * ) > "$DESK/Jukto-$VERSION-$2-bin.sha256"
+  ditto "$1" "$stage/Jukto.app"; rm -rf "$stage/Jukto.app/Contents/Resources/bin"
+  rm -f "$DESK/Jukto-$VERSION-$2-patch.zip"
+  ditto -c -k --keepParent "$stage/Jukto.app" "$DESK/Jukto-$VERSION-$2-patch.zip"
+  rm -rf "$stage"
+}
+
+ARM_APP="$(make_thin arm64)";  make_dmg "$ARM_APP"  "Jukto-$VERSION-AppleSilicon"; make_patch "$ARM_APP" AppleSilicon
+X86_APP="$(make_thin x86_64)"; make_dmg "$X86_APP" "Jukto-$VERSION-Intel";        make_patch "$X86_APP" Intel
 [ "${UNIVERSAL:-0}" = "1" ] && make_dmg "$APP" "Jukto-$VERSION-Universal"
 
 ( cd "$DESK" && shasum -a 256 Jukto-"$VERSION"-*.dmg > "Jukto-$VERSION.sha256"
-  for d in Jukto-"$VERSION"-*.dmg; do shasum -a 256 "$d" > "$d.sha256"; done )
+  for d in Jukto-"$VERSION"-*.dmg; do shasum -a 256 "$d" > "$d.sha256"; done
+  shasum -a 256 Jukto-"$VERSION"-*-patch.zip > "Jukto-$VERSION-patch.sha256" )
 {
   echo "$(app_sha "$ARM_APP")  Jukto $VERSION AppleSilicon (shown in the app)"
   echo "$(app_sha "$X86_APP")  Jukto $VERSION Intel (shown in the app)"
@@ -121,7 +137,7 @@ if [ -d "$DSYM" ]; then
 fi
 echo "In-app SHA-256 (AppleSilicon): $(app_sha "$ARM_APP")"
 echo "In-app SHA-256 (Intel):        $(app_sha "$X86_APP")"
-echo; echo "✓ Ready on your Desktop:"; ls -lh "$DESK"/Jukto-"$VERSION"-*.dmg
+echo; echo "✓ Ready on your Desktop:"; ls -lh "$DESK"/Jukto-"$VERSION"-*.dmg "$DESK"/Jukto-"$VERSION"-*-patch.zip
 
 if [ "${NO_LAUNCH:-0}" != "1" ]; then
   xattr -cr "$APP" 2>/dev/null || true

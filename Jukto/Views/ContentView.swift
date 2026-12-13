@@ -50,7 +50,7 @@ struct ContentView: View {
             StatusBarView()
         }
         .frame(minWidth: JuktoZoom.minWidth, minHeight: JuktoZoom.minHeight)
-        .background { TranslucentWindowBackground() }
+        .background { TranslucentWindowBackground().ignoresSafeArea() }
         .sheet(item: $auth.request) { platform in
             LoginSheet(platform: platform)
         }
