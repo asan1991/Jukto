@@ -1,4 +1,15 @@
 import Foundation
+import VideoToolbox
+
+/// What this Mac itself can play in Finder / QuickTime / Quick Look without any conversion.
+enum MediaSupport {
+    /// AV1 plays natively where the Mac decodes it in hardware (Apple M3 and newer, macOS 14+).
+    static let playsAV1: Bool = VTIsHardwareDecodeSupported(0x6176_3031)    // 'av01'
+
+    /// Off by default: a variable frame rate plays fine everywhere; only some video editors want it constant.
+    static let fixFrameRateKey = "fixVariableFrameRate"
+    static var fixesFrameRate: Bool { UserDefaults.standard.bool(forKey: fixFrameRateKey) }
+}
 
 enum FFmpegService {
     static func version() async -> String? {
@@ -28,7 +39,7 @@ enum FFmpegService {
         guard let pr = await probe(input), let vcodec = pr.vcodec else { return input }
         let acodec = pr.acodec
 
-        let videoOK = vcodec == "h264" || vcodec == "hevc"
+        let videoOK = vcodec == "h264" || vcodec == "hevc" || (vcodec == "av1" && MediaSupport.playsAV1)
         let audioOK = acodec == nil || ["aac", "mp3", "ac3", "eac3", "alac"].contains(acodec ?? "")
         let wrongTag = vcodec == "hevc" && pr.vtag != nil && pr.vtag != "hvc1"
         if videoOK && audioOK && !wrongTag { return input }
@@ -76,7 +87,7 @@ enum FFmpegService {
     static func fixFrameRateIfNeeded(input: URL, format: OutputFormat, handle: ProcessHandle,
                                      onStart: @escaping @Sendable () -> Void,
                                      onProgress: @escaping @Sendable (Double) -> Void) async throws -> URL {
-        guard format == .mp4 || format == .mov else { return input }
+        guard format == .mp4 || format == .mov, MediaSupport.fixesFrameRate else { return input }
         guard let pr = await probe(input), let fr = pr.frameRate, fr.variable else { return input }
         guard let dur = pr.formatDur, dur > 0 else { return input }
         try JuktoEnvironment.ensureExecutable(JuktoEnvironment.ffmpegPath)

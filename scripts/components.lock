@@ -1,0 +1,8 @@
+# Versions of the tools bundled inside Jukto.app (read by scripts/fetch-binaries.sh).
+# Keeping them unchanged between releases keeps Contents/Resources/bin byte-for-byte the same, so the in-app
+# updater can download only the small "patch" (the app without these tools) instead of the whole disk image.
+# Bump a version only when the bundled tool has to change; that release is then a full download once.
+# (yt-dlp and ffmpeg are still updated inside Jukto, from Settings → Components, independently of this file.)
+YTDLP_VERSION=2026.12.12
+FFMPEG_TAG=n8.1.2-2
+DENO_VERSION=v2.9.9

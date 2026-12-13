@@ -43,7 +43,23 @@ extension URLDetector {
             if let i = parts.firstIndex(of: "s") { return i + 1 < parts.count }
             return false
         case .unknown:
-            return !(parts.isEmpty && (url.query ?? "").isEmpty)
+            return unknownSitePointsToVideo(parts: parts, query: query)
         }
+    }
+
+    /// Any other site: a page counts as one video only when its address carries something that names one,
+    /// e.g. an id (vimeo.com/123456, dailymotion.com/video/x8abc1, bbc.com/news/videos/c0abc12),
+    /// a video parameter (?v=…, ?id=…) or a long title slug (site.com/shows/the-name-of-the-episode).
+    /// Section pages such as bbc.com/video, site.com/videos, site.com/tv or site.com/live do not:
+    /// those open in the page browser straight away so the person can choose a video there.
+    static func unknownSitePointsToVideo(parts: [String], query: [URLQueryItem]) -> Bool {
+        let videoParams: Set<String> = ["v", "id", "vid", "video", "videoid", "video_id", "clip", "clipid", "episode", "media", "mediaid", "watch"]
+        if query.contains(where: { videoParams.contains($0.name.lowercased()) && !($0.value ?? "").isEmpty }) { return true }
+        guard let last = parts.last else { return false }
+        if parts.contains(where: { $0.contains(where: \.isNumber) }) { return true }
+        let ext = (last as NSString).pathExtension.lowercased()
+        if ["mp4", "m4v", "mov", "webm", "mkv", "m3u8", "mpd", "mp3", "m4a", "html", "htm", "php"].contains(ext) { return true }
+        let words = last.split(whereSeparator: { $0 == "-" || $0 == "_" || $0 == "." || $0 == "+" })
+        return words.count >= 3 && last.count >= 16            // a title slug, not a section name
     }
 }

@@ -2,13 +2,20 @@
 # Downloads yt-dlp, ffmpeg, ffprobe and deno as universal (Apple Silicon + Intel) binaries
 # into Jukto/Resources/bin, verifying every download against the publisher's SHA-256.
 #
-# Versions: the latest release of each by default. Pin them for a reproducible build with
+# Versions: the ones in scripts/components.lock (LATEST=1 for the newest of each). Override one with
 #   YTDLP_VERSION=2025.12.08  FFMPEG_TAG=n7.1-2  DENO_VERSION=v2.5.6  ./scripts/fetch-binaries.sh
 # (the versions actually used are written to Jukto/Resources/components.txt).
 set -euo pipefail
 trap 'echo "✗ Failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 
-DEST="$(cd "$(dirname "$0")/.." && pwd)/Jukto/Resources/bin"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DEST="$ROOT/Jukto/Resources/bin"
+# Pinned versions (scripts/components.lock) unless set in the environment. LATEST=1 ignores the lock.
+if [ "${LATEST:-0}" != "1" ] && [ -f "$ROOT/scripts/components.lock" ]; then
+  while IFS='=' read -r k v; do
+    case "$k" in YTDLP_VERSION|FFMPEG_TAG|DENO_VERSION) [ -z "${!k:-}" ] && [ -n "$v" ] && export "$k=$v" ;; esac
+  done < <(grep -E '^[A-Z_]+=' "$ROOT/scripts/components.lock")
+fi
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$DEST"
 

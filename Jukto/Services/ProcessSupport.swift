@@ -127,13 +127,14 @@ final class LineSplitter: @unchecked Sendable {
 func runProcess(_ executable: String,
                 _ arguments: [String],
                 handle: ProcessHandle? = nil,
+                qos: QualityOfService = .default,
                 onOut: @escaping @Sendable (String) -> Void = { _ in },
                 onErr: @escaping @Sendable (String) -> Void = { _ in }) async throws -> Int32 {
     // Cancelling the calling Task (e.g. a new analysis replacing the old one) terminates the child process at once,
     // instead of leaving yt-dlp running in the background until it finishes on its own.
     let handle = handle ?? ProcessHandle()
     return try await withTaskCancellationHandler {
-        try await launchProcess(executable, arguments, handle: handle, onOut: onOut, onErr: onErr)
+        try await launchProcess(executable, arguments, handle: handle, qos: qos, onOut: onOut, onErr: onErr)
     } onCancel: {
         handle.cancel()
     }
@@ -142,12 +143,16 @@ func runProcess(_ executable: String,
 private func launchProcess(_ executable: String,
                            _ arguments: [String],
                            handle: ProcessHandle?,
+                           qos: QualityOfService,
                            onOut: @escaping @Sendable (String) -> Void,
                            onErr: @escaping @Sendable (String) -> Void) async throws -> Int32 {
     try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Int32, Error>) in
         let p = Process()
         p.executableURL = URL(fileURLWithPath: executable)
         p.arguments = arguments
+        // Downloads run at "utility" priority: the network is the limit, so they lose no speed, but macOS keeps
+        // them off the cores the person is using (on Apple Silicon mostly the efficiency cores) — the Mac stays smooth.
+        p.qualityOfService = qos
         p.environment = JuktoEnvironment.environment
         p.standardInput = FileHandle.nullDevice
         let out = Pipe(), err = Pipe()

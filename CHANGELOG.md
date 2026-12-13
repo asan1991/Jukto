@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.0]
+
+### Added
+- **Four themes** in Settings → Appearance: Monochrome Dark, Monochrome Light, Liquid Glass Dark and Liquid Glass Light. Liquid Glass uses real Liquid Glass on macOS 26 and frosted glass on macOS 14 and 15. The day/night switch keeps the chosen style.
+- **Small background updates.** Jukto checks for a new version shortly after it starts and then twice a day, downloads it and installs it quietly; it opens the next time Jukto starts, or press **Restart Now**. Usually only a small update is downloaded (the app without yt-dlp, ffmpeg and deno, which stay the same between releases) instead of the whole disk image. It can be turned off in Settings → Updates.
+
+### Changed
+- **Pages with no particular video** (like `bbc.com/video`, `site.com/videos`, `site.com/live`) open in the page browser straight away so you can choose the video, without trying yt-dlp first. When yt-dlp can't read a page, the page browser opens by itself.
+- **No conversion: downloads play in Finder and QuickTime as they are.** H.264 / HEVC with AAC sound are chosen first. On Macs that decode AV1 in hardware (M3 and newer), AV1 counts as playable too, so 1440p, 4K and 8K download ready to play. The variable-to-constant frame rate re-encode is now off by default (Settings → Defaults, for video editors).
+- **Lighter on the Mac while downloading.** Downloads run at background priority (macOS keeps them off the cores you are using, without losing speed: the network is the limit) and yt-dlp reports progress at most four times a second.
+- The bundled yt-dlp, ffmpeg and deno versions are pinned in `scripts/components.lock`.
+
 ## [1.2.0]
 
 ### Added

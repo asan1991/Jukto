@@ -10,8 +10,9 @@ final class WindowCloseInterceptor: NSObject, NSWindowDelegate {
     }
 }
 
-/// Tags the window, makes it translucent (95% alpha in both themes) and installs the close interceptor.
-/// Plain alpha only — no NSVisualEffectView / blur, which is what costs GPU time.
+/// Tags the window, gives it the chosen theme and installs the close interceptor.
+/// Monochrome: plain 95% alpha, no blur (costs no GPU time). Liquid Glass: the desktop shows through frosted glass
+/// (macOS 26 Liquid Glass where available, the system's behind-window blur on macOS 14 and 15).
 struct TranslucentWindowBackground: NSViewRepresentable {
     /// false for the secondary windows (About, Report a Problem): same look, but not tagged as the main window.
     var isMain = true
@@ -21,8 +22,49 @@ struct TranslucentWindowBackground: NSViewRepresentable {
 
 final class WindowTaggingView: NSView {
     var isMain = true
-    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); configure() }
+    private var glass: NSView?
+    private var observer: NSObjectProtocol?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        configure()
+        if observer == nil {
+            observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
+                                                              queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.configure() }
+            }
+        }
+    }
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); configure() }
+    deinit { if let o = observer { NotificationCenter.default.removeObserver(o) } }
+
+    /// The frosted layer behind everything (only in a Liquid Glass theme).
+    private func setGlass(_ on: Bool) {
+        if !on { glass?.removeFromSuperview(); glass = nil; return }
+        guard glass == nil else { return }
+        let v: NSView
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            v = NSGlassEffectView()
+        } else {
+            v = Self.blurView()
+        }
+        #else
+        v = Self.blurView()
+        #endif
+        v.frame = bounds
+        v.autoresizingMask = [.width, .height]
+        addSubview(v)
+        glass = v
+    }
+
+    private static func blurView() -> NSVisualEffectView {
+        let e = NSVisualEffectView()
+        e.material = .hudWindow
+        e.blendingMode = .behindWindow
+        e.state = .active
+        return e
+    }
 
     private func configure() {
         guard let w = window else { return }
@@ -40,7 +82,11 @@ final class WindowTaggingView: NSView {
         w.collectionBehavior.formUnion([.fullScreenPrimary, .managed])
 
         let dark = w.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        if dark {
+        let isGlass = JuktoTheme.current.isGlass
+        setGlass(isGlass)
+        if isGlass {
+            w.backgroundColor = .clear
+        } else if dark {
             // Dark theme: pure black at 95%, so the desktop shows through a little.
             w.backgroundColor = NSColor.black.withAlphaComponent(JuktoConstants.darkWindowAlpha)
         } else {
