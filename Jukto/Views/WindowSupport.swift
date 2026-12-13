@@ -42,16 +42,8 @@ final class WindowTaggingView: NSView {
     private func setGlass(_ on: Bool) {
         if !on { glass?.removeFromSuperview(); glass = nil; glassTint?.removeFromSuperview(); glassTint = nil; return }
         guard glass == nil else { return }
-        let v: NSView
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, *) {
-            v = NSGlassEffectView()
-        } else {
-            v = Self.blurView()
-        }
-        #else
-        v = Self.blurView()
-        #endif
+        // Matte (frosted) glass on every macOS: the system blur behind the window, not the clear Liquid Glass.
+        let v: NSView = Self.blurView()
         v.frame = bounds
         v.autoresizingMask = [.width, .height]
         // a deep-navy tint in the dark glass theme (as in the design); none in the light one
@@ -110,7 +102,7 @@ final class WindowTaggingView: NSView {
         if isGlass {
             w.backgroundColor = .clear
             glassTint?.layer?.backgroundColor = dark
-                ? NSColor(srgbRed: 16/255, green: 22/255, blue: 36/255, alpha: 0.72).cgColor
+                ? NSColor(srgbRed: 16/255, green: 22/255, blue: 36/255, alpha: 0.80).cgColor
                 : NSColor(white: 1, alpha: 0.78).cgColor
         } else if dark {
             // Dark theme: pure black at 95%, so the desktop shows through a little.

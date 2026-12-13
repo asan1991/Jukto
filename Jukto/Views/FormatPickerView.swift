@@ -23,6 +23,7 @@ struct MenuPill<Content: View>: View {
             .background(Capsule(style: .continuous)
                 .fill(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(JuktoGlass.quiet(scheme))))
             .shadow(color: isSelected ? JuktoGlass.accentGlow : .clear, radius: 5, y: 2)
+            .glassRim()
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)

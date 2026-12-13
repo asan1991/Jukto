@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - **New look: macOS Liquid Glass.** Frosted glass window and cards with a thin top highlight, macOS system blue (#0A84FF) for the chosen options and the **Download** button (with a soft blue glow), compact 12-point option pills, video title and quality ("Up to 4K") in the preview, round glass buttons in the download list, green "Saved to …", tabular numbers for progress and times. Two themes: **Dark** (deep-navy glass) and **Light** (frosted white glass); the day/night switch flips between them.
+- **Matte glass, alive under the pointer.** The window is frosted (matte) glass on every macOS; a soft light follows the pointer over the window, and on hover a glint runs once around a button's glass rim.
 - **New fonts.** Manrope for the interface (Latin and Cyrillic) and JetBrains Mono for timecodes, speed, progress, sizes and versions; both are bundled with the app (SIL Open Font License).
 - **Wide window.** Jukto now opens wide (920 × 720), so every resolution and option fits on one line; a window kept narrow from an earlier version is widened once.
 

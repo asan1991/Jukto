@@ -84,6 +84,62 @@ enum JuktoGlass {
     static let accentGlow = Color.accentColor.opacity(0.38)
 }
 
+// MARK: - Hover effects
+/// On hover, light runs once around a button's edge, like a glass rim catching the light, then the rim stays softly lit.
+struct GlassRim: ViewModifier {
+    var radius: CGFloat
+    @State private var hovering = false
+    @State private var angle = 0.0
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let glint = Color.white.opacity(scheme == .dark ? 0.85 : 1)
+        content
+            .overlay {
+                shape.strokeBorder(
+                    AngularGradient(colors: [.clear, glint, Color.accentColor.opacity(0.55), .clear, .clear,
+                                             glint.opacity(0.6), .clear],
+                                    center: .center, angle: .degrees(angle)),
+                    lineWidth: 1.2)
+                    .opacity(hovering ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
+            .shadow(color: hovering ? Color.white.opacity(scheme == .dark ? 0.10 : 0.35) : .clear, radius: 6)
+            .onHover { h in
+                guard isEnabled else { hovering = false; return }
+                withAnimation(.easeOut(duration: 0.25)) { hovering = h }
+                if h { withAnimation(.easeInOut(duration: 1.1)) { angle += 360 } }
+            }
+    }
+}
+
+extension View {
+    func glassRim(radius: CGFloat = 100) -> some View { modifier(GlassRim(radius: radius)) }
+}
+
+/// A soft light that follows the pointer over the window (matte glass lit from behind the cursor).
+struct CursorGlow: View {
+    var location: CGPoint?
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        GeometryReader { _ in
+            if let p = location {
+                RadialGradient(colors: [Color.white.opacity(scheme == .dark ? 0.075 : 0.35),
+                                        Color.accentColor.opacity(scheme == .dark ? 0.035 : 0.05), .clear],
+                               center: .center, startRadius: 0, endRadius: 190)
+                    .frame(width: 380, height: 380)
+                    .position(p)
+                    .blendMode(scheme == .dark ? .plusLighter : .normal)
+                    .transition(.opacity)
+            }
+        }
+        .allowsHitTesting(false)
+        .animation(.easeOut(duration: 0.18), value: location)
+    }
+}
+
 // MARK: - Glass card
 /// Inner glass card: 16 pt radius, white 6% (dark) / white 55% (light), 1 pt border and a top highlight.
 struct GlassCard<Content: View>: View {
@@ -163,6 +219,7 @@ struct PillButtonStyle: ButtonStyle {
             .overlay(shape.strokeBorder(JuktoGlass.highlight(scheme)).opacity(prominent ? 0.6 : 1))
             .shadow(color: prominent && isEnabled ? tint.opacity(large ? 0.40 : 0.38) : .clear,
                     radius: large ? 8 : 5, y: large ? 4 : 2)
+            .glassRim(radius: squared ? 12 : 100)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(!isEnabled ? 0.45 : (configuration.isPressed ? 0.85 : 1))
             .animation(JuktoAnimation.pill, value: configuration.isPressed)
@@ -181,6 +238,7 @@ struct IconButtonStyle: ButtonStyle {
             .background(Circle().fill(JuktoGlass.quiet(scheme).opacity(configuration.isPressed ? 2 : 1)))
             .overlay(Circle().strokeBorder(JuktoGlass.border(scheme)))
             .overlay(Circle().strokeBorder(JuktoGlass.highlight(scheme)))
+            .glassRim(radius: 14)
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
             .animation(JuktoAnimation.pill, value: configuration.isPressed)
     }
@@ -200,6 +258,7 @@ struct ChoicePillStyle: ButtonStyle {
             .background(Capsule(style: .continuous)
                 .fill(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(JuktoGlass.quiet(scheme))))
             .shadow(color: isSelected ? JuktoGlass.accentGlow : .clear, radius: 5, y: 2)
+            .glassRim()
             .opacity(isDimmed ? 0.35 : (configuration.isPressed ? 0.8 : 1))
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(JuktoAnimation.pill, value: isSelected)
