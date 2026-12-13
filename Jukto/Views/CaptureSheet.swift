@@ -1,6 +1,7 @@
 import SwiftUI
 import WebKit
 import Combine
+import Security
 
 struct CaptureRequest: Identifiable {
     let url: URL
@@ -145,6 +146,12 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
         }
         return nil
     }
+    /// WebKit asks the app for the key that protects CryptoKeys a page stores (IndexedDB, workers, postMessage…).
+    /// Without an answer it uses "<App> WebCrypto Master Key" from the login Keychain, which makes macOS ask for
+    /// the Mac password. This browser keeps nothing after it closes, so a random key for this session is enough.
+    @objc(_webCryptoMasterKeyForWebView:)
+    nonisolated func _webCryptoMasterKey(for webView: WKWebView) -> NSData? { WebCryptoSessionKey.data }
+
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { isLoading = true }
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { currentHost = webView.url?.host ?? "" }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { isLoading = false }
@@ -295,4 +302,16 @@ struct CaptureSheet: View {
         .frame(width: 760, height: 780)
         .onDisappear { ctl.stop() }
     }
+}
+
+/// One random 128-bit key per launch for WebKit's WebCrypto key wrapping (see `_webCryptoMasterKey(for:)`).
+/// Both in-app browsers use a non-persistent data store, so nothing wrapped with it outlives the app.
+enum WebCryptoSessionKey {
+    static let data: NSData = {
+        var bytes = [UInt8](repeating: 0, count: 16)
+        if SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) != errSecSuccess {
+            for i in bytes.indices { bytes[i] = UInt8.random(in: 0...255) }
+        }
+        return NSData(bytes: bytes, length: bytes.count)
+    }()
 }
