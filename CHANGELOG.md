@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.4.1]
+
+### Changed
+- **Matte, three-dimensional glass everywhere.** Buttons, option pills, tabs, the link field and the day/night switch are now matte glass with a light top rim and a soft lower edge; chosen options and the main buttons are blue glass.
+- **Corners after the macOS 26/27 guidance.** Controls are capsules or circles, cards are concentric with the window, and controls inside a card use the card's radius minus their inset.
+- **Calmer light.** The light under the pointer is a third as strong and covers twice the area; it is drawn by the GPU only (no redraw of the interface). The glint on a hovered button is one colour, half as bright, slower and smoother, and keeps going while the pointer stays on it. Presses are a barely visible dip.
+- **Lighter to draw.** No shadows under cards and plain buttons; hover effects exist only on the control under the pointer.
+- **No connections of its own by default.** Background updates are now off by default: Jukto checks for a new version only when you click its version (footer or About), or if you turn them on in Settings → Updates.
+- **Page browser:** ad blocking is now off by default (tick it when you want it).
+
+### Added
+- **Settings → Appearance:** turn off transparency (solid window) and turn off animations. Both also follow the macOS accessibility settings Reduce transparency and Reduce motion.
+
 ## [1.4.0]
 
 ### Added

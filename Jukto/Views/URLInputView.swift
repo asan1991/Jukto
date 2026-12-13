@@ -21,9 +21,13 @@ struct URLInputView: View {
                 }
                 .font(.jukto(13))
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                // a recessed glass well, concentric with the card (18 − 8 = 10)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(scheme == .dark ? Color.black.opacity(0.25) : Color.white.opacity(0.6)))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(JuktoGlass.border(scheme)))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(JuktoGlass.border(scheme)))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(
+                    LinearGradient(colors: [Color.black.opacity(scheme == .dark ? 0.35 : 0.08), .clear, Color.white.opacity(scheme == .dark ? 0.10 : 0.8)],
+                                   startPoint: .top, endPoint: .bottom), lineWidth: 1))
 
                 Button { main.paste() } label: { Label("Paste", systemImage: "doc.on.clipboard") }
                     .buttonStyle(PillButtonStyle(squared: true))

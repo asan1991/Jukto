@@ -7,7 +7,6 @@ struct ContentView: View {
     @EnvironmentObject var updates: UpdateService
     @EnvironmentObject var app: AppState
     @Environment(\.openWindow) private var openWindow
-    @State private var pointer: CGPoint?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -51,13 +50,6 @@ struct ContentView: View {
             StatusBarView()
         }
         .frame(minWidth: JuktoZoom.minWidth, minHeight: JuktoZoom.minHeight)
-        .overlay { CursorGlow(location: pointer).ignoresSafeArea() }
-        .onContinuousHover(coordinateSpace: .local) { phase in
-            switch phase {
-            case .active(let p): pointer = p
-            case .ended: pointer = nil
-            }
-        }
         .background { TranslucentWindowBackground().ignoresSafeArea() }
         .sheet(item: $auth.request) { platform in
             LoginSheet(platform: platform)
