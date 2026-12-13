@@ -59,6 +59,10 @@ jobs:
           [ -f dist/Jukto-"$VERSION"-dSYM.zip ] && FILES+=(dist/Jukto-"$VERSION"-dSYM.zip)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${FILES[@]}" --clobber
+            # A release made on the GitHub website usually has no description: fill in the changelog and checksums.
+            if [ -z "$(gh release view "$TAG" --json body --jq .body | tr -d '[:space:]')" ]; then
+              gh release edit "$TAG" --title "Jukto $VERSION" --notes-file dist/notes.md
+            fi
           else
             gh release create "$TAG" "${FILES[@]}" --title "Jukto $VERSION" --notes-file dist/notes.md
           fi
