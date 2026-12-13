@@ -10,12 +10,14 @@ struct StatusBarView: View {
 
     private var bar: some View {
         HStack(spacing: 10) {
-            Circle().fill(downloads.activeCount > 0 ? Color.accentColor : Color.juktoSuccess).frame(width: 6, height: 6)
+            Circle().fill(downloads.activeCount > 0 ? Color.accentColor : Color.juktoSuccess).frame(width: 8, height: 8)
+                .shadow(color: (downloads.activeCount > 0 ? Color.accentColor : Color.juktoSuccess).opacity(0.6), radius: 3)
             Text(downloads.activeCount > 0 ? "\(downloads.activeCount) active" : "Ready")
             if monitor.isRunning {
                 Image(systemName: "doc.on.clipboard").foregroundStyle(.tertiary).help("Watching the clipboard for links")
             }
             Spacer()
+            Group {
 
             // yt-dlp version — click to check for updates
             Button {
@@ -51,10 +53,12 @@ struct StatusBarView: View {
             .onHover { inside in
                 if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
             }
+            }
+            .font(.juktoMono(11))
         }
-        .font(.system(size: 11))
+        .font(.jukto(11, .medium))
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 20).padding(.vertical, 8)
+        .padding(.horizontal, 20).padding(.vertical, 10)
         .overlay(alignment: .top) { Divider().opacity(0.5) }
     }
 }

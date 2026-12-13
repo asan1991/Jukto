@@ -7,6 +7,7 @@ struct ContentView: View {
     @EnvironmentObject var updates: UpdateService
     @EnvironmentObject var app: AppState
     @Environment(\.openWindow) private var openWindow
+    @State private var pointer: CGPoint?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -29,7 +30,7 @@ struct ContentView: View {
                         GlassCard(radius: JuktoConstants.smallRadius) {
                             VStack(alignment: .leading, spacing: 10) {
                                 Label(err, systemImage: "exclamationmark.triangle.fill")
-                                    .font(.callout).foregroundStyle(Color.juktoCoral)
+                                    .font(.jukto(13)).foregroundStyle(Color.juktoCoral)
                                     .textSelection(.enabled)
                                 if main.canCapture, let u = main.lastURL {
                                     Button { main.captureRequest = CaptureRequest(url: u) } label: {
@@ -43,13 +44,20 @@ struct ContentView: View {
 
                     DownloadListView()
                 }
-                .padding(.horizontal, 20).padding(.top, 36).padding(.bottom, 16)
+                .padding(.horizontal, 20).padding(.top, 34).padding(.bottom, 16)
                 .animation(JuktoAnimation.pill, value: main.metadata)
                 .animation(JuktoAnimation.pill, value: main.options.clipEnabled)
             }
             StatusBarView()
         }
         .frame(minWidth: JuktoZoom.minWidth, minHeight: JuktoZoom.minHeight)
+        .overlay { CursorGlow(location: pointer).ignoresSafeArea() }
+        .onContinuousHover(coordinateSpace: .local) { phase in
+            switch phase {
+            case .active(let p): pointer = p
+            case .ended: pointer = nil
+            }
+        }
         .background { TranslucentWindowBackground().ignoresSafeArea() }
         .sheet(item: $auth.request) { platform in
             LoginSheet(platform: platform)
@@ -73,8 +81,9 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 32, height: 32)
-            Text("Jukto").font(.system(size: 22, weight: .semibold, design: .rounded))
+            // The app's own logo (kept as it is).
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 28, height: 28)
+            Text("Jukto").font(.jukto(18, .bold)).tracking(-0.3)
             Spacer()
             DayNightToggle()
         }

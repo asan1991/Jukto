@@ -13,12 +13,12 @@ final class AppState: ObservableObject {
     private var bag = Set<AnyCancellable>()
 
     private init() {
+        UserDefaults.standard.set("glass", forKey: JuktoConstants.Keys.themeStyle)   // 1.4: only the design's two glass themes
         UserDefaults.standard.register(defaults: [
             JuktoConstants.Keys.clipboardMonitoring: true,
             JuktoConstants.Keys.autoAnalyze: true,
             JuktoConstants.Keys.resumeOnLaunch: true,
             JuktoConstants.Keys.appearance: "dark",          // black, 95% opaque; light stays one click away
-            JuktoConstants.Keys.themeStyle: "mono",          // Monochrome; Liquid Glass in Settings → Appearance
             UpdateService.autoDownloadKey: true,             // new versions download and install in the background
             JuktoConstants.Keys.textScale: 1.0,
             JuktoConstants.Keys.defaultResolution: Resolution.best.rawValue
@@ -119,6 +119,8 @@ struct JuktoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var state = AppState.shared
 
+    init() { JuktoFonts.register() }
+
     var body: some Scene {
         Window(JuktoConstants.appName, id: JuktoConstants.mainWindowID) {
             ZoomContainer {
@@ -129,11 +131,12 @@ struct JuktoApp: App {
                     .environmentObject(state.monitor)
                     .environmentObject(state.auth)
                     .environmentObject(state)
+                    .font(.jukto(13))
             }
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
-        .defaultSize(width: 620, height: 780)
+        .defaultSize(width: 920, height: 720)   // wide by default: every option fits on one line
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Jukto") { AboutWindow.show() }
@@ -160,13 +163,13 @@ struct JuktoApp: App {
         }
 
         Window("Report a Problem", id: ReportWindow.id) {
-            ReportProblemView().background { TranslucentWindowBackground(isMain: false) }
+            ReportProblemView().font(.jukto(13)).background { TranslucentWindowBackground(isMain: false) }
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
 
         Window("About Jukto", id: AboutWindow.id) {
-            AboutView().environmentObject(state.updates).background { TranslucentWindowBackground(isMain: false) }
+            AboutView().environmentObject(state.updates).font(.jukto(13)).background { TranslucentWindowBackground(isMain: false) }
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
@@ -175,6 +178,7 @@ struct JuktoApp: App {
             SettingsView()
                 .environmentObject(state.updates)
                 .environmentObject(state.auth)
+                .font(.jukto(13))
         }
     }
 }

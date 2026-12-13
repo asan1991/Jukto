@@ -14,7 +14,6 @@ struct SettingsView: View {
     @AppStorage(ReportCenter.muteKey) private var offerReportsMuted = false
     @AppStorage(MediaSupport.fixFrameRateKey) private var fixFrameRate = false
     @AppStorage(UpdateService.autoDownloadKey) private var autoDownloadUpdates = true
-    @AppStorage(JuktoConstants.Keys.themeStyle) private var themeStyle = "mono"
     @AppStorage(JuktoConstants.Keys.appearance) private var appearanceMode = "dark"
 
     var body: some View {
@@ -34,14 +33,15 @@ struct SettingsView: View {
                 Text(MediaSupport.playsAV1
                      ? "Downloads are saved ready to play in Finder and QuickTime (H.264, HEVC or AV1 — this Mac plays AV1), with no conversion."
                      : "Downloads are saved ready to play in Finder and QuickTime (H.264 or HEVC), with no conversion. Only 1440p and above from sites that offer them just as VP9 / AV1 (like YouTube) still need converting on this Mac.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.jukto(11)).foregroundStyle(.secondary)
             }
             Section("Appearance") {
                 Picker("Theme", selection: Binding(
-                    get: { _ = themeStyle; _ = appearanceMode; return JuktoTheme.current },
+                    get: { _ = appearanceMode; return JuktoTheme.current },
                     set: { $0.apply() })) {
                     ForEach(JuktoTheme.allCases) { Text($0.title).tag($0) }
                 }
+                .pickerStyle(.segmented)
                 LabeledContent("Text size") {
                     HStack {
                         Slider(value: Binding(get: { JuktoZoom.clamp(textScale) }, set: { JuktoZoom.set($0) }),
@@ -50,7 +50,7 @@ struct SettingsView: View {
                         Text("\(Int((JuktoZoom.clamp(textScale) * 100).rounded()))%").monospacedDigit().frame(width: 44, alignment: .trailing)
                     }
                 }
-                Text("Also ⌘+ and ⌘− (⌘0 resets).").font(.caption).foregroundStyle(.secondary)
+                Text("Also ⌘+ and ⌘− (⌘0 resets).").font(.jukto(11)).foregroundStyle(.secondary)
             }
             Section("General") {
                 Toggle("Continue unfinished downloads when Jukto opens", isOn: $resumeOnLaunch)
@@ -71,7 +71,7 @@ struct SettingsView: View {
                         Label(p.displayName, systemImage: p.symbol)
                         Spacer()
                         if auth.isSignedIn(p) {
-                            Text(auth.accountLabel(p) ?? "Signed in").font(.caption).foregroundStyle(Color.juktoSuccess)
+                            Text(auth.accountLabel(p) ?? "Signed in").font(.jukto(11)).foregroundStyle(Color.juktoSuccess)
                             if protectSessions { Image(systemName: "touchid").foregroundStyle(.secondary).help("Unlocked with Touch ID") }
                             Button("Sign out") { auth.signOut(p) }
                         } else {
@@ -82,12 +82,12 @@ struct SettingsView: View {
                 Toggle("Unlock saved sign-ins with Touch ID", isOn: $protectSessions)
                     .onChange(of: protectSessions) { _, _ in Task { await SessionGate.shared.lockAll() } }
                 Text("Sessions are stored encrypted in your Keychain, on this Mac only. Jukto never sees or stores your password. With Touch ID on, a saved sign-in is used only after you confirm it (once until Jukto quits, the Mac locks or 30 minutes pass); signing in to a different account always goes through the website.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.jukto(11)).foregroundStyle(.secondary)
             }
             Section("Updates") {
                 Toggle("Download and install new versions in the background", isOn: $autoDownloadUpdates)
                 Text("Usually only a small update is downloaded (the app without the unchanged yt-dlp, ffmpeg and deno). It is checked and put in place quietly; the new version opens the next time Jukto starts, or press Restart Now.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.jukto(11)).foregroundStyle(.secondary)
             }
             Section("Components") {
                 LabeledContent("yt-dlp", value: updates.currentVersion ?? "—")
@@ -98,9 +98,9 @@ struct SettingsView: View {
                     Button("Update Now") { Task { await updates.updateAll() } }
                         .disabled(!updates.updateAvailable || updates.isUpdating)
                 }
-                if let e = updates.errorMessage { Text(e).font(.caption).foregroundStyle(Color.juktoCoral) }
+                if let e = updates.errorMessage { Text(e).font(.jukto(11)).foregroundStyle(Color.juktoCoral) }
                 Text("Updates are downloaded over HTTPS, checked against the publisher's SHA-256 and self-tested before use.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.jukto(11)).foregroundStyle(.secondary)
             }
             Section {
                 LabeledContent("Jukto", value: "v\(JuktoConstants.appVersion)")

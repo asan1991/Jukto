@@ -13,7 +13,7 @@ enum JuktoConstants {
 
     static let maxConcurrentDownloads = 2
     static let cardRadius: CGFloat = 16
-    static let smallRadius: CGFloat = 10
+    static let smallRadius: CGFloat = 12
     static let darkWindowAlpha: CGFloat = 0.95
     static let clipboardPollInterval: TimeInterval = 1.0
     static let minClipLength: Double = 1

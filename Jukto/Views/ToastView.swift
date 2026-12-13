@@ -24,7 +24,7 @@ struct ToastOverlay: View {
             Spacer()
             if let m = center.message {
                 Text(m)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.jukto(12.5, .medium))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.thickMaterial, in: Capsule(style: .continuous))
                     .overlay(Capsule(style: .continuous).strokeBorder(Color.primary.opacity(0.08)))

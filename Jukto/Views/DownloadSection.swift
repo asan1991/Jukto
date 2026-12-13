@@ -13,11 +13,12 @@ struct DownloadSection: View {
                 downloads.enqueue(md, options: main.options, directory: main.saveDirectory)
                 main.reset()
             } label: {
-                Label(main.options.clipEnabled ? "Download Trimmed" : "Download", systemImage: "arrow.down.circle.fill")
+                Label(main.options.isExtrasOnly ? "Download Selected" : (main.options.clipEnabled ? "Download Trimmed" : "Download"),
+                      systemImage: "arrow.down.circle")
             }
-            .buttonStyle(PillButtonStyle(prominent: true))
+            .buttonStyle(PillButtonStyle(prominent: true, large: true))
             .keyboardShortcut(.defaultAction)
-            .disabled(main.metadata == nil)
+            .disabled(main.metadata == nil || (main.options.isExtrasOnly && !main.options.hasExtras))
         }
     }
 }

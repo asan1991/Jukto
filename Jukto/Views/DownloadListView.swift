@@ -5,17 +5,17 @@ struct DownloadListView: View {
     @State private var tab = 0
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             HStack {
                 GlassTabs(titles: ["Downloads", "History"], selection: $tab)
                 Spacer()
                 if tab == 0, downloads.items.contains(where: { $0.status.isFinished }) {
                     Button("Clear finished") { downloads.clearFinished() }
-                        .buttonStyle(.plain).font(.caption).foregroundStyle(.secondary)
+                        .buttonStyle(.plain).font(.jukto(12, .medium)).foregroundStyle(.secondary)
                 }
                 if tab == 1, !downloads.history.entries.isEmpty {
                     Button("Clear history") { downloads.history.clear() }
-                        .buttonStyle(.plain).font(.caption).foregroundStyle(.secondary)
+                        .buttonStyle(.plain).font(.jukto(12, .medium)).foregroundStyle(.secondary)
                 }
             }
             ZStack {
@@ -28,7 +28,7 @@ struct DownloadListView: View {
 
     @ViewBuilder private var downloadsList: some View {
         if downloads.items.isEmpty {
-            emptyState("No downloads yet", symbol: "arrow.down.circle")
+            emptyState("Paste a link above and press Analyze to begin.", symbol: "arrow.down.circle")
         } else {
             VStack(spacing: 8) {
                 ForEach(downloads.items) { item in DownloadRowView(item: item) }
@@ -38,11 +38,13 @@ struct DownloadListView: View {
 }
 
 func emptyState(_ text: String, symbol: String) -> some View {
-    VStack(spacing: 8) {
-        Image(systemName: symbol).font(.system(size: 26)).foregroundStyle(.tertiary)
-        Text(text).font(.callout).foregroundStyle(.secondary)
+    GlassCard(radius: JuktoConstants.cardRadius, padding: 0) {
+        VStack(spacing: 8) {
+            Image(systemName: symbol).font(.jukto(22)).foregroundStyle(.tertiary)
+            Text(text).font(.jukto(13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 30)
     }
-    .frame(maxWidth: .infinity).padding(.vertical, 28)
 }
 
 struct DownloadRowView: View {
@@ -50,12 +52,13 @@ struct DownloadRowView: View {
     @EnvironmentObject var downloads: DownloadViewModel
 
     var body: some View {
-        GlassCard(radius: JuktoConstants.smallRadius, padding: 10) {
+        GlassCard(radius: JuktoConstants.cardRadius, padding: 0) {
             HStack(spacing: 12) {
-                ThumbnailView(url: item.metadata.thumbnail, width: 72)
+                ThumbnailView(url: item.metadata.thumbnail, width: 64, radius: 8)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(item.metadata.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                    Text(statusText).font(.caption).foregroundStyle(statusColor).lineLimit(2)
+                    Text(item.metadata.title).font(.jukto(13, .semibold)).lineLimit(1).truncationMode(.tail)
+                    Text(statusText).font(item.status.isActive ? .juktoMono(11) : .jukto(11, item.status == .completed ? .medium : .regular))
+                        .foregroundStyle(statusColor).lineLimit(2)
                     if item.status == .downloading, item.progress < 0.005 {
                         ProgressView().progressViewStyle(.linear).controlSize(.small)     // no figures yet
                     } else if item.status.isActive || item.status == .queued {
@@ -64,6 +67,7 @@ struct DownloadRowView: View {
                 }
                 HStack(spacing: 6) { actions }
             }
+            .padding(.horizontal, 14).padding(.vertical, 10)
         }
         .transition(.opacity.combined(with: .scale(scale: 0.98)))
     }

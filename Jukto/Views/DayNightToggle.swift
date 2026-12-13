@@ -19,13 +19,13 @@ struct DayNightToggle: View {
                     .shadow(color: .black.opacity(0.18), radius: 1.5, y: 0.5)
                     .overlay(
                         Image(systemName: isDark ? "moon.fill" : "sun.max.fill")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.jukto(10, .semibold))
                             .foregroundStyle(isDark ? Color.juktoLavender : Color.orange)
                     )
                     .frame(width: 20, height: 20)
-                    .padding(3)
+                    .padding(2)
             }
-            .frame(width: 46, height: 26)
+            .frame(width: 48, height: 24)
             .animation(.easeInOut(duration: 0.18), value: isDark)
             .contentShape(Capsule())
         }

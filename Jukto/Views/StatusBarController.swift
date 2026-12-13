@@ -102,7 +102,7 @@ final class StatusBarController: NSObject {
         if popover.isShown { popover.performClose(nil) }
         else {
             if popover.contentViewController == nil, let state {
-                let host = NSHostingController(rootView: MenuBarView().environmentObject(state.downloads))
+                let host = NSHostingController(rootView: MenuBarView().environmentObject(state.downloads).font(.jukto(13)))
                 host.sizingOptions = .preferredContentSize
                 popover.contentViewController = host
             }

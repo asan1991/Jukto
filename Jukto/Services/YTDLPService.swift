@@ -210,10 +210,21 @@ actor YTDLPService {
             plans.append(plain)
         }
 
+        // Subtitles / cover only: yt-dlp downloads no media, so there is no "moved file" to report: find what it wrote.
+        let filesOnly = options.isExtrasOnly && !options.wantsExtraAudio
+        func writtenFile() -> String? {
+            let mark = "_Jukto_\(stamp)."
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+            let mine = names.filter { $0.contains(mark) && !$0.hasSuffix(".part") && !$0.hasSuffix(".ytdl") }
+            let pick = mine.first { $0.hasSuffix(".srt") || $0.hasSuffix(".vtt") } ?? mine.first
+            return pick.map { directory.appendingPathComponent($0).path }
+        }
+
         var result: (code: Int32, path: String?, errors: LockedLines) = (1, nil, LockedLines())
         for tail in plans {
             result = try await attempt(tail)
             if handle.isCancelled { break }
+            if filesOnly, result.code == 0 { result.path = writtenFile(); break }
             if result.code == 0, let p = result.path, FileManager.default.fileExists(atPath: p) { break }
             // A sign-in problem, a removed video, a full disk… are not fixed by trying again: stop at once.
             let text = result.errors.lines.joined(separator: " ")
@@ -221,6 +232,9 @@ actor YTDLPService {
         }
 
         if handle.isCancelled { throw CancellationError() }
+        if filesOnly, result.code == 0, result.path == nil {
+            throw JuktoError.message("Nothing was saved: this video has no subtitles or cover in the chosen form.")
+        }
         guard result.code == 0, let path = result.path, FileManager.default.fileExists(atPath: path) else {
             throw Self.classify(result.errors, platform: metadata.platform, hadCookies: cookies != nil, code: result.code)
         }
@@ -296,6 +310,21 @@ actor YTDLPService {
         let allAudio = o.audioTrack == "*" && !o.format.isAudio
 
         var args: [String]
+        if o.isExtrasOnly {
+            // No video: the original sound track as it is (m4a / webm, nothing converted) and/or subtitle and cover files.
+            if o.wantsExtraAudio {
+                args = ["-f", lang.map { "ba[language^=\($0)]/ba/b" } ?? "ba/b"]
+            } else {
+                args = ["--skip-download"]
+            }
+            if o.subtitleMode != .off, let code = o.subtitleCode.flatMap(Self.safeCode) {
+                args += ["--write-subs"]
+                if o.subtitleIsAuto { args += ["--write-auto-subs"] }
+                args += ["--sub-langs", code, "--convert-subs", o.subtitleMode == .vtt ? "vtt" : "srt"]
+            }
+            if o.coverMode != .off { args += ["--write-thumbnail", "--convert-thumbnails", "jpg"] }
+            return args
+        }
         switch o.format {
         case .mp3:
             let sel = lang.map { "ba[language^=\($0)]/ba/b" } ?? "ba/b"

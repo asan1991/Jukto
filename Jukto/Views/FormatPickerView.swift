@@ -5,6 +5,7 @@ struct MenuPill<Content: View>: View {
     let title: String
     var isSelected: Bool
     let content: Content
+    @Environment(\.colorScheme) private var scheme
 
     init(title: String, isSelected: Bool, @ViewBuilder content: () -> Content) {
         self.title = title; self.isSelected = isSelected; self.content = content()
@@ -14,15 +15,15 @@ struct MenuPill<Content: View>: View {
         Menu { content } label: {
             HStack(spacing: 5) {
                 Text(title).lineLimit(1)
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .semibold))
+                Image(systemName: "chevron.up.chevron.down").font(.jukto(8, .semibold))
             }
-            .font(.system(size: 12.5, weight: .medium))
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+            .font(.jukto(12, .medium))
+            .padding(.horizontal, 14).padding(.vertical, 5)
+            .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.85))
             .background(Capsule(style: .continuous)
-                .fill(isSelected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.06)))
-            .overlay(Capsule(style: .continuous)
-                .strokeBorder(isSelected ? Color.accentColor.opacity(0.35) : Color.primary.opacity(0.05)))
+                .fill(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(JuktoGlass.quiet(scheme))))
+            .shadow(color: isSelected ? JuktoGlass.accentGlow : .clear, radius: 5, y: 2)
+            .glassRim()
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
@@ -32,6 +33,7 @@ struct MenuPill<Content: View>: View {
 
 struct FormatPickerView: View {
     @Binding var options: DownloadOptions
+    private var extras: Bool { options.isExtrasOnly }
     var duration: Double? = nil
     var maxHeight: Int? = nil
     var subtitleTracks: [SubtitleTrack] = []
@@ -40,13 +42,35 @@ struct FormatPickerView: View {
     var compact = false
 
     var body: some View {
-        GlassCard(padding: compact ? 10 : 14) {
-            VStack(alignment: .leading, spacing: compact ? 8 : 12) {
+        GlassCard(padding: compact ? 10 : 16) {
+            VStack(alignment: .leading, spacing: compact ? 6 : 8) {
                 row("Format") {
                     ForEach(OutputFormat.allCases) { f in
-                        ChoicePill(title: f.label, isSelected: options.format == f) { options.format = f }
+                        // Pressing the chosen format again un-chooses it: then only sound, subtitles or cover are saved.
+                        ChoicePill(title: f.label, isSelected: !extras && options.format == f) {
+                            if !extras && options.format == f { options.extrasOnly = true }
+                            else { options.format = f; options.extrasOnly = nil }
+                        }
                     }
                 }
+                if extras {
+                    Text("No video: choose what to save on its own — the sound track, subtitles or the cover. Press a format to download the video again.")
+                        .font(.jukto(11)).foregroundStyle(.secondary).padding(.leading, compact ? 0 : 108)
+                    row("Sound") {
+                        ChoicePill(title: "Off", isSelected: !(options.extraAudio ?? false)) { options.extraAudio = nil }
+                        ChoicePill(title: "Original track", symbol: "waveform", isSelected: options.extraAudio ?? false) { options.extraAudio = true }
+                        if options.extraAudio ?? false, audioLanguages.count > 1 {
+                            MenuPill(title: audioTitle, isSelected: options.audioTrack != nil) {
+                                Button("Default") { options.audioTrack = nil }
+                                ForEach(audioLanguages, id: \.self) { code in
+                                    Button(languageName(code)) { options.audioTrack = code }
+                                }
+                            }
+                        }
+                    }
+                    if !subtitleTracks.isEmpty { row("Subtitles") { subtitleControls } }
+                    row("Cover art") { coverControls }
+                } else {
                 if !options.format.isAudio {
                     row("Resolution") {
                         ForEach(Resolution.allCases) { r in
@@ -67,9 +91,16 @@ struct FormatPickerView: View {
                 if !options.format.isAudio, !subtitleTracks.isEmpty { row("Subtitles") { subtitleControls } }
                 row("Cover art") { coverControls }
                 row("Target size") { sizeControls }
+                }
             }
         }
         .animation(JuktoAnimation.pill, value: options)
+        .onChange(of: options.extrasOnly) { _, on in
+            guard on ?? false else { return }
+            if options.subtitleMode == .embed { options.subtitleMode = .srt }
+            if options.coverMode == .embed { options.coverMode = .file }
+            options.clipEnabled = false
+        }
         .onChange(of: options.format) { _, new in
             if new == .mov, options.subtitleMode == .embed { options.subtitleMode = .srt }   // .mov can't hold embedded subs reliably
             if new == .webm, options.coverMode == .embed { options.coverMode = .file }       // .webm can't hold cover art
@@ -96,7 +127,7 @@ struct FormatPickerView: View {
     // MARK: subtitles
     @ViewBuilder private var subtitleControls: some View {
         ChoicePill(title: "Off", isSelected: options.subtitleMode == .off) { options.subtitleMode = .off }
-        if options.format != .mov {
+        if options.format != .mov, !extras {
             ChoicePill(title: "Embed", isSelected: options.subtitleMode == .embed) { setSubtitles(.embed) }
         }
         ChoicePill(title: ".srt file", isSelected: options.subtitleMode == .srt) { setSubtitles(.srt) }
@@ -131,7 +162,7 @@ struct FormatPickerView: View {
     @ViewBuilder private var coverControls: some View {
         ChoicePill(title: "Off", isSelected: options.coverMode == .off) { options.coverMode = .off }
         ChoicePill(title: "File (.jpg)", isSelected: options.coverMode == .file) { options.coverMode = .file }
-        if options.format != .webm {
+        if options.format != .webm, !extras {
             ChoicePill(title: "Embed", isSelected: options.coverMode == .embed) { options.coverMode = .embed }
         }
     }
@@ -150,9 +181,9 @@ struct FormatPickerView: View {
                     .textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 44)
                 Text("MB").foregroundStyle(.secondary)
             }
-            .font(.system(size: 12.5, weight: .medium))
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.06)))
+            .font(.jukto(12, .medium).monospacedDigit())
+            .padding(.horizontal, 14).padding(.vertical, 5)
+            .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.07)))
             .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
         }
     }
@@ -160,16 +191,16 @@ struct FormatPickerView: View {
     @ViewBuilder
     private func row<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
         let pills = ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) { content() }.padding(.vertical, 1)
+            HStack(spacing: 6) { content() }.padding(.vertical, 5).padding(.horizontal, 2)
         }
         if compact {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.jukto(11)).foregroundStyle(.secondary)
                 pills
             }
         } else {
-            HStack(spacing: 10) {
-                Text(title).font(.caption).foregroundStyle(.secondary).frame(width: 78, alignment: .leading)
+            HStack(spacing: 12) {
+                Text(title).font(.jukto(12)).foregroundStyle(.secondary).frame(width: 96, alignment: .leading)
                 pills
             }
         }

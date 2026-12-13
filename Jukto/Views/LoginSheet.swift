@@ -156,16 +156,16 @@ struct LoginSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "lock.shield.fill").font(.system(size: 26)).foregroundStyle(Color.accentColor)
+                Image(systemName: "lock.shield.fill").font(.jukto(26)).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Sign in to \(platform.displayName)").font(.headline)
+                    Text("Sign in to \(platform.displayName)").font(.jukto(13, .semibold))
                     Text("Your password goes straight to the website — Jukto never sees or stores it. Only the session is kept, encrypted in your Keychain and unlocked with Touch ID. Remove it any time in Settings → Accounts.")
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.jukto(11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
                 HStack(spacing: 4) {
-                    if ctl.isLoading { ProgressView().controlSize(.mini) } else { Image(systemName: "lock.fill").font(.system(size: 9)) }
-                    Text(ctl.currentHost.isEmpty ? "…" : ctl.currentHost).font(.system(size: 11, design: .monospaced)).lineLimit(1)
+                    if ctl.isLoading { ProgressView().controlSize(.mini) } else { Image(systemName: "lock.fill").font(.jukto(9)) }
+                    Text(ctl.currentHost.isEmpty ? "…" : ctl.currentHost).font(.juktoMono(11)).lineLimit(1)
                 }
                 .padding(.horizontal, 8).padding(.vertical, 3)
                 .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.06)))
@@ -175,7 +175,7 @@ struct LoginSheet: View {
             WebViewHost(webView: ctl.webView)
             Divider()
             HStack {
-                if let m = ctl.message { Text(m).font(.caption).foregroundStyle(Color.juktoCoral) }
+                if let m = ctl.message { Text(m).font(.jukto(11)).foregroundStyle(Color.juktoCoral) }
                 Spacer()
                 Button("Cancel") { ctl.cancel() }.buttonStyle(PillButtonStyle())
                 Button("I'm signed in") { ctl.confirmManually() }.buttonStyle(PillButtonStyle(prominent: true))

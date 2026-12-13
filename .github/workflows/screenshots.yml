@@ -1,0 +1,51 @@
+name: Screenshots
+
+# Design branches: build Jukto and photograph the main window in each of the four themes (no network, sample video).
+on:
+  push:
+    branches: ["design-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          set -o pipefail
+          xcodebuild -project Jukto.xcodeproj -scheme Jukto -configuration Release -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" build | tail -5
+      - name: Photograph the four themes
+        run: |
+          APP="$PWD/build/Build/Products/Release/Jukto.app"
+          mkdir -p shots
+          D=app.jukto.Jukto
+          defaults write $D clipboardMonitoring -bool false
+          defaults write $D autoDownloadUpdates -bool false
+          defaults write $D dontOfferCrashReports -bool true
+          for t in glass:dark glass:light; do
+            style="${t%%:*}"; mode="${t##*:}"
+            defaults write $D themeStyle "$style"; defaults write $D appearance "$mode"
+            "$APP/Contents/MacOS/Jukto" -JuktoDesignPreview >/dev/null 2>&1 &
+            PID=$!
+            sleep 8
+            osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '"$PID"') to true' || true
+            sleep 2
+            screencapture -x "shots/$style-$mode.png"
+            kill $PID; sleep 2
+          done
+          ls -la shots
+      - name: Publish the pictures on the design-shots branch
+        run: |
+          cd shots
+          git init -q -b design-shots
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "Screenshots of ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" design-shots

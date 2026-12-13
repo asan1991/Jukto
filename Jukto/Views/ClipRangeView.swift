@@ -10,11 +10,11 @@ struct TimecodeField: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(title).font(.caption2).foregroundStyle(.tertiary)
+            Text(title).font(.jukto(10)).foregroundStyle(.tertiary)
             TextField("0:00", text: $text)
                 .textFieldStyle(.plain)
                 .multilineTextAlignment(.center)
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .font(.juktoMono(13, .semibold))
                 .frame(width: 76)
                 .padding(.vertical, 4)
                 .background(Capsule(style: .continuous).fill(Color.primary.opacity(focused ? 0.1 : 0.05)))
@@ -61,9 +61,9 @@ struct ClipRangeView: View {
                     }
                     Spacer()
                     VStack(spacing: 2) {
-                        Text("Length").font(.caption2).foregroundStyle(.tertiary)
+                        Text("Length").font(.jukto(10)).foregroundStyle(.tertiary)
                         Text((end - start).preciseTimecode)
-                            .font(.system(size: 13, weight: .semibold, design: .monospaced)).padding(.vertical, 4)
+                            .font(.juktoMono(13, .semibold)).padding(.vertical, 4)
                     }
                     Spacer()
                     TimecodeField(title: "End", value: end) { v in

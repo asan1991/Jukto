@@ -314,18 +314,18 @@ struct CaptureSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "scope").font(.system(size: 24)).foregroundStyle(Color.accentColor)
+                Image(systemName: "scope").font(.jukto(24)).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(choosing ? "Choose the video" : "Find the video on this page").font(.headline)
+                    Text(choosing ? "Choose the video" : "Find the video on this page").font(.jukto(13, .semibold))
                     Text(choosing
                          ? "This link doesn't point to one particular video. Open the video you want on the page — a button to download it appears below. Ads are blocked in this window; nothing is saved from it."
                          : "Press play on the video you want. Jukto downloads the video that plays — nothing else. Nothing is saved from this window.")
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.jukto(11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
                 HStack(spacing: 4) {
-                    if ctl.isLoading { ProgressView().controlSize(.mini) } else { Image(systemName: "globe").font(.system(size: 9)) }
-                    Text(ctl.currentHost.isEmpty ? "…" : ctl.currentHost).font(.system(size: 11, design: .monospaced)).lineLimit(1)
+                    if ctl.isLoading { ProgressView().controlSize(.mini) } else { Image(systemName: "globe").font(.jukto(9)) }
+                    Text(ctl.currentHost.isEmpty ? "…" : ctl.currentHost).font(.juktoMono(11)).lineLimit(1)
                 }
                 .padding(.horizontal, 8).padding(.vertical, 3)
                 .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.06)))
@@ -338,12 +338,12 @@ struct CaptureSheet: View {
                 if ctl.drmDetected {
                     Label("This page uses DRM-protected streaming. Jukto can't download protected video.",
                           systemImage: "lock.trianglebadge.exclamationmark.fill")
-                        .font(.caption).foregroundStyle(Color.juktoBronze)
+                        .font(.jukto(11)).foregroundStyle(Color.juktoBronze)
                 }
                 if let page = videoPage {
                     HStack(spacing: 10) {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.juktoSuccess)
-                        Text("Video page open").font(.callout)
+                        Text("Video page open").font(.jukto(13))
                         Spacer()
                         Button("Download this video") {
                             Task {
@@ -357,7 +357,7 @@ struct CaptureSheet: View {
                     }
                 } else if choosing {
                     Text("Open the video you want — then press “Download this video”.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.jukto(13)).foregroundStyle(.secondary)
                 }
                 if !choosing || videoPage == nil {
                     if let offer = ctl.offered {
@@ -365,8 +365,8 @@ struct CaptureSheet: View {
                         HStack(spacing: 10) {
                             Image(systemName: isPlaying ? "play.circle.fill" : "film").foregroundStyle(Color.juktoSuccess)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(isPlaying ? "Playing video · \(s.kind)" : "This page's video · \(s.kind)").font(.callout)
-                                Text(s.host).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Text(isPlaying ? "Playing video · \(s.kind)" : "This page's video · \(s.kind)").font(.jukto(13))
+                                Text(s.host).font(.jukto(11)).foregroundStyle(.secondary).lineLimit(1)
                             }
                             Spacer()
                             Button("Download this video") {
@@ -378,18 +378,18 @@ struct CaptureSheet: View {
                         }
                         if !isPlaying && ctl.blockAds {
                             Text("If the video doesn't start, turn off “Block ads” below: some players wait for their ads.")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.jukto(11)).foregroundStyle(.secondary)
                         }
                     } else if !choosing {
                         Text(ctl.streams.isEmpty
                              ? "Press play on the video you want. Jukto downloads exactly the video that plays."
                              : "Press play on the video you want — only the video that plays is downloaded.")
-                            .font(.callout).foregroundStyle(.secondary)
+                            .font(.jukto(13)).foregroundStyle(.secondary)
                     }
                 }
                 HStack {
                     Toggle("Block ads", isOn: $ctl.blockAds)
-                        .toggleStyle(.checkbox).font(.caption)
+                        .toggleStyle(.checkbox).font(.jukto(11))
                         .help("Turn off if the video doesn't appear or play: some sites serve video from ad-listed hosts")
                     Spacer()
                     Button("Close") { dismiss() }.buttonStyle(PillButtonStyle())

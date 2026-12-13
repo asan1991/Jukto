@@ -40,6 +40,27 @@ struct DownloadOptions: Codable, Equatable {
     var subtitleIsAuto = false
     /// nil = site default, "*" = every audio track, otherwise a language code.
     var audioTrack: String? = nil
+    /// No container chosen (the selected format pill pressed again): only the parts picked below are saved —
+    /// the original sound track, subtitle files and/or the cover picture — and no video. Optional for old saved queues.
+    var extrasOnly: Bool? = nil
+    /// With `extrasOnly`: save the original sound track as it is (no conversion).
+    var extraAudio: Bool? = nil
+
+    var isExtrasOnly: Bool { extrasOnly ?? false }
+    var wantsExtraAudio: Bool { isExtrasOnly && (extraAudio ?? false) }
+    /// Something to save at all when no container is chosen.
+    var hasExtras: Bool { wantsExtraAudio || subtitleMode != .off || coverMode != .off }
+
+    /// What is actually downloaded for "extras only": no trim, no size target, files instead of embedding.
+    var forDownload: DownloadOptions {
+        guard isExtrasOnly else { return self }
+        var o = self
+        o.clipEnabled = false; o.targetSizeMB = nil
+        if o.subtitleMode == .embed { o.subtitleMode = .srt }
+        if o.coverMode == .embed { o.coverMode = .file }
+        if o.audioTrack == "*" { o.audioTrack = nil }
+        return o
+    }
 
     var clipRange: ClosedRange<Double>? {
         clipEnabled && clipEnd > clipStart ? clipStart...clipEnd : nil

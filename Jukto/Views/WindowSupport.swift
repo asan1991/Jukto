@@ -40,23 +40,22 @@ final class WindowTaggingView: NSView {
 
     /// The frosted layer behind everything (only in a Liquid Glass theme).
     private func setGlass(_ on: Bool) {
-        if !on { glass?.removeFromSuperview(); glass = nil; return }
+        if !on { glass?.removeFromSuperview(); glass = nil; glassTint?.removeFromSuperview(); glassTint = nil; return }
         guard glass == nil else { return }
-        let v: NSView
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, *) {
-            v = NSGlassEffectView()
-        } else {
-            v = Self.blurView()
-        }
-        #else
-        v = Self.blurView()
-        #endif
+        // Matte (frosted) glass on every macOS: the system blur behind the window, not the clear Liquid Glass.
+        let v: NSView = Self.blurView()
         v.frame = bounds
         v.autoresizingMask = [.width, .height]
+        // a deep-navy tint in the dark glass theme (as in the design); none in the light one
+        let tint = NSView(frame: bounds)
+        tint.autoresizingMask = [.width, .height]
+        tint.wantsLayer = true
         addSubview(v)
+        addSubview(tint)
+        glassTint = tint
         glass = v
     }
+    private var glassTint: NSView?
 
     private static func blurView() -> NSVisualEffectView {
         let e = NSVisualEffectView()
@@ -66,12 +65,28 @@ final class WindowTaggingView: NSView {
         return e
     }
 
+    /// 1.4.0 lays the window out wide, so every option fits on one line. A window kept narrow from an
+    /// earlier version is widened once (centred on its old position, kept on screen); later sizes are the user's.
+    private static func widenOnce(_ w: NSWindow) {
+        let key = "widenedForWideLayout"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        guard w.frame.width < 900, let visible = (w.screen ?? NSScreen.main)?.visibleFrame else { return }
+        var f = w.frame
+        let width = min(920, visible.width), height = min(max(f.height, 680), visible.height)
+        f.origin.x = min(max(visible.minX, f.midX - width / 2), visible.maxX - width)
+        f.origin.y = min(max(visible.minY, f.maxY - height), visible.maxY - height)
+        f.size = CGSize(width: width, height: height)
+        DispatchQueue.main.async { w.setFrame(f, display: true, animate: false) }
+    }
+
     private func configure() {
         guard let w = window else { return }
         if isMain {
             w.identifier = NSUserInterfaceItemIdentifier(JuktoConstants.mainWindowIdentifier)
             w.delegate = WindowCloseInterceptor.shared
             EdgeSnapper.attach(to: w)        // drag to a screen edge: half screen / full screen, like Finder
+            Self.widenOnce(w)
         }
         w.isOpaque = false
         w.titlebarAppearsTransparent = true
@@ -86,6 +101,9 @@ final class WindowTaggingView: NSView {
         setGlass(isGlass)
         if isGlass {
             w.backgroundColor = .clear
+            glassTint?.layer?.backgroundColor = dark
+                ? NSColor(srgbRed: 16/255, green: 22/255, blue: 36/255, alpha: 0.80).cgColor
+                : NSColor(white: 1, alpha: 0.78).cgColor
         } else if dark {
             // Dark theme: pure black at 95%, so the desktop shows through a little.
             w.backgroundColor = NSColor.black.withAlphaComponent(JuktoConstants.darkWindowAlpha)

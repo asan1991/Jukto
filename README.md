@@ -16,6 +16,11 @@
   <br><sub>Always the latest version · macOS 14 or newer · <a href="https://github.com/asan1991/Jukto/releases/latest">all files and checksums</a></sub>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/dark.png" width="49%" alt="Jukto, dark theme">
+  <img src="docs/screenshots/light.png" width="49%" alt="Jukto, light theme">
+</p>
+
 ---
 
 ## Features
@@ -26,9 +31,10 @@
 - **Plays in Finder as it is.** Jukto picks formats your Mac plays natively (H.264 / HEVC, and AV1 on M3 and newer) and merges them without re-encoding, so nothing is converted.
 - **Light on the Mac.** Downloads run at background priority, so the Mac stays smooth.
 - **Subtitles, extra audio tracks and cover art** (embedded or as separate files).
+- **Only the sound, subtitles or cover.** Press the selected format again to un-choose it, then pick the original audio track, subtitles and/or the cover and save just those.
 - **Capture browser** for sites yt-dlp can't read on its own. DRM-protected streams are detected and refused.
 - **Menu-bar status** with progress, a completion sound and a notification.
-- **Four themes.** Monochrome Dark / Light and Liquid Glass Dark / Light (Settings → Appearance), plus a day/night switch in the window corner.
+- **Two themes.** Dark (deep-navy glass) and Light (frosted glass), in Settings → Appearance, plus a day/night switch in the window corner.
 - **Pages without a particular video** open in the page browser straight away, so you can pick the video.
 - **Report a Problem.** If Jukto ever quits unexpectedly, it offers to send the crash report to the developer, with an optional comment (also in Help → Report a Problem…, About Jukto and Settings). Your user name and home folder are removed from it.
 - **Private.** Jukto collects nothing and sends nothing about you; the only automatic request is the update check to GitHub (can be turned off). A problem report goes to the developer only when you send it yourself, after you have seen exactly what it contains. Site sign-ins (Instagram stories, private videos) are kept encrypted in your Keychain and unlocked with Touch ID; your password only ever goes to the site itself.

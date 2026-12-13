@@ -9,7 +9,7 @@ struct MenuBarView: View {
         VStack(spacing: 12) {
             HStack {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 20, height: 20)
-                Text("Jukto").font(.system(size: 15, weight: .semibold, design: .rounded))
+                Text("Jukto").font(.jukto(15, .semibold))
                 Spacer()
                 Button { MainWindow.show() } label: { Image(systemName: "macwindow") }
                     .buttonStyle(IconButtonStyle()).help("Open Jukto")
@@ -53,7 +53,7 @@ struct MenuBarView: View {
                 .disabled(vm.urlText.trimmingCharacters(in: .whitespaces).isEmpty || vm.isAnalyzing)
             }
             if let e = vm.errorMessage {
-                Text(e).font(.caption).foregroundStyle(Color.juktoCoral).frame(maxWidth: .infinity, alignment: .leading)
+                Text(e).font(.jukto(11)).foregroundStyle(Color.juktoCoral).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -77,8 +77,8 @@ struct MenuBarView: View {
                 ThumbnailView(url: md.thumbnail, width: 88)
                 VStack(alignment: .leading, spacing: 4) {
                     PlatformBadge(platform: md.platform)
-                    Text(md.title).font(.system(size: 13, weight: .medium)).lineLimit(2)
-                    if let d = md.duration { Text(d.timecode).font(.caption).foregroundStyle(.secondary) }
+                    Text(md.title).font(.jukto(13, .medium)).lineLimit(2)
+                    if let d = md.duration { Text(d.timecode).font(.jukto(11)).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 0)
             }
@@ -104,10 +104,10 @@ private struct MiniRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(item.metadata.title).font(.caption).lineLimit(1)
+                Text(item.metadata.title).font(.jukto(11)).lineLimit(1)
                 Spacer()
                 Text(item.status == .queued ? "Queued" : String(format: "%.0f%%", item.progress * 100))
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    .font(.juktoMono(11)).foregroundStyle(.secondary)
             }
             GlassProgressBar(value: item.progress, tint: item.status == .compressing ? .juktoLavender : .accentColor, height: 4)
         }
