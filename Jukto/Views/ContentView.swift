@@ -73,12 +73,7 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 0.35, green: 0.62, blue: 1.0), Color.accentColor],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 34, height: 34)
-                .overlay(Image(systemName: "play.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white))
-                .shadow(color: Color.accentColor.opacity(0.35), radius: 6, y: 2)
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 34, height: 34)
             Text("Jukto").font(.system(size: 24, weight: .semibold))
             Spacer()
             DayNightToggle()
