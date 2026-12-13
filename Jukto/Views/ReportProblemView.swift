@@ -187,7 +187,7 @@ struct ReportProblemView: View {
             HStack(spacing: 8) {
                 Menu("Other ways") {
                     Button("Open on GitHub") { center.openGitHub() }
-                    Button("Send in Telegram") { center.openTelegram() }
+                    if ProblemReporter.canSendDirectly { Button("Send in Telegram") { center.openTelegram() } }
                     Button("Save to File") { center.saveFile() }
                 }
                 .fixedSize()
@@ -208,7 +208,8 @@ struct ReportProblemView: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(center.isSending)
                 } else {
-                    Button("Open on GitHub") { center.openGitHub() }.keyboardShortcut(.defaultAction)
+                    Button("Send in Telegram") { center.openTelegram() }.keyboardShortcut(.defaultAction)
+                        .help("Saves the report on the Desktop, copies it and opens the developer's Telegram")
                 }
             }
         }

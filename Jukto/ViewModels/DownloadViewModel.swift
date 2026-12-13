@@ -89,7 +89,14 @@ final class DownloadViewModel: ObservableObject {
                     directory: item.directory, stamp: item.stamp, handle: handle
                 ) { update in Task { @MainActor in item.apply(update) } }
 
-                if let r = item.options.clipRange {      // trimmed: remove any black / silent / blank part of the clip
+                if let r = item.options.clipRange, YTDLPService.usesLocalCut(item.metadata, item.options) {
+                    // the whole video was downloaded (faster): cut the clip out, frame-exactly, in one pass
+                    item.status = .compressing; item.phaseNote = "Trimming"
+                    item.progress = 0; item.speed = ""; item.eta = ""
+                    file = try await FFmpegService.cutPrecisely(
+                        input: file, range: r, format: item.options.format, handle: handle,
+                        onProgress: { f in Task { @MainActor in if item.status == .compressing { item.progress = f } } })
+                } else if let r = item.options.clipRange {      // trimmed: remove any black / silent / blank part of the clip
                     file = await FFmpegService.cleanClip(
                         input: file, expected: r.upperBound - r.lowerBound, format: item.options.format, handle: handle,
                         onStart: {
@@ -97,7 +104,8 @@ final class DownloadViewModel: ObservableObject {
                                 item.status = .compressing; item.phaseNote = "Cleaning the trimmed clip"
                                 item.progress = 0; item.speed = ""; item.eta = ""
                             }
-                        })
+                        },
+                        onProgress: { f in Task { @MainActor in if item.status == .compressing { item.progress = f } } })
                 }
 
                 // (an MKV saved by the last-resort fallback is left as it is)

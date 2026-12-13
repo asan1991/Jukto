@@ -125,8 +125,9 @@ actor YTDLPService {
         var args: [String] = Self.baseArgs + [
             "--no-playlist", "--newline", "--progress", "--no-mtime",
             // speed: 8 parallel fragment connections (16 made sites throttle or block, and 2 downloads at once
-            // meant 32 connections), big read buffer, auto re-extract when a site throttles
-            "-N", "8", "--buffer-size", "1M", "--throttled-rate", "100K",
+            // meant 32 connections), big read buffer. No --throttled-rate: on a slow connection it made yt-dlp
+            // re-extract the video (and re-run YouTube's JavaScript challenge) again and again.
+            "-N", "8", "--buffer-size", "1M",
             "--retries", "10", "--fragment-retries", "10", "--socket-timeout", "20",
             "--progress-template",
             "download:CLIPPROG %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.speed)s %(progress.eta)s",
@@ -138,7 +139,7 @@ actor YTDLPService {
         args += ["-o", outputTemplate(for: metadata, stamp: stamp)]
         args += formatArgs(options, platform: metadata.platform)
         if metadata.platform == .youtube { args += ["--http-chunk-size", "10M"] }
-        if let r = options.clipRange {
+        if let r = options.clipRange, !Self.usesLocalCut(metadata, options) {
             // Stream-copy cut: no re-encoding, so it is fast and light. It starts at the nearest keyframe.
             args += ["--download-sections", String(format: "*%.2f-%.2f", r.lowerBound, r.upperBound),
                      "--downloader-args", "ffmpeg_i:-multiple_requests 1 -probesize 5M -analyzeduration 3M -reconnect 1 -reconnect_streamed 1"]
@@ -152,7 +153,7 @@ actor YTDLPService {
         }
         if metadata.impersonate { args += ["--impersonate", "chrome"] }
         let finalArgs = args
-        let clipLen = options.clipRange.map { $0.upperBound - $0.lowerBound }
+        let clipLen = Self.usesLocalCut(metadata, options) ? nil : options.clipRange.map { $0.upperBound - $0.lowerBound }
         let totalLen = clipLen ?? metadata.duration
 
         func attempt(_ tail: [String]) async throws -> (code: Int32, path: String?, errors: LockedLines) {
@@ -225,6 +226,18 @@ actor YTDLPService {
     }
 
     // MARK: helpers
+    /// Trimming: download the whole video with yt-dlp's own fast downloader and cut it on the Mac, instead of
+    /// streaming just the section through ffmpeg. ffmpeg reads a site like YouTube over one slow connection (often
+    /// barely faster than real time), so for short videos, or clips that are a large part of the video, the whole
+    /// file arrives much sooner. Long videos with a short clip still stream only the section.
+    nonisolated static func usesLocalCut(_ m: VideoMetadata, _ o: DownloadOptions) -> Bool {
+        guard let r = o.clipRange, let d = m.duration, d > 0, !m.sniffed else { return false }
+        let share = (r.upperBound - r.lowerBound) / d
+        let tall = (o.resolution == .best ? (m.maxHeight ?? 1080) : o.resolution.rawValue) > 1080
+        let limit: Double = o.format.isAudio ? 3_600 : (tall ? 240 : 900)   // seconds of video worth fetching whole
+        return share >= 0.5 || d <= limit
+    }
+
     /// Errors that another extraction attempt cannot fix.
     private static let finalMarkers = [
         "unsupported url", "video unavailable", "has been removed", "is not available in your country",

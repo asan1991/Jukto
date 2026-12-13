@@ -45,10 +45,7 @@ enum FFmpegService {
         if videoOK {
             videoAttempts = [vcodec == "hevc" ? ["-tag:v:0", "hvc1"] : []]
         } else {
-            videoAttempts = [
-                ["-c:v:0", "hevc_videotoolbox", "-q:v", "65", "-tag:v:0", "hvc1"] + rateArgs,
-                ["-c:v:0", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"] + rateArgs
-            ]
+            videoAttempts = VideoEncoders.attempts(hevc: true, height: pr.height, spec: ":v:0").map { $0 + rateArgs }
         }
         let audioArgs = audioOK ? [] : ["-c:a", "aac", "-b:a", "192k"]
 
@@ -86,11 +83,7 @@ enum FFmpegService {
         onStart()
 
         let videoCodec = pr.vcodec
-        let videoAttempts: [[String]] = videoCodec == "hevc"
-            ? [["-c:v", "hevc_videotoolbox", "-q:v", "65", "-tag:v", "hvc1"],
-               ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"]]
-            : [["-c:v", "h264_videotoolbox", "-q:v", "65"],
-               ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"]]
+        let videoAttempts = VideoEncoders.attempts(hevc: videoCodec == "hevc", height: pr.height)
         let rateArgs = ["-fps_mode", "cfr", "-r", String(format: "%.3f", fr.fps)]
 
         for vArgs in videoAttempts {
@@ -120,6 +113,7 @@ enum FFmpegService {
         var rFps: Double?, avgFps: Double?
         var vStart: Double?, aStart: Double?, vDur: Double?, aDur: Double?
         var formatDur: Double?
+        var height: Int?
         var frameRate: (variable: Bool, fps: Double)? {
             guard let a = rFps, let b = avgFps, a > 0, b > 0 else { return nil }
             return (abs(a - b) / max(a, b) > 0.02, min(a, b))
@@ -156,7 +150,7 @@ enum FFmpegService {
         let out = LockedLines()
         guard let code = try? await runProcess(JuktoEnvironment.ffprobePath,
               ["-v", "error", "-show_entries",
-               "stream=codec_type,codec_name,codec_tag_string,r_frame_rate,avg_frame_rate,start_time,duration:format=duration",
+               "stream=codec_type,codec_name,codec_tag_string,height,r_frame_rate,avg_frame_rate,start_time,duration:format=duration",
                "-of", "json", url.path],
               onOut: { out.append($0) }), code == 0,
               let data = out.lines.joined(separator: "\n").data(using: .utf8),
@@ -176,6 +170,7 @@ enum FFmpegService {
                 p.rFps = (s["r_frame_rate"] as? String).flatMap { rational(Substring($0)) }
                 p.avgFps = (s["avg_frame_rate"] as? String).flatMap { rational(Substring($0)) }
                 p.vStart = num(s["start_time"]); p.vDur = num(s["duration"])
+                p.height = (s["height"] as? Int) ?? num(s["height"]).map { Int($0) }
             case "audio" where p.acodec == nil:
                 p.acodec = s["codec_name"] as? String
                 p.aStart = num(s["start_time"]); p.aDur = num(s["duration"])
@@ -192,7 +187,8 @@ enum FFmpegService {
     /// frame-exactly: video re-encoded with the Mac's hardware encoder (seconds for a clip), sound copied.
     /// Any failure keeps the original file.
     static func cleanClip(input: URL, expected: Double, format: OutputFormat, handle: ProcessHandle,
-                          onStart: @escaping @Sendable () -> Void) async -> URL {
+                          onStart: @escaping @Sendable () -> Void,
+                          onProgress: @escaping @Sendable (Double) -> Void = { _ in }) async -> URL {
         guard expected > 0, let p = await probe(input), let fmtDur = p.formatDur else { return input }
         let starts = [p.vStart, p.aStart].compactMap { $0 }
         let fileStart = starts.min() ?? 0
@@ -212,29 +208,86 @@ enum FFmpegService {
         let ext = input.pathExtension.lowercased()
         let ss = String(format: "%.3f", max(0, lo - fileStart)), t = String(format: "%.3f", hi - lo)
         let isMP4 = ["mp4", "mov", "m4a"].contains(ext)
-        let hevc = p.vcodec == "hevc"
         let videoAttempts: [[String]]
+        let audio: [String]
         if p.vcodec == nil || !(format == .mp4 || format == .mov) {
             videoAttempts = [["-c", "copy"]]                       // sound only / webm: trim by copy
+            audio = []
         } else {
-            videoAttempts = [
-                hevc ? ["-c:v", "hevc_videotoolbox", "-q:v", "65", "-tag:v", "hvc1"] : ["-c:v", "h264_videotoolbox", "-q:v", "65"],
-                ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"]
-            ]
+            // Re-encoded anyway, so the same pass also makes it QuickTime-playable and constant-frame-rate:
+            // the later checks then find nothing to do (no second encode).
+            videoAttempts = encodeAttempts(p)
+            audio = audioArgs(p)
         }
+        let clipLen = hi - lo
         for v in videoAttempts {
             let tmp = input.deletingLastPathComponent().appendingPathComponent(".jukto-\(UUID().uuidString).\(ext)")
-            var args = ["-y", "-i", input.path, "-map", "0:v:0?", "-map", "0:a?"] + v
-            if v.first != "-c" { args += ["-c:a", "copy"] }
+            var args = ["-y", "-i", input.path, "-map", "0:v:0?", "-map", "0:a?"] + v + audio
             args += ["-ss", ss, "-t", t, "-avoid_negative_ts", "make_zero", "-shortest"]
             if isMP4 { args += ["-movflags", "+faststart"] }
-            args.append(tmp.path)
-            let code = try? await runProcess(JuktoEnvironment.ffmpegPath, args, handle: handle)
+            args += ["-progress", "pipe:1", "-nostats", tmp.path]
+            let code = try? await runProcess(JuktoEnvironment.ffmpegPath, args, handle: handle, onOut: { line in
+                if line.hasPrefix("out_time_us="), let us = Double(line.dropFirst("out_time_us=".count)) {
+                    onProgress(min(0.99, max(0, us / 1_000_000 / clipLen)))
+                }
+            })
             if handle.isCancelled { try? FileManager.default.removeItem(at: tmp); return input }
             if code == 0, (try? FileManager.default.replaceItemAt(input, withItemAt: tmp)) != nil { return input }
             try? FileManager.default.removeItem(at: tmp)
         }
         return input
+    }
+
+    /// Encoder attempts for a clip that is re-encoded anyway: playable codec (H.264, or HEVC tagged hvc1) and,
+    /// for a variable-frame-rate source, constant frame rate.
+    private static func encodeAttempts(_ p: MediaProbe) -> [[String]] {
+        var rate: [String] = []
+        if let fr = p.frameRate, fr.variable { rate = ["-fps_mode:v:0", "cfr", "-r:v:0", String(format: "%.3f", fr.fps)] }
+        return VideoEncoders.attempts(hevc: p.vcodec == "hevc", height: p.height, spec: ":v:0").map { $0 + rate }
+    }
+
+    /// Sound QuickTime plays is copied; anything else (Opus, Vorbis…) becomes AAC.
+    private static func audioArgs(_ p: MediaProbe) -> [String] {
+        guard let a = p.acodec else { return [] }
+        return ["aac", "mp3", "ac3", "eac3", "alac"].contains(a) ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "192k"]
+    }
+
+    /// Cuts `range` out of a fully downloaded file, frame-exactly, in ONE pass (seek, then encode only the clip with
+    /// the Mac's hardware encoder). Used when downloading the whole video is faster than streaming a section
+    /// through ffmpeg, which sites like YouTube serve slowly. WebM / MP3 are cut by stream copy.
+    static func cutPrecisely(input: URL, range: ClosedRange<Double>, format: OutputFormat, handle: ProcessHandle,
+                             onProgress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        try JuktoEnvironment.ensureExecutable(JuktoEnvironment.ffmpegPath)
+        let p = await probe(input)
+        let len = range.upperBound - range.lowerBound
+        if let d = p?.formatDur, d <= len + 1 { return input }     // already cut (e.g. continued after a restart)
+        let ext = input.pathExtension.lowercased()
+        let isMP4 = ["mp4", "mov", "m4v"].contains(ext)
+        var attempts: [([String], [String])] = []          // (video args, audio args)
+        if let p, p.vcodec != nil, isMP4, format == .mp4 || format == .mov {
+            attempts = encodeAttempts(p).map { ($0, audioArgs(p)) }
+        }
+        attempts.append((["-c", "copy"], []))              // last resort: cut at the nearest keyframe
+        let ss = String(format: "%.3f", max(0, range.lowerBound)), t = String(format: "%.3f", len)
+        for (v, a) in attempts {
+            let tmp = input.deletingLastPathComponent().appendingPathComponent(".jukto-\(UUID().uuidString).\(ext)")
+            var args = ["-y", "-ss", ss, "-i", input.path, "-t", t, "-map", "0:v:0?", "-map", "0:a?", "-map_metadata", "0"]
+                + v + a + ["-avoid_negative_ts", "make_zero"]
+            if isMP4 { args += ["-movflags", "+faststart"] }
+            args += ["-progress", "pipe:1", "-nostats", tmp.path]
+            let code = try await runProcess(JuktoEnvironment.ffmpegPath, args, handle: handle, onOut: { line in
+                if line.hasPrefix("out_time_us="), let us = Double(line.dropFirst("out_time_us=".count)) {
+                    onProgress(min(0.99, max(0, us / 1_000_000 / len)))
+                }
+            })
+            if handle.isCancelled { try? FileManager.default.removeItem(at: tmp); throw CancellationError() }
+            if code == 0 {
+                _ = try FileManager.default.replaceItemAt(input, withItemAt: tmp)
+                return input
+            }
+            try? FileManager.default.removeItem(at: tmp)
+        }
+        throw JuktoError.message("Couldn't trim the video.")
     }
 
     static func duration(of url: URL) async -> Double? { await probe(url)?.formatDur }
@@ -283,5 +336,36 @@ enum FFmpegService {
         }
         _ = try FileManager.default.replaceItemAt(input, withItemAt: tmp)
         return input
+    }
+}
+
+/// Video encoders, fastest first. Apple Silicon's VideoToolbox supports a constant-quality mode (-q:v); Intel Macs'
+/// does not, and the old code then fell through to x264 in software, which made trimming and conversion very slow
+/// there. So Intel (and Apple Silicon too, if the first try fails) gets VideoToolbox at a fixed bitrate before x264.
+enum VideoEncoders {
+    static func attempts(hevc: Bool, height: Int?, spec: String = ":v") -> [[String]] {
+        let br = bitrate(height: height, hevc: hevc)
+        var list: [[String]] = []
+        if hevc {
+            let tag = ["-tag\(spec)", "hvc1"]
+            #if arch(arm64)
+            list.append(["-c\(spec)", "hevc_videotoolbox", "-q\(spec)", "65"] + tag)
+            #endif
+            list.append(["-c\(spec)", "hevc_videotoolbox", "-b\(spec)", br] + tag)
+        }
+        #if arch(arm64)
+        if !hevc { list.append(["-c\(spec)", "h264_videotoolbox", "-q\(spec)", "65", "-pix_fmt\(spec)", "yuv420p"]) }
+        #endif
+        // also the fallback for HEVC on Macs whose hardware has no HEVC encoder
+        list.append(["-c\(spec)", "h264_videotoolbox", "-b\(spec)", bitrate(height: height, hevc: false), "-pix_fmt\(spec)", "yuv420p"])
+        list.append(["-c\(spec)", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt\(spec)", "yuv420p"])
+        return list
+    }
+
+    /// Generous bitrates (close to the source's own): a fixed-bitrate hardware encode should not look worse.
+    static func bitrate(height: Int?, hevc: Bool) -> String {
+        let h = height ?? 1080
+        let mbps: Double = h >= 4000 ? 80 : h >= 2000 ? 40 : h >= 1400 ? 20 : h >= 1000 ? 10 : h >= 700 ? 6 : 3
+        return "\(Int(mbps * (hevc ? 0.7 : 1)))M"
     }
 }
