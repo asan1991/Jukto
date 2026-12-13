@@ -7,10 +7,10 @@ struct SaveLocationView: View {
             HStack(spacing: 8) {
                 Image(systemName: "folder")
                 Text(main.saveDirectory.lastPathComponent).lineLimit(1)
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
             }
         }
-        .buttonStyle(PillButtonStyle(large: true))
+        .buttonStyle(PillButtonStyle())
         .help(main.saveDirectory.path)
     }
 }

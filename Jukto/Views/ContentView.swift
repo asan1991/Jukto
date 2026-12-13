@@ -11,7 +11,7 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 14) {
                     header
                     UpdateBannerView()
                     URLInputView()
@@ -43,7 +43,7 @@ struct ContentView: View {
 
                     DownloadListView()
                 }
-                .padding(.horizontal, 24).padding(.top, 38).padding(.bottom, 18)
+                .padding(.horizontal, 20).padding(.top, 34).padding(.bottom, 16)
                 .animation(JuktoAnimation.pill, value: main.metadata)
                 .animation(JuktoAnimation.pill, value: main.options.clipEnabled)
             }
@@ -73,8 +73,9 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 34, height: 34)
-            Text("Jukto").font(.system(size: 24, weight: .semibold))
+            // The app's own logo (kept as it is).
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 28, height: 28)
+            Text("Jukto").font(.system(size: 18, weight: .bold)).tracking(-0.3)
             Spacer()
             DayNightToggle()
         }

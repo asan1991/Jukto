@@ -133,7 +133,7 @@ struct JuktoApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
-        .defaultSize(width: 620, height: 780)
+        .defaultSize(width: 920, height: 720)   // wide by default: every option fits on one line
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Jukto") { AboutWindow.show() }

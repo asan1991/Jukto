@@ -73,12 +73,28 @@ final class WindowTaggingView: NSView {
         return e
     }
 
+    /// 1.4.0 lays the window out wide, so every option fits on one line. A window kept narrow from an
+    /// earlier version is widened once (centred on its old position, kept on screen); later sizes are the user's.
+    private static func widenOnce(_ w: NSWindow) {
+        let key = "widenedForWideLayout"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        guard w.frame.width < 900, let visible = (w.screen ?? NSScreen.main)?.visibleFrame else { return }
+        var f = w.frame
+        let width = min(920, visible.width), height = min(max(f.height, 680), visible.height)
+        f.origin.x = min(max(visible.minX, f.midX - width / 2), visible.maxX - width)
+        f.origin.y = min(max(visible.minY, f.maxY - height), visible.maxY - height)
+        f.size = CGSize(width: width, height: height)
+        DispatchQueue.main.async { w.setFrame(f, display: true, animate: false) }
+    }
+
     private func configure() {
         guard let w = window else { return }
         if isMain {
             w.identifier = NSUserInterfaceItemIdentifier(JuktoConstants.mainWindowIdentifier)
             w.delegate = WindowCloseInterceptor.shared
             EdgeSnapper.attach(to: w)        // drag to a screen edge: half screen / full screen, like Finder
+            Self.widenOnce(w)
         }
         w.isOpaque = false
         w.titlebarAppearsTransparent = true
@@ -94,8 +110,8 @@ final class WindowTaggingView: NSView {
         if isGlass {
             w.backgroundColor = .clear
             glassTint?.layer?.backgroundColor = dark
-                ? NSColor(srgbRed: 0.08, green: 0.12, blue: 0.19, alpha: 0.78).cgColor
-                : NSColor(white: 1, alpha: 0.35).cgColor
+                ? NSColor(srgbRed: 16/255, green: 22/255, blue: 36/255, alpha: 0.72).cgColor
+                : NSColor(white: 1, alpha: 0.78).cgColor
         } else if dark {
             // Dark theme: pure black at 95%, so the desktop shows through a little.
             w.backgroundColor = NSColor.black.withAlphaComponent(JuktoConstants.darkWindowAlpha)

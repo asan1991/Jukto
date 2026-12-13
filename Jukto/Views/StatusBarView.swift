@@ -54,11 +54,11 @@ struct StatusBarView: View {
                 if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
             }
             }
-            .font(.system(size: 11.5, design: .monospaced))
+            .font(.system(size: 11, design: .monospaced).monospacedDigit())
         }
-        .font(.system(size: 12.5))
+        .font(.system(size: 11, weight: .medium))
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 24).padding(.vertical, 10)
+        .padding(.horizontal, 20).padding(.vertical, 10)
         .overlay(alignment: .top) { Divider().opacity(0.5) }
     }
 }

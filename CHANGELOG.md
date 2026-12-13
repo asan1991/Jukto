@@ -9,7 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Sound, subtitles or cover on their own.** Press the chosen format (MP4 / MOV / WEBM / MP3) again to un-choose it: then pick only what you want — the original sound track (saved as it is, no conversion), subtitle files (.srt / .vtt) and/or the cover picture (.jpg) — and press **Download Selected**. No video is downloaded.
 
 ### Changed
-- **New look**, after the new design: the chosen options are solid blue pills with a soft glow, larger controls and text, a rounded options panel, a big blue **Download** button, Downloads / History tabs, an empty-state card and a calmer footer. Two themes, as in the design: **Dark** (deep-navy glass, the desktop shows through) and **Light** (frosted glass); the day/night switch flips between them.
+- **New look: macOS Liquid Glass.** Frosted glass window and cards with a thin top highlight, macOS system blue (#0A84FF) for the chosen options and the **Download** button (with a soft blue glow), compact 12-point option pills, video title and quality ("Up to 4K") in the preview, round glass buttons in the download list, green "Saved to …", tabular numbers for progress and times. Two themes: **Dark** (deep-navy glass) and **Light** (frosted white glass); the day/night switch flips between them.
+- **Wide window.** Jukto now opens wide (920 × 720), so every resolution and option fits on one line; a window kept narrow from an earlier version is widened once.
 
 ## [1.3.1]
 

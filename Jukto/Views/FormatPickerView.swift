@@ -5,6 +5,7 @@ struct MenuPill<Content: View>: View {
     let title: String
     var isSelected: Bool
     let content: Content
+    @Environment(\.colorScheme) private var scheme
 
     init(title: String, isSelected: Bool, @ViewBuilder content: () -> Content) {
         self.title = title; self.isSelected = isSelected; self.content = content()
@@ -16,11 +17,12 @@ struct MenuPill<Content: View>: View {
                 Text(title).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .semibold))
             }
-            .font(.system(size: 15))
-            .padding(.horizontal, 18).padding(.vertical, 9)
+            .font(.system(size: 12, weight: .medium))
+            .padding(.horizontal, 14).padding(.vertical, 5)
             .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.85))
             .background(Capsule(style: .continuous)
-                .fill(isSelected ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(Color.primary.opacity(0.07))))
+                .fill(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(JuktoGlass.quiet(scheme))))
+            .shadow(color: isSelected ? JuktoGlass.accentGlow : .clear, radius: 5, y: 2)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
@@ -39,8 +41,8 @@ struct FormatPickerView: View {
     var compact = false
 
     var body: some View {
-        GlassCard(padding: compact ? 10 : 18) {
-            VStack(alignment: .leading, spacing: compact ? 8 : 10) {
+        GlassCard(padding: compact ? 10 : 16) {
+            VStack(alignment: .leading, spacing: compact ? 6 : 8) {
                 row("Format") {
                     ForEach(OutputFormat.allCases) { f in
                         // Pressing the chosen format again un-chooses it: then only sound, subtitles or cover are saved.
@@ -52,7 +54,7 @@ struct FormatPickerView: View {
                 }
                 if extras {
                     Text("No video: choose what to save on its own — the sound track, subtitles or the cover. Press a format to download the video again.")
-                        .font(.caption).foregroundStyle(.secondary).padding(.leading, compact ? 0 : 138)
+                        .font(.system(size: 11)).foregroundStyle(.secondary).padding(.leading, compact ? 0 : 108)
                     row("Sound") {
                         ChoicePill(title: "Off", isSelected: !(options.extraAudio ?? false)) { options.extraAudio = nil }
                         ChoicePill(title: "Original track", symbol: "waveform", isSelected: options.extraAudio ?? false) { options.extraAudio = true }
@@ -178,8 +180,8 @@ struct FormatPickerView: View {
                     .textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 44)
                 Text("MB").foregroundStyle(.secondary)
             }
-            .font(.system(size: 15))
-            .padding(.horizontal, 18).padding(.vertical, 9)
+            .font(.system(size: 12, weight: .medium).monospacedDigit())
+            .padding(.horizontal, 14).padding(.vertical, 5)
             .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.07)))
             .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
         }
@@ -188,7 +190,7 @@ struct FormatPickerView: View {
     @ViewBuilder
     private func row<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
         let pills = ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) { content() }.padding(.vertical, 6).padding(.horizontal, 2)
+            HStack(spacing: 6) { content() }.padding(.vertical, 5).padding(.horizontal, 2)
         }
         if compact {
             VStack(alignment: .leading, spacing: 4) {
@@ -196,8 +198,8 @@ struct FormatPickerView: View {
                 pills
             }
         } else {
-            HStack(spacing: 10) {
-                Text(title).font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 128, alignment: .leading)
+            HStack(spacing: 12) {
+                Text(title).font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 96, alignment: .leading)
                 pills
             }
         }
