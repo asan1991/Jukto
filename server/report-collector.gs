@@ -39,6 +39,8 @@ function doPost(e) {
       sheet.appendRow(COLUMNS.map(function (c) {
         if (c === 'received') return new Date();
         if (c === 'status') return 'new';
+        // "1.3.0" would otherwise be read as a date: version and build are always text
+        if (c === 'version' || c === 'build') return "'" + clean(r[c]).replace(/^'/, '');
         return clean(r[c]);
       }));
     }

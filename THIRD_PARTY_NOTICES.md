@@ -1,6 +1,6 @@
 # Third-party notices
 
-Jukto's own source code is MIT-licensed (see `LICENSE`). The released app bundles the following programs,
+Jukto's own source code is source-available, all rights reserved (see `LICENSE`). The released app bundles the following programs,
 which are downloaded by `scripts/fetch-binaries.sh` and run as separate processes. Each keeps its own license.
 
 | Component | Project | License |

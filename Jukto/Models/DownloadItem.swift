@@ -11,11 +11,12 @@ enum OutputFormat: String, CaseIterable, Codable, Identifiable {
 /// `best` = highest resolution the site offers (up to 8K).
 enum Resolution: Int, CaseIterable, Codable, Identifiable {
     case best = 0
-    case p4320 = 4320, p2160 = 2160, p1440 = 1440, p1080 = 1080, p720 = 720, p480 = 480, p360 = 360
+    case p8640 = 8640, p4320 = 4320, p2160 = 2160, p1440 = 1440, p1080 = 1080, p720 = 720, p480 = 480, p360 = 360
     var id: Int { rawValue }
     var label: String {
         switch self {
         case .best: return "Max"
+        case .p8640: return "16K"
         case .p4320: return "8K"
         case .p2160: return "4K"
         default: return "\(rawValue)p"

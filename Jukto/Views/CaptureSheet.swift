@@ -25,6 +25,8 @@ struct SniffedStream: Identifiable, Equatable {
     let id = UUID()
     let url: URL
     let kind: String
+    /// The page (or embedded player frame) that requested it.
+    var frame: String = ""
     var host: String { url.host ?? "" }
 }
 
@@ -37,6 +39,11 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
     let webView: WKWebView
     @Published var streams: [SniffedStream] = []
     @Published var drmDetected = false
+    /// The stream of the video that is actually playing on the page: the only one offered for download.
+    @Published var playing: SniffedStream?
+    /// A video started playing from a blob: (streamed) source before its playlist was seen: the next playlist
+    /// that frame loads within a few seconds is the one.
+    private var awaitingPlaylist: (frame: String, at: Date)?
     @Published var isLoading = true
     /// Ads are blocked by default. Some sites serve their video from a host that is also on the ad list: turning
     /// this off reloads the page without the list.
@@ -55,6 +62,11 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
         pageURL = url
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent()
+        // Players must be able to start (some only work after autoplay) and go full screen, like in Safari.
+        cfg.mediaTypesRequiringUserActionForPlayback = []
+        cfg.allowsAirPlayForMediaPlayback = true
+        cfg.preferences.isElementFullscreenEnabled = true
+        cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
         let ucc = WKUserContentController()
         ucc.addUserScript(WKUserScript(source: Self.snifferJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         cfg.userContentController = ucc
@@ -103,7 +115,35 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
     /// The stream to fall back on when yt-dlp can't read the page itself: the newest playlist (HLS / DASH) the page
     /// loaded, else the newest plain video file.
     func bestStream() -> SniffedStream? {
-        streams.last { $0.kind == "HLS" || $0.kind == "DASH" } ?? streams.last
+        playing ?? streams.last { $0.kind == "HLS" || $0.kind == "DASH" } ?? streams.last
+    }
+
+    private static func isPlaylist(_ s: SniffedStream) -> Bool { s.kind == "HLS" || s.kind == "DASH" }
+
+    /// What the window offers: the video that plays; if the page's player won't start (some players stall when
+    /// their ads are blocked), the playlist the page's own player loaded for its video.
+    var offered: (stream: SniffedStream, isPlaying: Bool)? {
+        if let p = playing { return (p, true) }
+        if let p = streams.last(where: { Self.isPlaylist($0) }) { return (p, false) }
+        return nil
+    }
+
+    /// Called when a <video> on the page starts playing. A plain file source is that video; a streamed (blob:)
+    /// source is fed from the playlist its frame loaded, so the newest playlist of that frame is taken.
+    private func videoStartedPlaying(src: String, frame: String) {
+        if let url = URL(string: src), ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+            if let known = streams.last(where: { $0.url == url }) { playing = known; return }
+            let s = SniffedStream(url: url, kind: Self.kind(of: url), frame: frame)
+            if seen.insert(src).inserted { streams.append(s) }
+            playing = s
+            return
+        }
+        if let p = streams.last(where: { Self.isPlaylist($0) && $0.frame == frame })
+            ?? streams.last(where: { Self.isPlaylist($0) }) {
+            playing = p
+        } else {
+            awaitingPlaylist = (frame, Date())
+        }
     }
 
     func stop() {
@@ -117,10 +157,20 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let kind = body["kind"] as? String else { return }
         if kind == "drm" { drmDetected = true; return }
+        let frame = (body["frame"] as? String).map { String($0.prefix(2000)) } ?? ""
+        if kind == "playing" {
+            videoStartedPlaying(src: (body["src"] as? String) ?? "", frame: frame)
+            return
+        }
         guard kind == "media", let s = body["url"] as? String, s.count < 2000,
               let url = URL(string: s), ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
               streams.count < 40, seen.insert(s).inserted else { return }
-        streams.append(SniffedStream(url: url, kind: Self.kind(of: url)))
+        let stream = SniffedStream(url: url, kind: Self.kind(of: url), frame: frame)
+        streams.append(stream)
+        if Self.isPlaylist(stream), let w = awaitingPlaylist, Date().timeIntervalSince(w.at) < 8,
+           w.frame.isEmpty || w.frame == frame {
+            playing = stream; awaitingPlaylist = nil
+        }
     }
 
     private static func kind(of url: URL) -> String {
@@ -179,7 +229,10 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
     nonisolated func _webCryptoMasterKey(for webView: WKWebView) -> NSData? { WebCryptoSessionKey.data }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { isLoading = true }
-    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { currentHost = webView.url?.host ?? "" }
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        currentHost = webView.url?.host ?? ""
+        playing = nil; awaitingPlaylist = nil          // a new page: nothing is playing yet
+    }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { isLoading = false }
 
     // MARK: injected script — reports media URLs the page requests, and flags DRM (EME) usage
@@ -193,7 +246,7 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
         try {
           var a = new URL(u, document.baseURI).href;
           if (!/^https?:/i.test(a) || seen[a] || !pat.test(a)) return;
-          seen[a] = 1; post({ kind: 'media', url: a, via: via });
+          seen[a] = 1; post({ kind: 'media', url: a, via: via, frame: location.href });
         } catch (e) {}
       }
       var of = window.fetch;
@@ -201,6 +254,14 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
       var xo = XMLHttpRequest.prototype.open;
       XMLHttpRequest.prototype.open = function (m, u) { try { report(u, 'xhr'); } catch (e) {} return xo.apply(this, arguments); };
       try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { report(e.name, 'perf'); }); }).observe({ type: 'resource', buffered: true }); } catch (e) {}
+      // The video the person is watching: only a <video> that really plays (not a tiny muted preview) counts.
+      document.addEventListener('playing', function (e) {
+        var v = e.target;
+        if (!v || v.tagName !== 'VIDEO') return;
+        if ((v.videoWidth || v.clientWidth || 0) < 200 && v.muted) return;
+        if (v.duration > 0 && v.duration < 3) return;            // a blank placeholder clip some players start with
+        post({ kind: 'playing', src: v.currentSrc || v.src || '', frame: location.href });
+      }, true);
       setInterval(function () { document.querySelectorAll('video,source,audio').forEach(function (v) { report(v.currentSrc || v.src, 'tag'); }); }, 1500);
       // Pages that wrap/serialize CryptoKeys make WebKit create "Jukto WebCrypto Master Key" in the Keychain, which
       // asks for the login password. Nothing here needs it, so those calls are refused before they reach WebKit.
@@ -258,7 +319,7 @@ struct CaptureSheet: View {
                     Text(choosing ? "Choose the video" : "Find the video on this page").font(.headline)
                     Text(choosing
                          ? "This link doesn't point to one particular video. Open the video you want on the page — a button to download it appears below. Ads are blocked in this window; nothing is saved from it."
-                         : "Press play on the page. Jukto lists the video streams the page loads — pick one below. Nothing is saved from this window.")
+                         : "Press play on the video you want. Jukto downloads the video that plays — nothing else. Nothing is saved from this window.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
@@ -298,35 +359,33 @@ struct CaptureSheet: View {
                     Text("Open the video you want — then press “Download this video”.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
-                if ctl.streams.isEmpty {
-                    if !choosing {
-                        Text("No video streams found yet — press play on the page.").font(.callout).foregroundStyle(.secondary)
-                    }
-                } else {
-                    ScrollView {
-                        VStack(spacing: 6) {
-                            ForEach(ctl.streams) { s in
-                                HStack(spacing: 10) {
-                                    Text(s.kind).font(.system(size: 11, weight: .semibold))
-                                        .padding(.horizontal, 8).padding(.vertical, 3)
-                                        .background(Capsule(style: .continuous).fill(Color.accentColor.opacity(0.15)))
-                                        .foregroundStyle(Color.accentColor)
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(s.url.lastPathComponent.isEmpty ? s.host : s.url.lastPathComponent).lineLimit(1).font(.callout)
-                                        Text(s.host).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    Button("Use this") {
-                                        Task {
-                                            let md = await ctl.makeMetadata(for: s)
-                                            onPick(md); dismiss()
-                                        }
-                                    }.buttonStyle(PillButtonStyle(prominent: true))
-                                }
+                if !choosing || videoPage == nil {
+                    if let offer = ctl.offered {
+                        let s = offer.stream, isPlaying = offer.isPlaying
+                        HStack(spacing: 10) {
+                            Image(systemName: isPlaying ? "play.circle.fill" : "film").foregroundStyle(Color.juktoSuccess)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(isPlaying ? "Playing video · \(s.kind)" : "This page's video · \(s.kind)").font(.callout)
+                                Text(s.host).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
+                            Spacer()
+                            Button("Download this video") {
+                                Task {
+                                    let md = await ctl.makeMetadata(for: s)
+                                    onPick(md); dismiss()
+                                }
+                            }.buttonStyle(PillButtonStyle(prominent: true))
                         }
+                        if !isPlaying && ctl.blockAds {
+                            Text("If the video doesn't start, turn off “Block ads” below: some players wait for their ads.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    } else if !choosing {
+                        Text(ctl.streams.isEmpty
+                             ? "Press play on the video you want. Jukto downloads exactly the video that plays."
+                             : "Press play on the video you want — only the video that plays is downloaded.")
+                            .font(.callout).foregroundStyle(.secondary)
                     }
-                    .frame(maxHeight: 140)
                 }
                 HStack {
                     Toggle("Block ads", isOn: $ctl.blockAds)

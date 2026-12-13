@@ -96,4 +96,4 @@ Made by [@asan_djantaliev](https://t.me/+z179h3EA99M3NDli).
 
 ## License
 
-[MIT](LICENSE) for Jukto's own source code. The bundled components keep their own licenses.
+Source-available, **all rights reserved** ([LICENSE](LICENSE)): you may download, read and compile the code to check it and to verify the official builds, but not redistribute it, publish modified versions or use the Jukto name. Versions up to 1.3.0 were MIT-licensed. The bundled components (yt-dlp, FFmpeg, Deno) keep their own licenses.
