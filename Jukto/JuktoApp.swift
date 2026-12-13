@@ -119,6 +119,8 @@ struct JuktoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var state = AppState.shared
 
+    init() { JuktoFonts.register() }
+
     var body: some Scene {
         Window(JuktoConstants.appName, id: JuktoConstants.mainWindowID) {
             ZoomContainer {
@@ -129,6 +131,7 @@ struct JuktoApp: App {
                     .environmentObject(state.monitor)
                     .environmentObject(state.auth)
                     .environmentObject(state)
+                    .font(.jukto(13))
             }
         }
         .windowStyle(.hiddenTitleBar)
@@ -160,13 +163,13 @@ struct JuktoApp: App {
         }
 
         Window("Report a Problem", id: ReportWindow.id) {
-            ReportProblemView().background { TranslucentWindowBackground(isMain: false) }
+            ReportProblemView().font(.jukto(13)).background { TranslucentWindowBackground(isMain: false) }
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
 
         Window("About Jukto", id: AboutWindow.id) {
-            AboutView().environmentObject(state.updates).background { TranslucentWindowBackground(isMain: false) }
+            AboutView().environmentObject(state.updates).font(.jukto(13)).background { TranslucentWindowBackground(isMain: false) }
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
@@ -175,6 +178,7 @@ struct JuktoApp: App {
             SettingsView()
                 .environmentObject(state.updates)
                 .environmentObject(state.auth)
+                .font(.jukto(13))
         }
     }
 }

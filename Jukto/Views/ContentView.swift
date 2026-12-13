@@ -29,7 +29,7 @@ struct ContentView: View {
                         GlassCard(radius: JuktoConstants.smallRadius) {
                             VStack(alignment: .leading, spacing: 10) {
                                 Label(err, systemImage: "exclamationmark.triangle.fill")
-                                    .font(.callout).foregroundStyle(Color.juktoCoral)
+                                    .font(.jukto(13)).foregroundStyle(Color.juktoCoral)
                                     .textSelection(.enabled)
                                 if main.canCapture, let u = main.lastURL {
                                     Button { main.captureRequest = CaptureRequest(url: u) } label: {
@@ -75,7 +75,7 @@ struct ContentView: View {
         HStack(spacing: 10) {
             // The app's own logo (kept as it is).
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 28, height: 28)
-            Text("Jukto").font(.system(size: 18, weight: .bold)).tracking(-0.3)
+            Text("Jukto").font(.jukto(18, .bold)).tracking(-0.3)
             Spacer()
             DayNightToggle()
         }

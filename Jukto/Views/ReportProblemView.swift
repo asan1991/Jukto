@@ -111,12 +111,12 @@ struct ReportProblemView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 Image(systemName: center.crashedLastTime ? "exclamationmark.triangle.fill" : "ladybug")
-                    .font(.system(size: 26)).foregroundStyle(center.crashedLastTime ? Color.orange : Color.accentColor)
+                    .font(.jukto(26)).foregroundStyle(center.crashedLastTime ? Color.orange : Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(center.crashedLastTime ? "Jukto quit unexpectedly" : "Report a Problem")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.jukto(17, .semibold))
                     Text("Send the details to the developer so it can be fixed in the next version.")
-                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                        .font(.jukto(12)).foregroundStyle(.secondary)
                 }
             }
 
@@ -134,9 +134,9 @@ struct ReportProblemView: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("What were you doing when it happened? (optional)").font(.system(size: 12, weight: .medium))
+            Text("What were you doing when it happened? (optional)").font(.jukto(12, .medium))
             TextEditor(text: $center.comment)
-                .font(.system(size: 13))
+                .font(.jukto(13))
                 .frame(height: 96)
                 .scrollContentBackground(.hidden)
                 .padding(6)
@@ -146,7 +146,7 @@ struct ReportProblemView: View {
                 .textFieldStyle(.roundedBorder)
 
             if center.crashes.isEmpty {
-                Text("No crash reports from Jukto were found on this Mac.").font(.caption).foregroundStyle(.secondary)
+                Text("No crash reports from Jukto were found on this Mac.").font(.jukto(11)).foregroundStyle(.secondary)
             } else {
                 HStack {
                     Toggle("Attach crash report", isOn: $center.includeCrash)
@@ -165,18 +165,18 @@ struct ReportProblemView: View {
             DisclosureGroup("What will be sent", isExpanded: $showPreview) {
                 ScrollView {
                     Text(showPreview ? center.buildReport().text : "")
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.juktoMono(10))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(height: 160)
             }
-            .font(.system(size: 12))
+            .font(.jukto(12))
             Text("Only what is shown above is sent: app and macOS version, Mac model, your comment and the attached reports. Your user name and home folder are removed.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.jukto(11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 
             if let e = center.errorMessage {
-                Text(e).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                Text(e).font(.jukto(11)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
 
             HStack(spacing: 8) {
@@ -186,7 +186,7 @@ struct ReportProblemView: View {
                 }
                 .fixedSize()
                 if center.crashedLastTime {
-                    Toggle("Don't ask after a crash", isOn: $mute).toggleStyle(.checkbox).font(.caption)
+                    Toggle("Don't ask after a crash", isOn: $mute).toggleStyle(.checkbox).font(.jukto(11))
                 }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -206,10 +206,10 @@ struct ReportProblemView: View {
 
     private var sentView: some View {
         VStack(spacing: 12) {
-            Image(systemName: "checkmark.circle.fill").font(.system(size: 40)).foregroundStyle(Color.juktoSuccess)
-            Text("Thank you! The report was sent.").font(.system(size: 15, weight: .semibold))
+            Image(systemName: "checkmark.circle.fill").font(.jukto(40)).foregroundStyle(Color.juktoSuccess)
+            Text("Thank you! The report was sent.").font(.jukto(15, .semibold))
             Text("Fixes arrive in the next Jukto version: About Jukto → Check for Updates.")
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.jukto(11)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button("Close") { dismiss() }.keyboardShortcut(.defaultAction)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

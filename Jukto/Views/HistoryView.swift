@@ -14,14 +14,14 @@ struct HistoryView: View {
                         HStack(spacing: 12) {
                             ThumbnailView(url: e.thumbnail.flatMap(URL.init(string:)), width: 72)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(e.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                                Text(e.title).font(.jukto(13, .medium)).lineLimit(1)
                                 HStack(spacing: 6) {
                                     PlatformBadge(platform: e.platform)
-                                    Text(e.format.uppercased()).font(.caption).foregroundStyle(.secondary)
+                                    Text(e.format.uppercased()).font(.jukto(11)).foregroundStyle(.secondary)
                                     Text(e.date.formatted(date: .abbreviated, time: .shortened))
-                                        .font(.caption).foregroundStyle(.tertiary)
+                                        .font(.jukto(11)).foregroundStyle(.tertiary)
                                 }
-                                if !exists { Text("File moved or deleted").font(.caption).foregroundStyle(Color.juktoBronze) }
+                                if !exists { Text("File moved or deleted").font(.jukto(11)).foregroundStyle(Color.juktoBronze) }
                             }
                             HStack(spacing: 6) {
                                 if let src = e.sourceURL.flatMap(URL.init(string:)) {

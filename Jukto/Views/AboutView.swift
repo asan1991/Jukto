@@ -16,7 +16,7 @@ private struct QRTile: View {
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
 
-            Text(caption).font(.system(size: 12, weight: .medium)).multilineTextAlignment(.center)
+            Text(caption).font(.jukto(12, .medium)).multilineTextAlignment(.center)
 
             if let c = copyable {
                 Button {
@@ -25,7 +25,7 @@ private struct QRTile: View {
                     ToastCenter.shared.show("Copied to clipboard.", seconds: 1)
                 } label: {
                     Text(c)
-                        .font(.system(size: 10.5, design: .monospaced))
+                        .font(.juktoMono(10.5))
                         .lineLimit(1).truncationMode(.middle)
                         .frame(maxWidth: 160)
                         .padding(.horizontal, 8).padding(.vertical, 4)
@@ -49,9 +49,9 @@ struct AboutView: View {
             VStack(spacing: 16) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
                 VStack(spacing: 4) {
-                    Text(JuktoConstants.appName).font(.system(size: 22, weight: .semibold, design: .rounded))
+                    Text(JuktoConstants.appName).font(.jukto(22, .semibold))
                     Text("Version \(JuktoConstants.appVersion) (\(JuktoConstants.buildNumber)) · \(AppChecksum.variant)")
-                        .font(.system(size: 12)).foregroundStyle(.secondary).textSelection(.enabled)
+                        .font(.jukto(12)).foregroundStyle(.secondary).textSelection(.enabled)
                 }
 
                 HStack(spacing: 10) {
@@ -73,12 +73,12 @@ struct AboutView: View {
                     .disabled(updates.isChecking || updates.isUpdating)
                 }
                 if let m = updates.errorMessage ?? updates.statusMessage {
-                    Text(m).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text(m).font(.jukto(11)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 if let p = updates.appDownloadProgress {
                     VStack(spacing: 4) {
                         ProgressView(value: p).frame(width: 220)
-                        Text("Downloading… \(Int((p * 100).rounded()))%").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        Text("Downloading… \(Int((p * 100).rounded()))%").font(.juktoMono(11)).foregroundStyle(.secondary)
                     }
                 } else if let v = updates.stagedAppVersion {
                     Button("Restart to Update to \(v)") { updates.restartToUpdate() }
@@ -92,7 +92,7 @@ struct AboutView: View {
                 Divider().padding(.horizontal, 20)
 
                 Text("If you'd like to say thank you :)")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.jukto(15, .semibold))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -117,13 +117,13 @@ struct AboutView: View {
                     .buttonStyle(.link)
                     .help("The same value is in the release's in-app checksum file")
                     if let sum = checksum {
-                        Text(sum).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                        Text(sum).font(.juktoMono(10)).foregroundStyle(.secondary)
                             .textSelection(.enabled).multilineTextAlignment(.center)
                     }
                     Button("Report a Problem…") { ReportWindow.show() }
-                        .buttonStyle(.link).font(.system(size: 11))
+                        .buttonStyle(.link).font(.jukto(11))
                     Link("Made by \(JuktoConstants.author)", destination: JuktoConstants.telegramURL)
-                        .font(.system(size: 11))
+                        .font(.jukto(11))
                 }
             }
             .padding(24)

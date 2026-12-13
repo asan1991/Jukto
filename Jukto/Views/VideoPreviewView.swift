@@ -8,7 +8,7 @@ struct PlatformBadge: View {
     }
     var body: some View {
         Label(platform.displayName, systemImage: platform.symbol)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.jukto(11, .semibold))
             .padding(.horizontal, 8).padding(.vertical, 3)
             .foregroundStyle(platform == .youtube ? youTubeText : platform.tint)
             .background(Capsule(style: .continuous)
@@ -42,7 +42,7 @@ struct VideoPreviewView: View {
                     .overlay(alignment: .bottomTrailing) {
                         if let d = metadata.duration {
                             Text(d.timecode)
-                                .font(.system(size: 11, weight: .medium, design: .monospaced).monospacedDigit())
+                                .font(.juktoMono(11, .medium))
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.black.opacity(0.75)))
                                 .foregroundStyle(.white).padding(6)
@@ -50,9 +50,9 @@ struct VideoPreviewView: View {
                     }
                 VStack(alignment: .leading, spacing: 6) {
                     PlatformBadge(platform: metadata.platform)
-                    Text(metadata.title).font(.system(size: 15, weight: .semibold)).lineLimit(2)
-                    if let u = metadata.uploader { Text(u).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1) }
-                    if let h = metadata.maxHeight { Text("Up to \(qualityName(h))").font(.system(size: 12)).foregroundStyle(.tertiary) }
+                    Text(metadata.title).font(.jukto(15, .semibold)).lineLimit(2)
+                    if let u = metadata.uploader { Text(u).font(.jukto(12)).foregroundStyle(.secondary).lineLimit(1) }
+                    if let h = metadata.maxHeight { Text("Up to \(qualityName(h))").font(.jukto(12)).foregroundStyle(.tertiary) }
                 }
                 Spacer(minLength: 0)
             }

@@ -54,9 +54,9 @@ struct StatusBarView: View {
                 if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
             }
             }
-            .font(.system(size: 11, design: .monospaced).monospacedDigit())
+            .font(.juktoMono(11))
         }
-        .font(.system(size: 11, weight: .medium))
+        .font(.jukto(11, .medium))
         .foregroundStyle(.secondary)
         .padding(.horizontal, 20).padding(.vertical, 10)
         .overlay(alignment: .top) { Divider().opacity(0.5) }

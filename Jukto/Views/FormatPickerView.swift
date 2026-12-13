@@ -15,9 +15,9 @@ struct MenuPill<Content: View>: View {
         Menu { content } label: {
             HStack(spacing: 5) {
                 Text(title).lineLimit(1)
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .semibold))
+                Image(systemName: "chevron.up.chevron.down").font(.jukto(8, .semibold))
             }
-            .font(.system(size: 12, weight: .medium))
+            .font(.jukto(12, .medium))
             .padding(.horizontal, 14).padding(.vertical, 5)
             .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.85))
             .background(Capsule(style: .continuous)
@@ -54,7 +54,7 @@ struct FormatPickerView: View {
                 }
                 if extras {
                     Text("No video: choose what to save on its own — the sound track, subtitles or the cover. Press a format to download the video again.")
-                        .font(.system(size: 11)).foregroundStyle(.secondary).padding(.leading, compact ? 0 : 108)
+                        .font(.jukto(11)).foregroundStyle(.secondary).padding(.leading, compact ? 0 : 108)
                     row("Sound") {
                         ChoicePill(title: "Off", isSelected: !(options.extraAudio ?? false)) { options.extraAudio = nil }
                         ChoicePill(title: "Original track", symbol: "waveform", isSelected: options.extraAudio ?? false) { options.extraAudio = true }
@@ -180,7 +180,7 @@ struct FormatPickerView: View {
                     .textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 44)
                 Text("MB").foregroundStyle(.secondary)
             }
-            .font(.system(size: 12, weight: .medium).monospacedDigit())
+            .font(.jukto(12, .medium).monospacedDigit())
             .padding(.horizontal, 14).padding(.vertical, 5)
             .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.07)))
             .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
@@ -194,12 +194,12 @@ struct FormatPickerView: View {
         }
         if compact {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.jukto(11)).foregroundStyle(.secondary)
                 pills
             }
         } else {
             HStack(spacing: 12) {
-                Text(title).font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 96, alignment: .leading)
+                Text(title).font(.jukto(12)).foregroundStyle(.secondary).frame(width: 96, alignment: .leading)
                 pills
             }
         }

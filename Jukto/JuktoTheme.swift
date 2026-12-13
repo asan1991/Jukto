@@ -1,5 +1,36 @@
 import SwiftUI
 import AppKit
+import CoreText
+
+// MARK: - Fonts
+/// Manrope (interface, Latin + Cyrillic) and JetBrains Mono (timecodes, speed, progress, sizes, versions),
+/// both SIL Open Font License, bundled in Resources/Fonts and registered for this process at launch.
+enum JuktoFonts {
+    static func register() {
+        let urls = Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? []
+        for url in urls { CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) }
+    }
+}
+
+extension Font {
+    /// Manrope at the given size and weight.
+    static func jukto(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        let face: String
+        switch weight {
+        case .bold, .heavy, .black: face = "Manrope-Bold"
+        case .semibold: face = "Manrope-SemiBold"
+        case .medium: face = "Manrope-Medium"
+        default: face = "Manrope-Regular"
+        }
+        return .custom(face, size: size)
+    }
+    /// JetBrains Mono (tabular figures) at the given size.
+    static func juktoMono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        let face = (weight == .regular || weight == .light || weight == .thin || weight == .ultraLight)
+            ? "JetBrainsMono-Regular" : "JetBrainsMono-Medium"
+        return .custom(face, size: size)
+    }
+}
 
 // MARK: - Tokens
 extension Color {
@@ -124,7 +155,7 @@ struct PillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: squared ? 12 : 100, style: .continuous)
         return configuration.label
-            .font(.system(size: 13, weight: large ? .semibold : .medium))
+            .font(.jukto(13, large ? .semibold : .medium))
             .padding(.horizontal, large ? 20 : 14).padding(.vertical, large ? 9 : 7)
             .foregroundStyle(prominent ? Color.white : Color.primary)
             .background(shape.fill(prominent ? AnyShapeStyle(tint) : AnyShapeStyle(JuktoGlass.quiet(scheme))))
@@ -144,7 +175,7 @@ struct IconButtonStyle: ButtonStyle {
     @Environment(\.colorScheme) private var scheme
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 12, weight: .medium))
+            .font(.jukto(12, .medium))
             .foregroundStyle(tint)
             .frame(width: 28, height: 28)
             .background(Circle().fill(JuktoGlass.quiet(scheme).opacity(configuration.isPressed ? 2 : 1)))
@@ -163,7 +194,7 @@ struct ChoicePillStyle: ButtonStyle {
     @Environment(\.colorScheme) private var scheme
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 12, weight: .medium))
+            .font(.jukto(12, .medium))
             .padding(.horizontal, 14).padding(.vertical, 5)
             .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.88))
             .background(Capsule(style: .continuous)
@@ -208,7 +239,7 @@ struct GlassTabs: View {
             ForEach(titles.indices, id: \.self) { i in
                 Button { withAnimation(JuktoAnimation.tab) { selection = i } } label: {
                     Text(titles[i])
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.jukto(12, .medium))
                         .padding(.horizontal, 14).padding(.vertical, 5)
                         .foregroundStyle(selection == i ? Color.white : Color.secondary)
                         .background {

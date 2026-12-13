@@ -14,14 +14,14 @@ struct UpdateBannerView: View {
                 HStack(spacing: 10) {
                     Image(systemName: icon).foregroundStyle(tint)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(.callout)
-                        if let d = detail { Text(d).font(.caption).foregroundStyle(.secondary) }
+                        Text(title).font(.jukto(13))
+                        if let d = detail { Text(d).font(.jukto(11)).foregroundStyle(.secondary) }
                     }
                     Spacer()
                     if updates.isUpdating, let p = updates.appDownloadProgress {
                         HStack(spacing: 6) {
                             ProgressView(value: p).frame(width: 90)
-                            Text("\(Int((p * 100).rounded()))%").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                            Text("\(Int((p * 100).rounded()))%").font(.juktoMono(11)).foregroundStyle(.secondary)
                         }
                     } else if updates.isUpdating {
                         ProgressView().controlSize(.small)

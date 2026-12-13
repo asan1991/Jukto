@@ -19,7 +19,7 @@ struct URLInputView: View {
                             .buttonStyle(.plain)
                     }
                 }
-                .font(.system(size: 13))
+                .font(.jukto(13))
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(scheme == .dark ? Color.black.opacity(0.25) : Color.white.opacity(0.6)))

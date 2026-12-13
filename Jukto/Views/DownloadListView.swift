@@ -11,11 +11,11 @@ struct DownloadListView: View {
                 Spacer()
                 if tab == 0, downloads.items.contains(where: { $0.status.isFinished }) {
                     Button("Clear finished") { downloads.clearFinished() }
-                        .buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                        .buttonStyle(.plain).font(.jukto(12, .medium)).foregroundStyle(.secondary)
                 }
                 if tab == 1, !downloads.history.entries.isEmpty {
                     Button("Clear history") { downloads.history.clear() }
-                        .buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                        .buttonStyle(.plain).font(.jukto(12, .medium)).foregroundStyle(.secondary)
                 }
             }
             ZStack {
@@ -40,8 +40,8 @@ struct DownloadListView: View {
 func emptyState(_ text: String, symbol: String) -> some View {
     GlassCard(radius: JuktoConstants.cardRadius, padding: 0) {
         VStack(spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 22)).foregroundStyle(.tertiary)
-            Text(text).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Image(systemName: symbol).font(.jukto(22)).foregroundStyle(.tertiary)
+            Text(text).font(.jukto(13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 30)
     }
@@ -56,8 +56,8 @@ struct DownloadRowView: View {
             HStack(spacing: 12) {
                 ThumbnailView(url: item.metadata.thumbnail, width: 64, radius: 8)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(item.metadata.title).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.tail)
-                    Text(statusText).font(.system(size: 11, weight: item.status == .completed ? .medium : .regular).monospacedDigit())
+                    Text(item.metadata.title).font(.jukto(13, .semibold)).lineLimit(1).truncationMode(.tail)
+                    Text(statusText).font(item.status.isActive ? .juktoMono(11) : .jukto(11, item.status == .completed ? .medium : .regular))
                         .foregroundStyle(statusColor).lineLimit(2)
                     if item.status == .downloading, item.progress < 0.005 {
                         ProgressView().progressViewStyle(.linear).controlSize(.small)     // no figures yet
