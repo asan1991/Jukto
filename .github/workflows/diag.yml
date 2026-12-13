@@ -1,0 +1,67 @@
+name: Diag
+on:
+  push:
+    branches: ["diag-*"]
+jobs:
+  ytdlp:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: yt-dlp
+        run: |
+          curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_macos -o yt-dlp && chmod +x yt-dlp
+          brew install deno ffmpeg >/dev/null 2>&1 || true
+          ./yt-dlp --version
+          for id in t51rXwQk1zw 4FS0R2_Oq1w; do
+            echo "=================== $id"
+            ./yt-dlp -F --extractor-args "youtube:player_client=default,android_vr;skip=translated_subs" "https://www.youtube.com/watch?v=$id" 2>&1 | tail -45
+            echo "----- selection (Max, mp4)"
+            ./yt-dlp --simulate --print "%(format_id)s %(resolution)s %(vcodec)s %(acodec)s %(filesize_approx)s" \
+              --extractor-args "youtube:player_client=default,android_vr;skip=translated_subs" \
+              -f "bv*[vcodec~='^(avc|h264|hev|hvc|av01)']+ba[acodec~='^(mp4a|aac)']/bv*[vcodec~='^(avc|h264|hev|hvc|av01)']+ba/bv*+ba/b" \
+              -S "res,fps,vcodec:h264,acodec:aac" "https://www.youtube.com/watch?v=$id" 2>&1 | tail -5
+            echo "----- download first 20 MB"
+            ./yt-dlp -v -N 8 --max-filesize 3000M --extractor-args "youtube:player_client=default,android_vr;skip=translated_subs" \
+              -f "bv*[vcodec~='^(avc|h264|hev|hvc|av01)']+ba[acodec~='^(mp4a|aac)']/bv*+ba/b" -S "res,fps,vcodec:h264,acodec:aac" \
+              --merge-output-format mp4 --download-sections "*0-4" -o "$id.%(ext)s" "https://www.youtube.com/watch?v=$id" 2>&1 | tail -30
+            ls -la $id.* 2>/dev/null; ffprobe -v error -show_entries stream=codec_name,width,height -of csv $id.* 2>/dev/null
+          done
+  bbc:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: WebKit load of bbc.com/video
+        run: |
+          mkdir t && cd t && npm init -y >/dev/null && npm i playwright@latest >/dev/null 2>&1 && npx playwright install webkit >/dev/null 2>&1
+          cat > t.js <<'JS'
+          const { webkit } = require('playwright');
+          (async () => {
+            const b = await webkit.launch();
+            const p = await b.newPage({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15' });
+            p.on('console', m => console.log('console', m.type(), m.text().slice(0, 300)));
+            p.on('pageerror', e => console.log('pageerror', String(e).slice(0, 300)));
+            p.on('requestfailed', r => console.log('failed', r.url().slice(0, 200), r.failure() && r.failure().errorText));
+            p.on('request', r => { const u = r.url(); if (/m3u8|mpd|\.mp4|media|playlist|smp|mediaselector/i.test(u)) console.log('req', u.slice(0, 250)); });
+            await p.goto('https://www.bbc.com/video', { waitUntil: 'domcontentloaded', timeout: 60000 });
+            await p.waitForTimeout(8000);
+            console.log('TITLE', await p.title());
+            console.log('VIDEOS', JSON.stringify(await p.$$eval('video', vs => vs.map(v => ({src: v.currentSrc, paused: v.paused, w: v.videoWidth})))));
+            console.log('IFRAMES', JSON.stringify(await p.$$eval('iframe', f => f.map(x => x.src).slice(0, 10))));
+            const links = await p.$$eval('a[href*="/videos/"]', a => a.map(x => x.href).slice(0, 5));
+            console.log('LINKS', JSON.stringify(links));
+            if (links[0]) {
+              await p.goto(links[0], { waitUntil: 'domcontentloaded', timeout: 60000 });
+              await p.waitForTimeout(6000);
+              const btn = await p.$('button[aria-label*="Play"], [data-testid*="play"], button.p_cta');
+              console.log('PLAYBTN', !!btn);
+              if (btn) { await btn.click().catch(e => console.log('clickerr', String(e))); await p.waitForTimeout(10000); }
+              console.log('VIDEOS2', JSON.stringify(await p.$$eval('video', vs => vs.map(v => ({src: v.currentSrc, paused: v.paused, w: v.videoWidth, err: v.error && v.error.code})))));
+              await p.screenshot({ path: 'shot.png' });
+            }
+            await b.close();
+          })();
+          JS
+          node t.js 2>&1 | grep -v "console log" | head -150
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shot, path: t/shot.png }
