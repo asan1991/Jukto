@@ -94,7 +94,8 @@ final class WindowTaggingView: NSView {
         if isGlass {
             w.backgroundColor = .clear
             glassTint?.layer?.backgroundColor = dark
-                ? NSColor(srgbRed: 0.05, green: 0.09, blue: 0.17, alpha: 0.55).cgColor : NSColor.clear.cgColor
+                ? NSColor(srgbRed: 0.08, green: 0.12, blue: 0.19, alpha: 0.78).cgColor
+                : NSColor(white: 1, alpha: 0.35).cgColor
         } else if dark {
             // Dark theme: pure black at 95%, so the desktop shows through a little.
             w.backgroundColor = NSColor.black.withAlphaComponent(JuktoConstants.darkWindowAlpha)

@@ -30,7 +30,7 @@ jobs:
           defaults write $D clipboardMonitoring -bool false
           defaults write $D autoDownloadUpdates -bool false
           defaults write $D dontOfferCrashReports -bool true
-          for t in mono:dark mono:light glass:dark glass:light; do
+          for t in glass:dark glass:light; do
             style="${t%%:*}"; mode="${t##*:}"
             defaults write $D themeStyle "$style"; defaults write $D appearance "$mode"
             "$APP/Contents/MacOS/Jukto" -JuktoDesignPreview >/dev/null 2>&1 &

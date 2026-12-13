@@ -14,7 +14,6 @@ struct SettingsView: View {
     @AppStorage(ReportCenter.muteKey) private var offerReportsMuted = false
     @AppStorage(MediaSupport.fixFrameRateKey) private var fixFrameRate = false
     @AppStorage(UpdateService.autoDownloadKey) private var autoDownloadUpdates = true
-    @AppStorage(JuktoConstants.Keys.themeStyle) private var themeStyle = "mono"
     @AppStorage(JuktoConstants.Keys.appearance) private var appearanceMode = "dark"
 
     var body: some View {
@@ -38,10 +37,11 @@ struct SettingsView: View {
             }
             Section("Appearance") {
                 Picker("Theme", selection: Binding(
-                    get: { _ = themeStyle; _ = appearanceMode; return JuktoTheme.current },
+                    get: { _ = appearanceMode; return JuktoTheme.current },
                     set: { $0.apply() })) {
                     ForEach(JuktoTheme.allCases) { Text($0.title).tag($0) }
                 }
+                .pickerStyle(.segmented)
                 LabeledContent("Text size") {
                     HStack {
                         Slider(value: Binding(get: { JuktoZoom.clamp(textScale) }, set: { JuktoZoom.set($0) }),

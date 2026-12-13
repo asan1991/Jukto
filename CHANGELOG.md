@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Sound, subtitles or cover on their own.** Press the chosen format (MP4 / MOV / WEBM / MP3) again to un-choose it: then pick only what you want — the original sound track (saved as it is, no conversion), subtitle files (.srt / .vtt) and/or the cover picture (.jpg) — and press **Download Selected**. No video is downloaded.
 
 ### Changed
-- **New look**, after the new design: the chosen options are solid blue pills with a soft glow, larger controls and text, a rounded options panel, a big blue **Download** button, Downloads / History tabs, an empty-state card and a calmer footer. The dark Liquid Glass theme has a deep-navy tint. All four themes stay.
+- **New look**, after the new design: the chosen options are solid blue pills with a soft glow, larger controls and text, a rounded options panel, a big blue **Download** button, Downloads / History tabs, an empty-state card and a calmer footer. Two themes, as in the design: **Dark** (deep-navy glass, the desktop shows through) and **Light** (frosted glass); the day/night switch flips between them.
 
 ## [1.3.1]
 

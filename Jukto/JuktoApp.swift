@@ -13,12 +13,12 @@ final class AppState: ObservableObject {
     private var bag = Set<AnyCancellable>()
 
     private init() {
+        UserDefaults.standard.set("glass", forKey: JuktoConstants.Keys.themeStyle)   // 1.4: only the design's two glass themes
         UserDefaults.standard.register(defaults: [
             JuktoConstants.Keys.clipboardMonitoring: true,
             JuktoConstants.Keys.autoAnalyze: true,
             JuktoConstants.Keys.resumeOnLaunch: true,
             JuktoConstants.Keys.appearance: "dark",          // black, 95% opaque; light stays one click away
-            JuktoConstants.Keys.themeStyle: "mono",          // Monochrome; Liquid Glass in Settings → Appearance
             UpdateService.autoDownloadKey: true,             // new versions download and install in the background
             JuktoConstants.Keys.textScale: 1.0,
             JuktoConstants.Keys.defaultResolution: Resolution.best.rawValue
