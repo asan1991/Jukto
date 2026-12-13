@@ -43,7 +43,7 @@ jobs:
         if: env.SKIP != '1'
         run: |
           mkdir dist
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D dist -p '*.dmg' -p '*.sha256'
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D dist -p 'Jukto-*-*.dmg' -p '*.sha256'
           ls -lh dist
       - name: Start a local Bot API server (uploads up to 2 GB)
         if: env.SKIP != '1' && env.API_ID != '' && env.API_HASH != ''

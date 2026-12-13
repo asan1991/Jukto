@@ -74,6 +74,9 @@ final class ReportCenter: ObservableObject {
             try await ProblemReporter.send(buildReport())
             sent = true
             comment = ""
+        } catch ProblemReporter.SendError.notConfigured {
+            openGitHub()
+            errorMessage = "Direct sending isn't available right now, so the report was opened as a GitHub issue (and copied)."
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -83,14 +86,6 @@ final class ReportCenter: ObservableObject {
         let r = buildReport()
         copy(r.text)
         if let u = ProblemReporter.githubIssueURL(for: r) { NSWorkspace.shared.open(u) }
-    }
-
-    func openTelegram() {
-        let r = buildReport()
-        _ = ProblemReporter.saveToFile(r)
-        copy(r.text)
-        NSWorkspace.shared.open(JuktoConstants.telegramURL)
-        ToastCenter.shared.show("Report saved on the Desktop and copied: attach or paste it in Telegram.", seconds: 4)
     }
 
     func saveFile() {
@@ -187,7 +182,6 @@ struct ReportProblemView: View {
             HStack(spacing: 8) {
                 Menu("Other ways") {
                     Button("Open on GitHub") { center.openGitHub() }
-                    if ProblemReporter.canSendDirectly { Button("Send in Telegram") { center.openTelegram() } }
                     Button("Save to File") { center.saveFile() }
                 }
                 .fixedSize()
@@ -196,8 +190,7 @@ struct ReportProblemView: View {
                 }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                if ProblemReporter.canSendDirectly {
-                    Button {
+                Button {
                         Task { await center.send() }
                     } label: {
                         HStack(spacing: 4) {
@@ -205,12 +198,8 @@ struct ReportProblemView: View {
                             Text("Send Report")
                         }
                     }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(center.isSending)
-                } else {
-                    Button("Send in Telegram") { center.openTelegram() }.keyboardShortcut(.defaultAction)
-                        .help("Saves the report on the Desktop, copies it and opens the developer's Telegram")
-                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(center.isSending)
             }
         }
     }

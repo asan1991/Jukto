@@ -38,6 +38,12 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
     @Published var streams: [SniffedStream] = []
     @Published var drmDetected = false
     @Published var isLoading = true
+    /// Ads are blocked by default. Some sites serve their video from a host that is also on the ad list: turning
+    /// this off reloads the page without the list.
+    @Published var blockAds = true {
+        didSet { guard blockAds != oldValue else { return }; applyAdBlock(); webView.reload() }
+    }
+    private var adList: WKContentRuleList?
     @Published var currentHost = ""
     /// The address the page is showing right now (also changes inside single-page sites such as YouTube).
     @Published var currentURL: URL?
@@ -69,7 +75,8 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
         WKContentRuleListStore.default()?.lookUpContentRuleList(forIdentifier: AdBlock.identifier) { list, _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                if let list { self.contentController.add(list) }
+                self.adList = list
+                if let list, self.blockAds { self.contentController.add(list) }
                 self.webView.load(URLRequest(url: self.pageURL))
                 if list == nil { self.compileAdBlock() }
             }
@@ -81,9 +88,22 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
         WKContentRuleListStore.default()?.compileContentRuleList(
             forIdentifier: AdBlock.identifier, encodedContentRuleList: json) { list, _ in
             Task { @MainActor [weak self] in
-                if let list { self?.contentController.add(list) }
+                guard let self, let list else { return }
+                self.adList = list
+                if self.blockAds { self.contentController.add(list) }
             }
         }
+    }
+
+    private func applyAdBlock() {
+        contentController.removeAllContentRuleLists()
+        if blockAds, let adList { contentController.add(adList) }
+    }
+
+    /// The stream to fall back on when yt-dlp can't read the page itself: the newest playlist (HLS / DASH) the page
+    /// loaded, else the newest plain video file.
+    func bestStream() -> SniffedStream? {
+        streams.last { $0.kind == "HLS" || $0.kind == "DASH" } ?? streams.last
     }
 
     func stop() {
@@ -136,8 +156,14 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
     // MARK: navigation (http/https only, no popups)
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = navigationAction.request.url else { return .cancel }
-        if url.absoluteString == "about:blank" { return .allow }
-        return ["http", "https"].contains(url.scheme?.lowercased() ?? "") ? .allow : .cancel
+        let scheme = url.scheme?.lowercased() ?? ""
+        // Embedded players live in frames that load about:srcdoc, blob: or data: pages. Refusing those (as before)
+        // left the player empty, so no video could be chosen or found. Only the page itself is limited to http(s).
+        if navigationAction.targetFrame?.isMainFrame == false {
+            return ["http", "https", "about", "blob", "data"].contains(scheme) ? .allow : .cancel
+        }
+        if scheme == "about" { return .allow }
+        return ["http", "https"].contains(scheme) ? .allow : .cancel
     }
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
@@ -207,13 +233,13 @@ struct CaptureSheet: View {
     let url: URL
     var choosing = false
     var onPick: (VideoMetadata) -> Void
-    var onPage: (URL) -> Void = { _ in }
+    var onPage: (URL, VideoMetadata?) -> Void = { _, _ in }
     @Environment(\.dismiss) private var dismiss
     @StateObject private var ctl: CaptureController
 
     init(url: URL, choosing: Bool = false,
          onPick: @escaping (VideoMetadata) -> Void,
-         onPage: @escaping (URL) -> Void = { _ in }) {
+         onPage: @escaping (URL, VideoMetadata?) -> Void = { _, _ in }) {
         self.url = url; self.choosing = choosing; self.onPick = onPick; self.onPage = onPage
         _ctl = StateObject(wrappedValue: CaptureController(url: url))
     }
@@ -258,7 +284,14 @@ struct CaptureSheet: View {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.juktoSuccess)
                         Text("Video page open").font(.callout)
                         Spacer()
-                        Button("Download this video") { onPage(page); dismiss() }
+                        Button("Download this video") {
+                            Task {
+                                // If yt-dlp can't read this page, the stream the page played is used instead.
+                                var fallback: VideoMetadata?
+                                if let s = ctl.bestStream() { fallback = await ctl.makeMetadata(for: s) }
+                                onPage(page, fallback); dismiss()
+                            }
+                        }
                             .buttonStyle(PillButtonStyle(prominent: true))
                     }
                 } else if choosing {
@@ -295,7 +328,13 @@ struct CaptureSheet: View {
                     }
                     .frame(maxHeight: 140)
                 }
-                HStack { Spacer(); Button("Close") { dismiss() }.buttonStyle(PillButtonStyle()) }
+                HStack {
+                    Toggle("Block ads", isOn: $ctl.blockAds)
+                        .toggleStyle(.checkbox).font(.caption)
+                        .help("Turn off if the video doesn't appear or play: some sites serve video from ad-listed hosts")
+                    Spacer()
+                    Button("Close") { dismiss() }.buttonStyle(PillButtonStyle())
+                }
             }
             .padding(12)
         }

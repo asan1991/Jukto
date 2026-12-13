@@ -5,6 +5,7 @@ struct UpdateBannerView: View {
 
     private var visible: Bool {
         updates.updateAvailable || updates.isUpdating || updates.errorMessage != nil || updates.statusMessage != nil
+            || updates.stagedAppVersion != nil
     }
 
     var body: some View {
@@ -17,8 +18,16 @@ struct UpdateBannerView: View {
                         if let d = detail { Text(d).font(.caption).foregroundStyle(.secondary) }
                     }
                     Spacer()
-                    if updates.isUpdating {
+                    if updates.isUpdating, let p = updates.appDownloadProgress {
+                        HStack(spacing: 6) {
+                            ProgressView(value: p).frame(width: 90)
+                            Text("\(Int((p * 100).rounded()))%").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                    } else if updates.isUpdating {
                         ProgressView().controlSize(.small)
+                    } else if updates.stagedAppVersion != nil {
+                        Button("Restart Now") { updates.restartToUpdate() }
+                            .buttonStyle(PillButtonStyle(prominent: true, tint: .juktoLavender))
                     } else if updates.updateAvailable {
                         Button("Update") { Task { await updates.updateAll() } }
                             .buttonStyle(PillButtonStyle(prominent: true, tint: .juktoLavender))
@@ -31,21 +40,26 @@ struct UpdateBannerView: View {
 
     private var icon: String {
         if updates.errorMessage != nil { return "exclamationmark.triangle.fill" }
+        if updates.stagedAppVersion != nil { return "arrow.clockwise.circle.fill" }
         if updates.updateAvailable || updates.isUpdating { return "arrow.down.circle.fill" }
         return "checkmark.circle.fill"
     }
     private var tint: Color {
         if updates.errorMessage != nil { return .juktoCoral }
-        if updates.updateAvailable || updates.isUpdating { return .juktoLavender }
+        if updates.updateAvailable || updates.isUpdating || updates.stagedAppVersion != nil { return .juktoLavender }
         return .juktoSuccess
     }
     private var title: String {
         if let e = updates.errorMessage { return e }
         if updates.isUpdating { return updates.statusMessage ?? "Updating…" }
+        if let v = updates.stagedAppVersion { return "Jukto \(v) is ready" }
         if updates.updateAvailable { return "Updates available" }
         return updates.statusMessage ?? ""
     }
     private var detail: String? {
+        if updates.stagedAppVersion != nil, !updates.isUpdating {
+            return "Restart to use it now, or it installs by itself when you quit Jukto."
+        }
         guard updates.updateAvailable, !updates.isUpdating else { return nil }
         var parts: [String] = []
         if updates.appUpdateAvailable, let l = updates.latestAppVersion {

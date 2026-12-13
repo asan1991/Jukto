@@ -6,7 +6,14 @@
 
 <p align="center">
   A small, fast, native macOS video downloader. A clean SwiftUI front-end for <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>.<br>
-  No tracking · no automatic updates.
+  No tracking · updates only when you ask, installed in the background.
+</p>
+
+<p align="center">
+  <a href="https://github.com/asan1991/Jukto/releases/latest/download/Jukto-AppleSilicon.dmg"><img alt="Download for Apple Silicon (M1–M4)" src="https://img.shields.io/badge/Download-Apple%20Silicon%20(M1%E2%80%93M4)-000000?style=for-the-badge&logo=apple&logoColor=white"></a>
+  &nbsp;
+  <a href="https://github.com/asan1991/Jukto/releases/latest/download/Jukto-Intel.dmg"><img alt="Download for Intel Macs" src="https://img.shields.io/badge/Download-Intel%20Mac-333333?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <br><sub>Always the latest version · macOS 14 or newer · <a href="https://github.com/asan1991/Jukto/releases/latest">all files and checksums</a></sub>
 </p>
 
 ---
@@ -27,7 +34,7 @@
 
 ## Install
 
-1. Download the disk image for your Mac from the [Releases](../../releases) page:
+1. Download the disk image for your Mac with the buttons above, or from the [Releases](../../releases) page:
    - `Jukto-<version>-AppleSilicon.dmg` — M1 / M2 / M3 / M4 Macs
    - `Jukto-<version>-Intel.dmg` — Intel Macs
 2. Open it and drag **Jukto** into **Applications**.
@@ -42,7 +49,7 @@ Not sure which Mac you have? Apple menu → **About This Mac**: "Chip: Apple M�
 
 Jukto never checks for updates on its own.
 
-- **Jukto itself:** click **Jukto v…** in the footer (or **About Jukto → Check for Updates**). If this repository's [Releases](../../releases) page has a newer version, press **Update**: the disk image for your Mac is downloaded, checked against the release's SHA-256 and opened.
+- **Jukto itself:** click **Jukto v…** in the footer (or **About Jukto → Check for Updates**). If this repository's [Releases](../../releases) page has a newer version, press **Update**: the new version downloads in the background (with progress), is checked against the release's SHA-256 and its signature, and replaces Jukto by itself — press **Restart Now**, or it installs when you quit Jukto. Nothing to drag. (If Jukto runs from a place it can't write to, the disk image opens instead.)
 - **yt-dlp / ffmpeg** (sites change often): click **yt-dlp** in the footer or use **Settings → Check for Updates**. Downloads go over HTTPS, are verified against the publisher's SHA-256 and self-tested before use.
 
 ## Build from source

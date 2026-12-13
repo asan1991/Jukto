@@ -21,6 +21,7 @@ struct GlassCard<Content: View>: View {
     var radius: CGFloat
     var padding: CGFloat
     let content: Content
+    @Environment(\.colorScheme) private var scheme
 
     init(radius: CGFloat = JuktoConstants.cardRadius, padding: CGFloat = 14,
          @ViewBuilder content: () -> Content) {
@@ -33,10 +34,11 @@ struct GlassCard<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(Color(nsColor: .controlBackgroundColor))
+                    // dark: a faint light layer on the black window, so the cards stay black-and-see-through too
+                    .fill(scheme == .dark ? Color.white.opacity(0.06) : Color(nsColor: .controlBackgroundColor))
                     .overlay(
                         RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .strokeBorder(Color.black.opacity(0.06), lineWidth: 1)
+                            .strokeBorder(scheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06), lineWidth: 1)
                     )
                     .shadow(color: .black.opacity(0.06), radius: 4, x: 0, y: 2)
             }

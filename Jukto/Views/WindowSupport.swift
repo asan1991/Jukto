@@ -13,18 +13,24 @@ final class WindowCloseInterceptor: NSObject, NSWindowDelegate {
 /// Tags the window, makes it translucent (95% alpha in both themes) and installs the close interceptor.
 /// Plain alpha only — no NSVisualEffectView / blur, which is what costs GPU time.
 struct TranslucentWindowBackground: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { WindowTaggingView() }
+    /// false for the secondary windows (About, Report a Problem): same look, but not tagged as the main window.
+    var isMain = true
+    func makeNSView(context: Context) -> NSView { let v = WindowTaggingView(); v.isMain = isMain; return v }
     func updateNSView(_ nsView: NSView, context: Context) {}
 }
 
 final class WindowTaggingView: NSView {
+    var isMain = true
     override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); configure() }
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); configure() }
 
     private func configure() {
         guard let w = window else { return }
-        w.identifier = NSUserInterfaceItemIdentifier(JuktoConstants.mainWindowIdentifier)
-        w.delegate = WindowCloseInterceptor.shared
+        if isMain {
+            w.identifier = NSUserInterfaceItemIdentifier(JuktoConstants.mainWindowIdentifier)
+            w.delegate = WindowCloseInterceptor.shared
+            EdgeSnapper.attach(to: w)        // drag to a screen edge: half screen / full screen, like Finder
+        }
         w.isOpaque = false
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
@@ -33,11 +39,136 @@ final class WindowTaggingView: NSView {
         w.styleMask.formUnion([.resizable, .miniaturizable, .closable])
         w.collectionBehavior.formUnion([.fullScreenPrimary, .managed])
 
-        var color = NSColor.windowBackgroundColor
-        w.effectiveAppearance.performAsCurrentDrawingAppearance {
-            let resolved = NSColor.windowBackgroundColor.usingColorSpace(.sRGB) ?? NSColor.windowBackgroundColor
-            color = resolved.withAlphaComponent(JuktoConstants.darkWindowAlpha)   // same translucency in light and dark
+        let dark = w.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        if dark {
+            // Dark theme: pure black at 95%, so the desktop shows through a little.
+            w.backgroundColor = NSColor.black.withAlphaComponent(JuktoConstants.darkWindowAlpha)
+        } else {
+            var color = NSColor.windowBackgroundColor
+            w.effectiveAppearance.performAsCurrentDrawingAppearance {
+                let resolved = NSColor.windowBackgroundColor.usingColorSpace(.sRGB) ?? NSColor.windowBackgroundColor
+                color = resolved.withAlphaComponent(JuktoConstants.darkWindowAlpha)
+            }
+            w.backgroundColor = color
         }
-        w.backgroundColor = color
+    }
+}
+
+/// Finder-style edge snapping for the main window: drag it by its top (or any empty area) until the pointer
+/// touches the left or right edge of the screen → it fills that half; the top edge → it fills the screen.
+/// A translucent preview shows where it will land; letting go there snaps it. Works on macOS 14 too, where the
+/// system has no window tiling, and for this borderless-looking window, which macOS 15 tiling skips.
+@MainActor
+final class EdgeSnapper {
+    private static var attached = Set<ObjectIdentifier>()
+    private static var instances: [EdgeSnapper] = []
+
+    static func attach(to window: NSWindow) {
+        guard attached.insert(ObjectIdentifier(window)).inserted else { return }
+        instances.append(EdgeSnapper(window))
+    }
+
+    private enum Zone: Equatable { case left, right, full }
+    private weak var window: NSWindow?
+    private var timer: Timer?
+    private var zone: Zone?
+    private var preview: NSWindow?
+    private var startFrame: NSRect?
+
+    private init(_ window: NSWindow) {
+        self.window = window
+        NotificationCenter.default.addObserver(forName: NSWindow.willMoveNotification, object: window, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.dragBegan() }
+        }
+    }
+
+    private func dragBegan() {
+        guard timer == nil, NSEvent.pressedMouseButtons & 1 == 1 else { return }
+        startFrame = window?.frame
+        let t = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        RunLoop.main.add(t, forMode: .common)       // keeps ticking while the window is being dragged
+        timer = t
+    }
+
+    private func tick() {
+        guard let window else { stop(); return }
+        if NSEvent.pressedMouseButtons & 1 == 0 {             // released
+            if let z = zone, let screen = screen(at: NSEvent.mouseLocation) {
+                let target = frame(for: z, on: screen)
+                window.setFrame(target, display: true, animate: true)
+            }
+            stop()
+            return
+        }
+        // Only a real drag of the window counts, not a click on the background.
+        if let s = startFrame, s.origin == window.frame.origin { return }
+        let p = NSEvent.mouseLocation
+        guard let screen = screen(at: p) else { setZone(nil, on: nil); return }
+        let f = screen.frame, edge: CGFloat = 3
+        var z: Zone?
+        if p.x <= f.minX + edge, !hasScreen(beyond: NSPoint(x: f.minX - 10, y: p.y)) { z = .left }
+        else if p.x >= f.maxX - edge, !hasScreen(beyond: NSPoint(x: f.maxX + 10, y: p.y)) { z = .right }
+        else if p.y >= f.maxY - edge, !hasScreen(beyond: NSPoint(x: p.x, y: f.maxY + 10)) { z = .full }
+        setZone(z, on: screen)
+    }
+
+    private func setZone(_ z: Zone?, on screen: NSScreen?) {
+        guard z != zone else { return }
+        zone = z
+        guard let z, let screen else { preview?.orderOut(nil); return }
+        let target = frame(for: z, on: screen)
+        let pv = preview ?? makePreview()
+        preview = pv
+        if !pv.isVisible {
+            pv.setFrame(window?.frame ?? target, display: false)
+            pv.orderFront(nil)
+        }
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.15
+            pv.animator().setFrame(target, display: true)
+        }
+    }
+
+    private func makePreview() -> NSWindow {
+        let w = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
+        w.isOpaque = false
+        w.backgroundColor = .clear
+        w.ignoresMouseEvents = true
+        w.level = .floating
+        w.hasShadow = false
+        w.isReleasedWhenClosed = false
+        w.collectionBehavior = [.transient, .ignoresCycle]
+        let v = NSView()
+        v.wantsLayer = true
+        v.layer?.cornerRadius = 12
+        v.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.18).cgColor
+        v.layer?.borderColor = NSColor.controlAccentColor.withAlphaComponent(0.55).cgColor
+        v.layer?.borderWidth = 1.5
+        w.contentView = v
+        return w
+    }
+
+    private func frame(for z: Zone, on screen: NSScreen) -> NSRect {
+        let v = screen.visibleFrame, gap: CGFloat = 4
+        switch z {
+        case .full: return v.insetBy(dx: gap, dy: gap)
+        case .left: return NSRect(x: v.minX + gap, y: v.minY + gap, width: v.width / 2 - gap * 1.5, height: v.height - gap * 2)
+        case .right: return NSRect(x: v.midX + gap / 2, y: v.minY + gap, width: v.width / 2 - gap * 1.5, height: v.height - gap * 2)
+        }
+    }
+
+    private func screen(at p: NSPoint) -> NSScreen? {
+        NSScreen.screens.first { NSMouseInRect(p, $0.frame, false) } ?? window?.screen
+    }
+    private func hasScreen(beyond p: NSPoint) -> Bool {
+        NSScreen.screens.contains { NSMouseInRect(p, $0.frame, false) }
+    }
+
+    private func stop() {
+        timer?.invalidate(); timer = nil
+        zone = nil; startFrame = nil
+        preview?.orderOut(nil)
     }
 }

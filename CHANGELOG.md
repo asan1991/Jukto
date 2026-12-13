@@ -3,6 +3,22 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0]
+
+### Added
+- **Updates install themselves.** Press **Update**: the new Jukto downloads in the background with a progress bar, is checked (SHA-256, app id, version, signature) and replaces the app — **Restart Now**, or it happens when you quit. No disk image to open and nothing to drag. (From a disk image or a read-only folder, the old way is used.)
+- **Snap to screen edges**: drag the window to the left or right edge of the screen for half the screen, to the top for the whole screen. A preview shows where it lands.
+- Download buttons for Apple Silicon and Intel at the top of the GitHub page (always the latest version).
+- The page browser has a **Block ads** switch: some sites serve their video from hosts that are on the ad list.
+
+### Changed
+- **Black theme**: the dark theme is now pure black at 95% opacity, so the desktop shows through; it is the default. Light is one click away (day/night switch).
+- Problem reports are sent to the developer's report collector (no Telegram). Until it is available, **Send Report** opens a GitHub issue with the report.
+
+### Fixed
+- **Choosing a video in the page browser**: embedded players were blocked (frames that load `about:srcdoc`, `blob:` or `data:` pages were refused), so videos on many sites didn't play, couldn't be chosen and nothing could be downloaded.
+- **Download this video** on a page yt-dlp can't read now downloads the stream the page played instead of failing.
+
 ## [1.1.2]
 
 ### Fixed

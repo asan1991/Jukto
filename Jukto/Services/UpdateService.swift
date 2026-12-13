@@ -57,8 +57,9 @@ enum ComponentUpdater {
         return try await latestTag(of: appRepoURL)
     }
 
-    /// Downloads the .dmg for this Mac's CPU, checks it against the release's published .sha256 and saves it in Downloads.
-    static func downloadApp(tag: String) async throws -> URL {
+    /// Downloads the .dmg for this Mac's CPU and checks it against the release's published .sha256.
+    /// Returns the verified file in a temporary folder.
+    static func downloadApp(tag: String, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> URL {
         guard !tag.isEmpty, tag.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" || $0 == "_" }) else {
             throw JuktoError.message("Unexpected release name.")
         }
@@ -75,14 +76,21 @@ enum ComponentUpdater {
               let expected = firstHex64(String(line)) else {
             throw JuktoError.message("The release has no checksum for \(name) — download skipped.")
         }
-        let file = try await download(dmgURL)
+        let file = try await download(dmgURL, progress: progress)
         try verify(file, expected: expected)
+        let named = file.deletingLastPathComponent().appendingPathComponent(name)
+        try? FileManager.default.removeItem(at: named)
+        try FileManager.default.moveItem(at: file, to: named)
+        return named
+    }
 
+    /// Puts a downloaded disk image in Downloads and opens it (the manual way, when Jukto can't replace itself).
+    static func revealInDownloads(_ dmg: URL) throws -> URL {
         let dir = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory())
-        let dest = dir.appendingPathComponent(name)
+        let dest = dir.appendingPathComponent(dmg.lastPathComponent)
         try? FileManager.default.removeItem(at: dest)
-        try FileManager.default.moveItem(at: file, to: dest)
+        try FileManager.default.moveItem(at: dmg, to: dest)
         return dest
     }
 
@@ -96,9 +104,9 @@ enum ComponentUpdater {
         return String(decoding: data, as: UTF8.self)
     }
 
-    private static func download(_ url: URL) async throws -> URL {
+    private static func download(_ url: URL, progress: (@Sendable (Double) -> Void)? = nil) async throws -> URL {
         guard url.scheme == "https" else { throw JuktoError.message("Refusing non-HTTPS download.") }
-        let (tmp, resp) = try await URLSession.shared.download(from: url)
+        let (tmp, resp) = try await URLSession.shared.download(from: url, delegate: progress.map(DownloadProgress.init))
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw JuktoError.message("Download failed.") }
         let dest = FileManager.default.temporaryDirectory.appendingPathComponent("jukto-dl-\(UUID().uuidString)")
         try FileManager.default.moveItem(at: tmp, to: dest)
@@ -179,6 +187,10 @@ final class UpdateService: ObservableObject {
     @Published var latestFFmpeg: String?
     @Published var latestAppTag: String?       // newest Jukto release on GitHub
     private var downloadedAppTag: String?      // already downloaded this session
+    /// 0…1 while the new Jukto downloads (shown in the banner and in About); nil otherwise.
+    @Published var appDownloadProgress: Double?
+    /// A new Jukto is downloaded, checked and waiting next to the app: it replaces the app on Restart or at quit.
+    @Published var stagedAppVersion: String?
     @Published var isChecking = false
     @Published var isUpdating = false
     @Published var statusMessage: String?
@@ -238,10 +250,28 @@ final class UpdateService: ObservableObject {
             if ytdlpUpdateAvailable { statusMessage = "Updating yt-dlp…"; try await ComponentUpdater.updateYTDLP() }
             if ffmpegUpdateAvailable { statusMessage = "Updating ffmpeg…"; try await ComponentUpdater.updateFFmpeg() }
             var appDMG: URL?
+            var staged = false
             if appUpdateAvailable, let tag = latestAppTag {
-                statusMessage = "Downloading Jukto \(ComponentUpdater.appVersion(fromTag: tag))…"
-                appDMG = try await ComponentUpdater.downloadApp(tag: tag)
+                let version = ComponentUpdater.appVersion(fromTag: tag)
+                statusMessage = "Downloading Jukto \(version)…"
+                appDownloadProgress = 0
+                defer { appDownloadProgress = nil }
+                let dmg = try await ComponentUpdater.downloadApp(tag: tag) { f in
+                    Task { @MainActor [weak self] in self?.appDownloadProgress = f }
+                }
                 downloadedAppTag = tag
+                if AppInstaller.canReplaceItself {
+                    statusMessage = "Preparing Jukto \(version)…"
+                    appDownloadProgress = nil
+                    do {
+                        try await AppInstaller.stage(dmg: dmg, version: version)
+                        stagedAppVersion = version
+                        staged = true
+                    } catch {
+                        JuktoLog.record("update", "staging failed: \(error.localizedDescription)")
+                    }
+                }
+                if !staged { appDMG = try ComponentUpdater.revealInDownloads(dmg) } else { try? FileManager.default.removeItem(at: dmg) }
             }
             statusMessage = nil
             isUpdating = false
@@ -249,7 +279,7 @@ final class UpdateService: ObservableObject {
             if let dmg = appDMG {
                 NSWorkspace.shared.open(dmg)     // mounts the disk image: drag Jukto into Applications
                 flash("Jukto downloaded to Downloads — drag it into Applications")
-            } else {
+            } else if !staged {
                 flash("Updated successfully")
             }
         } catch {
@@ -259,11 +289,128 @@ final class UpdateService: ObservableObject {
         }
     }
 
+    /// Quits and opens the new version now (unfinished downloads continue after the restart).
+    func restartToUpdate() {
+        guard stagedAppVersion != nil else { return }
+        AppInstaller.installOnQuit(relaunch: true)
+        NSApp.terminate(nil)
+    }
+
     private func flash(_ message: String) {
         statusMessage = message
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: 4_000_000_000)
             if self?.statusMessage == message { self?.statusMessage = nil }
+        }
+    }
+}
+
+/// Reports download progress of one URLSession download task.
+final class DownloadProgress: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let onProgress: @Sendable (Double) -> Void
+    private var last = 0.0
+    init(_ onProgress: @escaping @Sendable (Double) -> Void) { self.onProgress = onProgress }
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+                    totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        guard totalBytesExpectedToWrite > 0 else { return }
+        let f = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+        if f - last >= 0.01 || f >= 1 { last = f; onProgress(min(1, f)) }
+    }
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {}
+}
+
+/// Replaces Jukto with a downloaded version without the person dragging anything:
+/// 1. the verified disk image is mounted out of sight, its Jukto.app checked (same app id, expected version,
+///    intact signature) and copied next to the running app as a hidden ".Jukto-update.app";
+/// 2. when Jukto quits (or on Restart), a small shell script waits for it to exit, swaps the two apps and,
+///    for Restart, opens the new one. If anything fails the old app stays where it was.
+enum AppInstaller {
+    static var currentApp: URL { Bundle.main.bundleURL }
+    static var stagedApp: URL {
+        currentApp.deletingLastPathComponent().appendingPathComponent(".\(JuktoConstants.appName)-update.app")
+    }
+
+    /// Not when running from the disk image or a translocated copy, or from a folder this user can't write to.
+    static var canReplaceItself: Bool {
+        let path = currentApp.path
+        guard !path.contains("/AppTranslocation/"), !path.hasPrefix("/Volumes/") else { return false }
+        return FileManager.default.isWritableFile(atPath: currentApp.deletingLastPathComponent().path)
+            && FileManager.default.isWritableFile(atPath: path)
+    }
+
+    static func stage(dmg: URL, version: String) async throws {
+        let fm = FileManager.default
+        let mount = fm.temporaryDirectory.appendingPathComponent("jukto-mount-\(UUID().uuidString)")
+        try fm.createDirectory(at: mount, withIntermediateDirectories: true)
+        let attach = try await runProcess("/usr/bin/hdiutil",
+            ["attach", "-nobrowse", "-readonly", "-noautoopen", "-noverify", "-mountpoint", mount.path, dmg.path])
+        guard attach == 0 else { throw JuktoError.message("Couldn't open the downloaded disk image.") }
+        defer {
+            Task.detached { _ = try? await runProcess("/usr/bin/hdiutil", ["detach", mount.path, "-force"]) }
+        }
+
+        let app = mount.appendingPathComponent("\(JuktoConstants.appName).app")
+        guard let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")) as? [String: Any],
+              info["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
+              info["CFBundleShortVersionString"] as? String == version else {
+            throw JuktoError.message("The downloaded disk image doesn't contain the expected Jukto \(version).")
+        }
+        guard try await runProcess("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path]) == 0 else {
+            throw JuktoError.message("The downloaded Jukto failed its signature check.")
+        }
+
+        try? fm.removeItem(at: stagedApp)
+        guard try await runProcess("/usr/bin/ditto", [app.path, stagedApp.path]) == 0 else {
+            try? fm.removeItem(at: stagedApp)
+            throw JuktoError.message("Couldn't copy the new Jukto.")
+        }
+        _ = try? await runProcess("/usr/bin/xattr", ["-dr", "com.apple.quarantine", stagedApp.path])
+        installOnQuit(relaunch: false)
+    }
+
+    private static var armed = false
+    private static var relaunchAfter = false
+
+    /// Arms the swap: it runs from applicationWillTerminate (see `runIfArmed`).
+    static func installOnQuit(relaunch: Bool) {
+        armed = true
+        relaunchAfter = relaunchAfter || relaunch
+    }
+
+    /// Called as Jukto quits. Starts the swap script, which outlives the app.
+    static func runIfArmed() {
+        guard armed, FileManager.default.fileExists(atPath: stagedApp.path) else { return }
+        let script = """
+        pid="$1"; cur="$2"; new="$3"; relaunch="$4"
+        i=0; while kill -0 "$pid" 2>/dev/null && [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done
+        old="${cur%.app}.old-$$.app"
+        if mv "$cur" "$old"; then
+          if mv "$new" "$cur"; then rm -rf "$old"; else mv "$old" "$cur"; fi
+        fi
+        [ "$relaunch" = "1" ] && open "$cur"
+        exit 0
+        """
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", script, "jukto-update", String(ProcessInfo.processInfo.processIdentifier),
+                       currentApp.path, stagedApp.path, relaunchAfter ? "1" : "0"]
+        p.standardInput = FileHandle.nullDevice
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        try? p.run()
+        armed = false
+    }
+
+    /// A staged update left from last time (the app was force-quit before it could swap) is armed again.
+    static func rearmLeftover() {
+        guard FileManager.default.fileExists(atPath: stagedApp.path),
+              let info = NSDictionary(contentsOf: stagedApp.appendingPathComponent("Contents/Info.plist")) as? [String: Any],
+              let v = info["CFBundleShortVersionString"] as? String else { return }
+        if v.compare(JuktoConstants.appVersion, options: .numeric) == .orderedDescending {
+            installOnQuit(relaunch: false)
+            Task { @MainActor in AppState.shared.updates.stagedAppVersion = v }
+        } else {
+            try? FileManager.default.removeItem(at: stagedApp)
         }
     }
 }
