@@ -43,6 +43,9 @@ enum FFmpegService {
         let audioOK = acodec == nil || ["aac", "mp3", "ac3", "eac3", "alac"].contains(acodec ?? "")
         let wrongTag = vcodec == "hevc" && pr.vtag != nil && pr.vtag != "hvc1"
         if videoOK && audioOK && !wrongTag { return input }
+        // Above 4K (8K, 16K) a conversion would take hours and often fails: the original is kept as it is.
+        // It plays in VLC or IINA (and in QuickTime on Macs that decode AV1, where it never gets here).
+        if !videoOK, let h = pr.height, h > 2160 { return input }
 
         guard let dur = pr.formatDur, dur > 0 else { return input }
         try JuktoEnvironment.ensureExecutable(JuktoEnvironment.ffmpegPath)

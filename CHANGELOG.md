@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.1]
+
+### Changed
+- **Page browser downloads only the video that plays.** Press play on the video you want: Jukto shows that one video and downloads exactly it (no list of streams to guess from).
+- **8K and 16K without conversion.** Above 4K, a video your Mac can't play natively (VP9 / AV1 without AV1 hardware) is no longer converted — that took hours and often failed — but saved as it is, ready for VLC or IINA. New **16K** choice.
+- **Problem reports carry less personal data**: links keep only the site and path (no `?query` / `#fragment`, which can hold tokens or e-mails), and e-mail addresses, IP addresses and values named like a key, token or password are removed.
+
+### Fixed
+- Videos in the page browser that only start with autoplay, or need full screen, now play.
+
 ## [1.3.0]
 
 ### Added

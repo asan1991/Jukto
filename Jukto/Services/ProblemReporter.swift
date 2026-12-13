@@ -177,6 +177,20 @@ struct ProblemReport: Codable {
         if user.count >= 3 { t = t.replacingOccurrences(of: user, with: "USER") }
         let full = NSFullUserName()
         if full.count >= 3 { t = t.replacingOccurrences(of: full, with: "USER") }
+        // Nothing that could identify the person or open their accounts leaves the Mac:
+        // a link keeps only its site and path (no ?query or #fragment: those can hold tokens, e-mails, session ids),
+        // and e-mail addresses, IP addresses and values named like a key, token or password are replaced.
+        let rules: [(String, String)] = [
+            (#"(https?://)[^/\s:@]+(:[^/\s@]*)?@"#, "$1"),                                  // user:password@ in a link
+            (#"(https?://[^\s?#"'<>]+)[?#][^\s"'<>]*"#, "$1"),                               // ?query / #fragment
+            (#"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"#, "EMAIL"),
+            (#"\b(?:\d{1,3}\.){3}\d{1,3}\b"#, "IP"),
+            (#"(?i)\b(token|key|secret|password|passwd|session|sid|auth|cookie)([=:]\s*)[^\s&;,"']+"#, "$1$2…")
+        ]
+        for (pattern, template) in rules {
+            guard let re = try? NSRegularExpression(pattern: pattern) else { continue }
+            t = re.stringByReplacingMatches(in: t, range: NSRange(t.startIndex..., in: t), withTemplate: template)
+        }
         return t
     }
 }
