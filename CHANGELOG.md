@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **8K and 16K without conversion.** Above 4K, a video your Mac can't play natively (VP9 / AV1 without AV1 hardware) is no longer converted — that took hours and often failed — but saved as it is, ready for VLC or IINA. New **16K** choice.
 - **Problem reports carry less personal data**: links keep only the site and path (no `?query` / `#fragment`, which can hold tokens or e-mails), and e-mail addresses, IP addresses and values named like a key, token or password are removed.
 
+- **License**: from 1.3.1 Jukto's source is source-available, all rights reserved — free to download, read and compile to check it, but not to redistribute or republish (1.3.0 and earlier stay MIT).
+
 ### Fixed
 - Videos in the page browser that only start with autoplay, or need full screen, now play.
 
