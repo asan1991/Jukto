@@ -139,7 +139,7 @@ actor YTDLPService {
         ]
         // The file name is fixed per download, so a retry or a restart continues the same partial file (yt-dlp resumes it).
         args += ["-o", outputTemplate(for: metadata, stamp: stamp)]
-        args += formatArgs(options, platform: metadata.platform)
+        args += formatArgs(options, platform: metadata.platform, maxHeight: metadata.maxHeight)
         if metadata.platform == .youtube { args += ["--http-chunk-size", "10M"] }
         if let r = options.clipRange, !Self.usesLocalCut(metadata, options) {
             // Stream-copy cut: no re-encoding, so it is fast and light. It starts at the nearest keyframe.
@@ -304,7 +304,7 @@ actor YTDLPService {
     }
 
     /// "Max" sorts by highest resolution (8K when the site offers it), then frame rate.
-    private func formatArgs(_ o: DownloadOptions, platform: Platform) -> [String] {
+    private func formatArgs(_ o: DownloadOptions, platform: Platform, maxHeight: Int? = nil) -> [String] {
         let res = o.resolution == .best ? "res" : "res:\(o.resolution.rawValue)"
         let lang = o.audioTrack.flatMap { $0 == "*" ? nil : Self.safeCode($0) }
         let allAudio = o.audioTrack == "*" && !o.format.isAudio
@@ -347,7 +347,12 @@ actor YTDLPService {
             let wantNative = (o.format == .mp4 || o.format == .mov) && lang == nil && !allAudio
                 && (av1 || o.resolution == .best || o.resolution.rawValue <= 1080)
             let nativeV = av1 ? "bv*[vcodec~='^(avc|h264|hev|hvc|av01)']" : "bv*[vcodec~='^(avc|h264|hev|hvc)']"
-            let native = wantNative ? "\(nativeV)+ba[acodec~='^(mp4a|aac)']/\(nativeV)+ba/" : ""
+            // The playable streams are preferred only when they reach the height asked for (for "Max": the highest the
+            // video has). Many YouTube videos have 4K only as VP9: without this, "Max" quietly fell back to the
+            // H.264 / AV1 1080p, so the 4K never came down.
+            let wanted: Int? = o.resolution == .best ? maxHeight : maxHeight.map { min($0, o.resolution.rawValue) } ?? o.resolution.rawValue
+            let reach = wanted.map { "[height>=\($0)]" } ?? ""
+            let native = wantNative ? "\(nativeV)\(reach)+ba[acodec~='^(mp4a|aac)']/\(nativeV)\(reach)+ba/" : ""
             let sel = single + native + merged
             switch o.format {
             case .mp4:
