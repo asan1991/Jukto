@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.4.2]
+
+### Fixed
+- **4K (and 1440p) from YouTube again.** Many videos have their 4K only as VP9; Jukto preferred the Mac-native H.264 / AV1 streams even when those stop at 1080p, so "Max" or "4K" came down as 1080p. The native streams are now used only when they reach the height you asked for; otherwise the full-resolution original is taken (and made playable in Finder as before).
+- **Smooth button glint.** The light around a hovered button now turns as a plain GPU rotation, perfectly even, instead of re-drawing the gradient each frame.
+
+### Changed
+- The Telegram link (footer, About, README) now points to the new channel, t.me/jukto_app.
+
 ## [1.4.1]
 
 ### Changed

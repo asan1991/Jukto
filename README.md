@@ -98,7 +98,7 @@ Jukto is a tool for saving videos you have the right to save: your own, public-d
 
 Built on [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) and [Deno](https://deno.com). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Made by [@asan_djantaliev](https://t.me/+z179h3EA99M3NDli).
+Made by [@asan_djantaliev](https://t.me/jukto_app) · Telegram channel: [t.me/jukto_app](https://t.me/jukto_app).
 
 ## License
 

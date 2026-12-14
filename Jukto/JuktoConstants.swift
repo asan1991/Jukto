@@ -4,7 +4,7 @@ import SwiftUI
 enum JuktoConstants {
     static let appName = "Jukto"
     static let author = "@asan_djantaliev"
-    static let telegramURL = URL(string: "https://t.me/+z179h3EA99M3NDli")!
+    static let telegramURL = URL(string: "https://t.me/jukto_app")!
     static let usdtAddress = "0x0d9ecd06aad863aef47fc29017b74be2b3791a8f"
     static let mbankLabel = "Асан. Д."
     static let mainWindowID = "main"

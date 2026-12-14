@@ -141,23 +141,38 @@ struct GlassRim<S: InsettableShape>: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay {
             if hovering {
-                let light = Color.white.opacity(scheme == .dark ? 0.42 : 0.55)
-                shape.strokeBorder(
-                    AngularGradient(colors: [.clear, light, .clear, .clear, light.opacity(0.5), .clear],
-                                    center: .center, angle: .degrees(angle)),
-                    lineWidth: 1)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
+                // The light is a gradient square turned by rotationEffect (a plain GPU transform, so the motion is
+                // perfectly even) and cut to the control's 1 pt rim by a mask: nothing is re-drawn while it turns.
+                GeometryReader { geo in
+                    let d = hypot(geo.size.width, geo.size.height)
+                    let light = Color.white.opacity(scheme == .dark ? 0.42 : 0.55)
+                    AngularGradient(stops: [.init(color: .clear, location: 0),
+                                            .init(color: light, location: 0.12),
+                                            .init(color: .clear, location: 0.30),
+                                            .init(color: .clear, location: 0.55),
+                                            .init(color: light.opacity(0.5), location: 0.67),
+                                            .init(color: .clear, location: 0.85),
+                                            .init(color: .clear, location: 1)],
+                                    center: .center)
+                        .frame(width: d, height: d)
+                        .rotationEffect(.degrees(angle))
+                        .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                        .mask(shape.strokeBorder(lineWidth: 1))
+                }
+                .allowsHitTesting(false)
+                .transition(.opacity.animation(.easeInOut(duration: 0.4)))
             }
         }
         .onHover { h in
             guard isEnabled, !reduceMotion, JuktoMotion.enabled else { hovering = false; return }
-            withAnimation(.easeInOut(duration: 0.35)) { hovering = h }
             if h {
-                withAnimation(.linear(duration: 4.5).repeatForever(autoreverses: false)) { angle = 360 }
+                hovering = true
+                angle = 0
+                withAnimation(.linear(duration: 5).repeatForever(autoreverses: false)) { angle = 360 }
             } else {
                 var t = Transaction(); t.disablesAnimations = true
                 withTransaction(t) { angle = 0 }
+                withAnimation(.easeInOut(duration: 0.4)) { hovering = false }
             }
         }
     }
