@@ -60,6 +60,9 @@ jobs:
           # small in-app updates (the app without the unchanged bundled tools)
           FILES+=(dist/Jukto-"$VERSION"-*-patch.zip dist/Jukto-"$VERSION"-*-bin.sha256 dist/Jukto-"$VERSION"-patch.sha256)
           [ -f dist/Jukto-"$VERSION"-dSYM.zip ] && FILES+=(dist/Jukto-"$VERSION"-dSYM.zip)
+          # The Chrome extension (browser-extension/chrome), ready for "Load unpacked" or the Chrome Web Store.
+          (cd browser-extension/chrome && zip -qr -X "$GITHUB_WORKSPACE/dist/Jukto-Chrome-Extension.zip" . -x '.*') \
+            && FILES+=(dist/Jukto-Chrome-Extension.zip)
           # Version-less copies: the README's download buttons point at releases/latest/download/Jukto-<Mac>.dmg.
           for k in AppleSilicon Intel; do
             cp dist/Jukto-"$VERSION"-$k.dmg dist/Jukto-$k.dmg && FILES+=(dist/Jukto-$k.dmg)

@@ -35,6 +35,9 @@ targets:
         LSMinimumSystemVersion: "14.0"
         LSApplicationCategoryType: public.app-category.video
         NSHumanReadableCopyright: "Made by asan_djantaliev"
+        CFBundleURLTypes:                 # jukto:// links from the browser extension (Services/BrowserLink.swift)
+          - CFBundleURLName: app.jukto.Jukto.link
+            CFBundleURLSchemes: [jukto]
     entitlements:
       path: Jukto/Jukto.entitlements
       properties:

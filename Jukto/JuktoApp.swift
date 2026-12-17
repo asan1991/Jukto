@@ -83,6 +83,7 @@ enum MainWindow {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         ComponentStore.resetIfAppUpdated()
+        MainActor.assumeIsolated { BrowserLink.install() }     // jukto:// links from the browser extension
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {

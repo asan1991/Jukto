@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Jukto for Chrome.** A browser extension (`browser-extension/chrome`) puts a Jukto button on any video that plays; its little window offers *Download in max quality*, *Download MP3* and *Open in Jukto* with every option. The toolbar popup lists all the video and audio the tab has played, and the right-click menu of a video or audio has the same choices. DRM-protected video is detected and not offered. Each release ships `Jukto-Chrome-Extension.zip`.
+- **`jukto://` links.** Jukto opens `jukto://download?url=…&mode=best|mp3` (queues the download straight away, falling back to the stream the page played if the page can't be read) and `jukto://open?url=…` (shows Jukto with the link analysed).
+
 ## [1.4.2]
 
 ### Fixed
