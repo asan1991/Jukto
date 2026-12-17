@@ -51,7 +51,10 @@
 2. Run it. It installs for your user only — no administrator rights — and opens Jukto. The installer isn't signed yet, so Windows SmartScreen may say "Windows protected your PC": press **More info → Run anyway**.
 3. Updates: click **Jukto v…** at the bottom of the window. Jukto downloads only the files that changed (usually about a megabyte), checks each against the release's SHA-256 list and restarts.
 
-<p align="center"><img src="docs/screenshots/windows-dark.png" width="80%" alt="Jukto for Windows"></p>
+<p align="center">
+  <img src="docs/screenshots/windows-dark.png" width="49%" alt="Jukto for Windows, dark theme">
+  <img src="docs/screenshots/windows-light.png" width="49%" alt="Jukto for Windows, light theme">
+</p>
 
 ### macOS
 
