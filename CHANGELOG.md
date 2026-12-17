@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.5.1]
+
+### Changed
+- **Chrome extension 1.1: a small "Jukto" tag above the video.** Instead of a round button on the picture, a translucent macOS-style tag (icon + "Jukto") stands just above the video's top-right corner, so it never covers the picture. Pointing at it opens the choices (no click needed). Three looks in the extension's popup: *Tab* (default; the choices open beside it, above the video), *Glass* and *Light* (a macOS menu).
+- **The save folder shows only finished files.** Pieces, separate video/audio streams and partial files are kept in a hidden folder next to them and removed when the download ends (leftovers from interrupted downloads after 3 days).
+- **No more MKV.** When YouTube's usual ways fail, the last resort now saves an MP4 (or MOV / WebM, as chosen) instead of MKV, and Jukto makes it playable in QuickTime as usual.
+
+### Fixed
+- **Downloads from the browser start much sooner.** If YouTube refuses the parallel pieces (HTTP 403 / 429), Jukto stops at the first refusal and downloads the same streams the 1.4 way, instead of retrying every piece ten times first. A download sent from Chrome appears in the list at once ("Reading the page…").
+
 ## [1.5.0]
 
 ### Added

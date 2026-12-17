@@ -28,6 +28,20 @@ final class DownloadViewModel: ObservableObject {
         add(DownloadItem(metadata: metadata, options: options.forDownload, directory: directory))
     }
 
+    /// A row shown at once for a link from the browser while its page is read (not saved, never started here).
+    func showPreparing(_ item: DownloadItem, note: String) {
+        item.status = .downloading
+        item.phaseNote = note
+        items.insert(item, at: 0)
+        refreshOverall()
+    }
+
+    /// Takes the preparing row away again (replaced by the real download, or the link opened in the window).
+    func dropPreparing(_ item: DownloadItem) {
+        items.removeAll { $0.id == item.id }
+        refreshOverall()
+    }
+
     private func add(_ item: DownloadItem) {
         pending.upsert(item)
         items.insert(item, at: 0)

@@ -105,13 +105,23 @@ enum BrowserLink {
     /// (or the sign-in, or the page browser) is in front of the person instead of failing silently.
     private static func download(_ req: Request, state: AppState) {
         notify(req.mode == .mp3 ? "Getting the sound…" : "Getting the video…", body: req.title ?? req.page.host ?? "")
+        let opts = options(for: req.mode)
+        let dir = state.main.saveDirectory
+        // A row appears in the list at once (the menu-bar icon shows activity too) while yt-dlp reads the page.
+        let shown = VideoMetadata(title: req.title ?? req.page.host ?? "Video", uploader: req.page.host, duration: nil,
+                                  thumbnail: nil, platform: Platform.detect(req.page), originalURL: req.page,
+                                  downloadURL: req.page, maxHeight: nil)
+        let row = DownloadItem(metadata: shown, options: opts, directory: dir)
+        state.downloads.showPreparing(row, note: "Reading the page…")
         Task { @MainActor in
-            let opts = options(for: req.mode)
-            let dir = state.main.saveDirectory
             do {
                 let md = try await YTDLPService.shared.fetchMetadata(for: req.page)
+                state.downloads.dropPreparing(row)
+                if row.handle.isCancelled { return }              // cancelled while the page was read
                 state.downloads.enqueue(md, options: opts, directory: dir)
             } catch {
+                state.downloads.dropPreparing(row)
+                if row.handle.isCancelled { return }
                 if case JuktoError.authRequired(_, _) = error {
                     fallBackToWindow(req, state: state)
                 } else if let media = req.media {

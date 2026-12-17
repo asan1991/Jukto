@@ -94,6 +94,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             state.downloads.resumePending()          // continue what was not finished last time
             AppInstaller.rearmLeftover()             // an update downloaded last time but not yet installed
             ChromeExtension.refreshIfInstalled()     // a newer extension came with this Jukto
+            let saveDir = state.main.saveDirectory
+            DispatchQueue.global(qos: .utility).async { YTDLPService.removeStaleLeftovers(in: saveDir) }
             // ⌘= (the unshifted "+" key) also enlarges; ⌘+ / ⌘− / ⌘0 are in the View menu.
             NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
                 if e.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,

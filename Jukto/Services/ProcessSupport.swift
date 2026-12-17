@@ -51,6 +51,11 @@ final class ProcessHandle: @unchecked Sendable {
         lock.lock(); cancelled = true; let p = process; lock.unlock()
         if let p, p.isRunning { p.terminate() }
     }
+    /// Stops the running process only (the download goes on with its next plan): not a cancel.
+    func stopCurrent() {
+        lock.lock(); let p = process; lock.unlock()
+        if let p, p.isRunning { p.terminate() }
+    }
 }
 
 final class OutputPathHolder: @unchecked Sendable {

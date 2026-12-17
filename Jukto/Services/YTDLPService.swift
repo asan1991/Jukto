@@ -138,6 +138,14 @@ actor YTDLPService {
             "--ffmpeg-location", JuktoEnvironment.ffmpegDirectory,
             "-P", directory.path
         ]
+        // Pieces, separate video/audio streams and .part files are written to a hidden folder next to the
+        // download (same disk, so the finished file is only moved): the save folder shows just the result.
+        // Not for subtitles/cover only, which are found in the save folder afterwards.
+        let filesOnlyJob = options.isExtrasOnly && !options.wantsExtraAudio
+        let tempDir = Self.tempFolder(in: directory)
+        if !filesOnlyJob, (try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)) != nil {
+            args += ["-P", "temp:" + tempDir.path]
+        }
         // The file name is fixed per download, so a retry or a restart continues the same partial file (yt-dlp resumes it).
         args += ["-o", outputTemplate(for: metadata, stamp: stamp)]
         args += formatArgs(options, platform: metadata.platform, maxHeight: metadata.maxHeight)
@@ -164,9 +172,12 @@ actor YTDLPService {
         let clipLen = Self.usesLocalCut(metadata, options) ? nil : options.clipRange.map { $0.upperBound - $0.lowerBound }
         let totalLen = clipLen ?? metadata.duration
 
-        func attempt(_ tail: [String], threads: Int) async throws -> (code: Int32, path: String?, errors: LockedLines) {
+        /// `bailOnRefusal`: stop this attempt at the site's first "403 / 429" instead of letting yt-dlp retry every
+        /// piece ten times (that was the long wait before a download fell back to another way).
+        func attempt(_ tail: [String], threads: Int, bailOnRefusal: Bool = false) async throws -> (code: Int32, path: String?, errors: LockedLines) {
             let holder = OutputPathHolder()
             let errors = LockedLines()
+            let bailed = OutputPathHolder()
             let throttle = ProgressThrottle()
             let meter = SpeedMeter()
             let code = try await runProcess(JuktoEnvironment.ytdlpPath, finalArgs + ["-N", String(threads)] + tail, handle: handle, qos: .utility, onOut: { raw in
@@ -191,6 +202,10 @@ actor YTDLPService {
                     }
                 } else {
                     errors.append(line)
+                    if bailOnRefusal, bailed.path == nil, Self.isThrottled(line) {
+                        bailed.path = "1"
+                        handle.stopCurrent()
+                    }
                 }
             })
             return (code, holder.path, errors)
@@ -199,22 +214,35 @@ actor YTDLPService {
         // Reuse the analysis result: yt-dlp skips a whole second extraction, which was the long pause before
         // every download. If that saved info has gone stale, it falls back to extracting afresh.
         let plain = ["--", metadata.downloadURL.absoluteString]
-        var plans: [[String]] = []
-        var infoFile: URL?
+        // Each plan: the arguments, and whether it fetches YouTube in parallel pieces.
+        var plans: [(tail: [String], pieces: Bool)] = []
+        var infoFiles: [URL] = []
         // The saved analysis can hold the site's session cookies, so it goes in a private (0700/0600) folder.
-        if let box = metadata.info,
-           let u = PrivateTemp.write(pieces ? (Self.splitIntoPieces(box.data) ?? box.data) : box.data, name: "info.json") {
-            infoFile = u; plans.append(["--load-info-json", u.path])
+        if let box = metadata.info {
+            if pieces, let split = Self.splitIntoPieces(box.data), let u = PrivateTemp.write(split, name: "info-pieces.json") {
+                infoFiles.append(u); plans.append((["--load-info-json", u.path], true))
+            }
+            // The same analysis as one stream per format (how 1.4 downloaded): used when YouTube refuses the pieces.
+            if let u = PrivateTemp.write(box.data, name: "info.json") {
+                infoFiles.append(u); plans.append((["--load-info-json", u.path], false))
+            }
         }
-        defer { if let f = infoFile { PrivateTemp.remove(f) } }
+        defer { infoFiles.forEach { PrivateTemp.remove($0) } }
+        // Last resort: any best video + audio, still in the chosen container (MP4 holds every codec YouTube uses, and
+        // Jukto then converts it for QuickTime if needed), never MKV.
+        let anyFormat = ["-f", "bv*+ba/b", "--merge-output-format", options.format == .webm ? "webm" : "mp4"]
+            + (options.format == .mov ? ["--remux-video", "mov"] : [])
         if metadata.platform == .youtube {
             // "Download 8K by any means": fresh extraction with the extra clients, then another client set,
-            // then any best video+audio into MKV (holds every codec).
-            plans.append(Self.youtubeArgs(dashy: pieces) + plain)
-            plans.append(Self.youtubeArgs(clients: "android_vr,tv", dashy: pieces) + plain)
-            plans.append(Self.youtubeArgs(dashy: pieces) + ["-f", "bv*+ba/b", "--merge-output-format", "mkv"] + plain)
+            // then any best video+audio.
+            plans.append((Self.youtubeArgs() + plain, false))
+            plans.append((Self.youtubeArgs(clients: "android_vr,tv") + plain, false))
+            if !options.format.isAudio { plans.append((Self.youtubeArgs() + anyFormat + plain, false)) }
         } else {
-            plans.append(plain)
+            plans.append((plain, false))
+            if !options.format.isAudio, !options.isExtrasOnly {
+                plans.append((anyFormat + plain, false))
+            }
         }
 
         // Subtitles / cover only: yt-dlp downloads no media, so there is no "moved file" to report: find what it wrote.
@@ -228,8 +256,8 @@ actor YTDLPService {
         }
 
         var result: (code: Int32, path: String?, errors: LockedLines) = (1, nil, LockedLines())
-        for tail in plans {
-            result = try await attempt(tail, threads: threads)
+        for plan in plans {
+            result = try await attempt(plan.tail, threads: threads, bailOnRefusal: plan.pieces)
             if handle.isCancelled { break }
             if filesOnly, result.code == 0 { result.path = writtenFile(); break }
             if result.code == 0, let p = result.path, FileManager.default.fileExists(atPath: p) { break }
@@ -240,7 +268,8 @@ actor YTDLPService {
             if Self.isThrottled(text) { threads = min(threads, 4) }
         }
 
-        if handle.isCancelled { throw CancellationError() }
+        if handle.isCancelled { Self.removeLeftovers(in: tempDir, stamp: stamp); throw CancellationError() }
+        if result.code == 0 { Self.removeLeftovers(in: tempDir, stamp: stamp) }
         if filesOnly, result.code == 0, result.path == nil {
             throw JuktoError.message("Nothing was saved: this video has no subtitles or cover in the chosen form.")
         }
@@ -251,6 +280,35 @@ actor YTDLPService {
     }
 
     // MARK: helpers
+    /// Hidden folder (in the save folder) for the pieces and partial files of running downloads.
+    nonisolated static func tempFolder(in directory: URL) -> URL {
+        directory.appendingPathComponent(".Jukto partial downloads", isDirectory: true)
+    }
+
+    /// Removes what one download left in the hidden folder (and the folder once it is empty).
+    nonisolated static func removeLeftovers(in folder: URL, stamp: String) {
+        let fm = FileManager.default
+        let mark = "_Jukto_\(stamp)."
+        for name in (try? fm.contentsOfDirectory(atPath: folder.path)) ?? [] where name.contains(mark) {
+            try? fm.removeItem(at: folder.appendingPathComponent(name))
+        }
+        if ((try? fm.contentsOfDirectory(atPath: folder.path)) ?? ["x"]).isEmpty { try? fm.removeItem(at: folder) }
+    }
+
+    /// On launch: pieces of downloads that will never continue (older than 3 days) are deleted.
+    nonisolated static func removeStaleLeftovers(in directory: URL) {
+        let fm = FileManager.default
+        let folder = tempFolder(in: directory)
+        let old = Date().addingTimeInterval(-3 * 24 * 3600)
+        for name in (try? fm.contentsOfDirectory(atPath: folder.path)) ?? [] {
+            let u = folder.appendingPathComponent(name)
+            let d = (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+            if d < old { try? fm.removeItem(at: u) }
+        }
+        if ((try? fm.contentsOfDirectory(atPath: folder.path)) ?? ["x"]).isEmpty { try? fm.removeItem(at: folder) }
+    }
+
+
     /// Trimming: download the whole video with yt-dlp's own fast downloader and cut it on the Mac, instead of
     /// streaming just the section through ffmpeg. ffmpeg reads a site like YouTube over one slow connection (often
     /// barely faster than real time), so for short videos, or clips that are a large part of the video, the whole

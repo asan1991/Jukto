@@ -73,36 +73,80 @@
     }, true);
   }
 
-  // ---------- the button and the little window ----------
-  let host = null, root, btn, panel, current = null, panelOpen = false, hideTimer = 0, raf = 0, shown = false;
+  // ---------- the Jukto tag above the video and its menu ----------
+  // A small rounded rectangle (icon + "Jukto") sits just ABOVE the video's top-right corner, so it never covers the
+  // picture; only when there is no room above (video at the top of the window) does it sit inside the corner.
+  // Pointing at it opens the menu. Three looks, chosen in the toolbar popup: glass (dark), light, tab.
+  let host = null, root, wrap, tag, menu, current = null, panelOpen = false, hideTimer = 0, raf = 0, shown = false;
+  let openTimer = 0, closeTimer = 0, look = 'tab';
+  const TAG_H = 22, GAP = 5;
+
+  chrome.storage.sync.get({ buttonStyle: 'tab' }).then((v) => { setLook(v.buttonStyle); }).catch(() => {});
+  chrome.storage.onChanged.addListener((c) => { if (c.buttonStyle) setLook(c.buttonStyle.newValue); });
+  function setLook(v) {
+    look = ['glass', 'light', 'tab'].includes(v) ? v : 'tab';
+    if (wrap) wrap.className = 'wrap ' + look;
+  }
+
+  const ICONS = {
+    best: '<svg viewBox="0 0 16 16"><path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    mp3: '<svg viewBox="0 0 16 16"><path d="M6 12.2V3.5l7-1.5v8.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="4.3" cy="12.3" r="1.9" fill="currentColor"/><circle cx="11.3" cy="10.8" r="1.9" fill="currentColor"/></svg>',
+    open: '<svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5V13H3V4h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
 
   const CSS = `
     :host { all: initial; }
-    .wrap { position: fixed; top: 0; left: 0; font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            color: #f4f6fb; pointer-events: none; }
-    .b { pointer-events: auto; position: absolute; right: 0; top: 0; width: 38px; height: 38px; border-radius: 50%;
-         border: 1px solid rgba(255,255,255,.16); background: rgba(16,17,22,.72); padding: 0; cursor: pointer;
-         backdrop-filter: blur(14px) saturate(160%); -webkit-backdrop-filter: blur(14px) saturate(160%);
-         box-shadow: 0 4px 18px rgba(0,0,0,.35); display: grid; place-items: center;
-         transition: opacity .18s ease, transform .18s ease; }
-    .b:hover { transform: scale(1.07); border-color: rgba(84,150,255,.7); }
-    .b img { width: 26px; height: 26px; pointer-events: none; }
-    .p { pointer-events: auto; position: absolute; right: 0; top: 46px; width: 248px; padding: 8px; box-sizing: border-box;
-         border-radius: 16px; border: 1px solid rgba(255,255,255,.12); background: rgba(14,15,20,.86);
-         backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
-         box-shadow: 0 12px 40px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 6px;
-         animation: pop .14s ease-out; }
-    .p[hidden] { display: none; }
-    .p.up { top: auto; bottom: 46px; }
-    @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
-    .t { font-weight: 600; font-size: 12px; opacity: .65; padding: 2px 6px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .a { all: unset; box-sizing: border-box; cursor: pointer; padding: 9px 14px; border-radius: 999px; font-weight: 600;
-         font-size: 13px; text-align: center; background: rgba(255,255,255,.08); color: #f4f6fb; }
-    .a:hover { background: rgba(255,255,255,.14); }
-    .a.main { background: #2F7BFF; color: #fff; }
-    .a.main:hover { background: #4b8dff; }
-    .note { font-size: 12px; padding: 6px 8px; opacity: .85; }
-    .ok { color: #7fd99a; font-weight: 600; text-align: center; padding: 8px; }
+    .wrap { position: fixed; top: 0; left: 0; pointer-events: none;
+            font: 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", sans-serif;
+            -webkit-font-smoothing: antialiased; }
+    .tag { pointer-events: auto; position: absolute; right: 0; top: 0; height: ${TAG_H}px; box-sizing: border-box;
+           display: flex; align-items: center; gap: 5px; padding: 0 9px 0 4px; border-radius: 7px; cursor: default;
+           white-space: nowrap; opacity: .62; transition: opacity .16s ease, background-color .16s ease;
+           backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); }
+    .tag img { width: 16px; height: 16px; pointer-events: none; }
+    .tag span { font-weight: 600; letter-spacing: -.01em; pointer-events: none; }
+    .wrap.on .tag, .tag:hover { opacity: 1; }
+    .menu { pointer-events: auto; position: absolute; right: 0; top: ${TAG_H}px; padding-top: 4px; display: none; }
+    .wrap.on .menu { display: block; animation: pop .12s ease-out; }
+    @keyframes pop { from { opacity: 0; transform: translateY(-3px); } }
+    .list { min-width: 220px; padding: 5px; border-radius: 10px; box-sizing: border-box;
+            backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%); }
+    .item { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%;
+            padding: 6px 9px; border-radius: 6px; font-size: 13px; cursor: default; white-space: nowrap; }
+    .item svg { width: 15px; height: 15px; flex: none; }
+    .item:hover { background: #0A84FF; color: #fff; }
+    .head { font-size: 11px; font-weight: 600; padding: 4px 9px 5px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .55; }
+    .sep { height: 1px; margin: 3px 6px; }
+    .note { font-size: 12px; padding: 6px 9px; max-width: 240px; white-space: normal; line-height: 1.35; }
+    .ok { font-size: 12.5px; font-weight: 600; padding: 7px 10px; color: #30D158; white-space: nowrap; }
+
+    /* 1 — glass: dark frosted, like macOS menus in dark mode */
+    .glass .tag { background: rgba(30,30,34,.58); color: #fff; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.22), 0 2px 8px rgba(0,0,0,.25); }
+    .glass .list { background: rgba(34,34,38,.78); color: #f5f5f7; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18), 0 10px 30px rgba(0,0,0,.4); }
+    .glass .sep { background: rgba(255,255,255,.12); }
+
+    /* 2 — light: light vibrancy, like macOS menus in light mode */
+    .light .tag { background: rgba(250,250,252,.66); color: #1d1d1f; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.14); }
+    .light .list { background: rgba(246,246,248,.82); color: #1d1d1f; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12), 0 10px 30px rgba(0,0,0,.22); }
+    .light .sep { background: rgba(0,0,0,.1); }
+    .light .ok { color: #1f9e44; }
+
+    /* 3 — tab: a blue tab standing on the video's top edge; the choices open beside it, also above the video */
+    .tab .tag { border-radius: 7px 7px 0 0; background: rgba(10,132,255,.72); color: #fff; padding: 0 10px 0 5px;
+                box-shadow: inset 0 .5px 0 rgba(255,255,255,.35); }
+    .tab .menu { top: 0; right: var(--tw, 80px); padding: 0 5px 0 0; }
+    .tab.on .menu { animation: none; }
+    .tab .list { display: flex; gap: 4px; padding: 0; min-width: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .tab .item { height: ${TAG_H}px; padding: 0 10px; border-radius: 7px 7px 0 0; font-size: 12px; font-weight: 600;
+                 background: rgba(24,24,28,.62); color: #fff; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+                 box-shadow: inset 0 .5px 0 rgba(255,255,255,.25); }
+    .tab .item:hover { background: rgba(10,132,255,.95); }
+    .tab .item svg { width: 13px; height: 13px; }
+    .tab .head, .tab .sep { display: none; }
+    .tab .note, .tab .ok { height: ${TAG_H}px; display: flex; align-items: center; padding: 0 10px; border-radius: 7px 7px 0 0;
+                           background: rgba(24,24,28,.72); color: #fff; white-space: nowrap; max-width: none; }
+    .tab .ok { color: #30D158; }
+    .wrap.inside.tab .tag, .wrap.inside.tab .item, .wrap.inside.tab .note, .wrap.inside.tab .ok { border-radius: 7px; }
   `;
 
   function ui() {
@@ -110,12 +154,17 @@
     host = document.createElement('jukto-button');
     host.style.cssText = 'all: initial; position: fixed; top: 0; left: 0; width: 0; height: 0; z-index: 2147483647;';
     root = host.attachShadow({ mode: 'closed' });
-    root.innerHTML = `<style>${CSS}</style><div class="wrap"><button class="b" title="Jukto"><img alt="Jukto"></button><div class="p" hidden></div></div>`;
-    root.querySelector('img').src = chrome.runtime.getURL('icons/48.png');
-    btn = root.querySelector('.b');
-    panel = root.querySelector('.p');
-    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); panelOpen ? closePanel() : openPanel(); });
-    // The page and its player never see clicks made on Jukto's button.
+    root.innerHTML = `<style>${CSS}</style><div class="wrap ${look}"><div class="tag" title="Jukto"><img alt=""><span>Jukto</span></div><div class="menu"><div class="list"></div></div></div>`;
+    root.querySelector('img').src = chrome.runtime.getURL('icons/32.png');
+    wrap = root.querySelector('.wrap');
+    tag = root.querySelector('.tag');
+    menu = root.querySelector('.list');
+    // Pointing at the tag opens the menu; leaving the tag and the menu closes it. A click works as well.
+    tag.addEventListener('pointerenter', () => { clearTimeout(closeTimer); clearTimeout(openTimer); openTimer = setTimeout(openPanel, 90); });
+    wrap.addEventListener('pointerleave', () => { clearTimeout(openTimer); closeTimer = setTimeout(() => { closePanel(); hideSoon(900); }, 260); });
+    wrap.addEventListener('pointerenter', () => { clearTimeout(closeTimer); clearTimeout(hideTimer); });
+    tag.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); panelOpen ? closePanel() : openPanel(); });
+    // The page and its player never see clicks made on Jukto's tag or menu.
     for (const t of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'dblclick', 'contextmenu', 'touchstart'])
       host.addEventListener(t, (e) => e.stopPropagation());
   }
@@ -132,19 +181,20 @@
     if (!current.isConnected) { hide(true); return; }
     const r = current.getBoundingClientRect();
     if ((r.width < MIN_W || r.height < MIN_H || r.bottom < 0 || r.top > innerHeight) && !panelOpen) { hide(true); return; }
-    const wrap = root.querySelector('.wrap');
-    const x = Math.min(innerWidth - 8, r.right - 10);
-    const y = Math.max(8, Math.min(innerHeight - 46, r.top + 10));
+    const x = Math.min(innerWidth - 4, r.right - (look === 'tab' ? 12 : 0));
+    // Above the video's top edge when there is room, so the picture stays clear; otherwise just inside the corner.
+    const lift = look === 'tab' ? TAG_H : TAG_H + GAP;
+    const inside = r.top - lift < 2;
+    const y = inside ? Math.max(2, r.top + 6) : r.top - lift;
     wrap.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-    panel.classList.toggle('up', y + 46 + 190 > innerHeight);
-    raf = requestAnimationFrame(place);                 // follows the video while the button is on screen
+    wrap.classList.toggle('inside', inside);
+    raf = requestAnimationFrame(place);                 // follows the video while the tag is on screen
   }
 
   function show() {
     if (!enabled || !alive() || !current) return;
     ui(); mount();
     clearTimeout(hideTimer);
-    btn.style.opacity = '1';
     if (!shown) { shown = true; host.style.display = ''; }
     if (!raf) raf = requestAnimationFrame(place);
   }
@@ -159,39 +209,44 @@
   }
   function hideSoon(ms = 1200) { clearTimeout(hideTimer); hideTimer = setTimeout(() => hide(false), ms); }
 
-  function action(label, mode, main) {
-    const b = document.createElement('button');
-    b.className = 'a' + (main ? ' main' : '');
-    b.textContent = label;
+  function el(tagName, cls, text) {
+    const e = document.createElement(tagName);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function action(label, mode) {
+    const b = el('button', 'item');
+    b.innerHTML = ICONS[mode];
+    b.append(el('span', null, label));
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!alive() || !current) return;
       chrome.runtime.sendMessage({ type: 'action', mode, item: describe(current) }).catch(() => {});
-      panel.replaceChildren(Object.assign(document.createElement('div'), { className: 'ok', textContent: '✓ ' + T('sent') }));
-      setTimeout(() => { closePanel(); hideSoon(800); }, 1100);
+      menu.replaceChildren(el('div', 'ok', '✓ ' + T('sent')));
+      setTimeout(() => { closePanel(); hideSoon(800); }, 1000);
     });
     return b;
   }
 
   function openPanel() {
-    if (!current) return;
+    if (!current || !wrap) return;
     report(current, true);
     const d = describe(current);
-    const head = Object.assign(document.createElement('div'), { className: 't', textContent: d.title });
-    const items = [head];
-    if (d.drm) {
-      items.push(Object.assign(document.createElement('div'), { className: 'note', textContent: '🔒 ' + T('drm') }));
-    } else if (d.kind === 'audio') {
-      items.push(action(T('mp3'), 'mp3', true), action(T('openApp'), 'open'));
-    } else {
-      items.push(action(T('best'), 'best', true), action(T('mp3'), 'mp3'), action(T('openApp'), 'open'));
-    }
-    panel.replaceChildren(...items);
-    panel.hidden = false;
+    const items = [el('div', 'head', d.title), el('div', 'sep')];
+    const short = look === 'tab';                     // the tab's choices sit in one line above the video
+    const L = { best: T(short ? 'bestShort' : 'best'), mp3: T(short ? 'mp3Short' : 'mp3'), open: T(short ? 'openShort' : 'openApp') };
+    if (d.drm) items.push(el('div', 'note', '🔒 ' + T('drm')));
+    else if (d.kind === 'audio') items.push(action(L.mp3, 'mp3'), action(L.open, 'open'));
+    else items.push(action(L.best, 'best'), action(L.mp3, 'mp3'), action(L.open, 'open'));
+    menu.replaceChildren(...items);
+    wrap.style.setProperty('--tw', tag.offsetWidth + 'px');
+    wrap.classList.add('on');
     panelOpen = true;
     clearTimeout(hideTimer);
   }
-  function closePanel() { if (panel) panel.hidden = true; panelOpen = false; }
+  function closePanel() { if (wrap) wrap.classList.remove('on'); panelOpen = false; }
 
   // ---------- which video is under the pointer ----------
   function videoAt(x, y) {

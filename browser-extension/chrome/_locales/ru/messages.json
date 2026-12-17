@@ -1,20 +1,77 @@
 {
-  "extName": { "message": "Jukto — скачивание видео и аудио" },
-  "extDescription": { "message": "Кнопка Jukto на любом играющем видео или аудио: скачать в максимальном качестве, в MP3 или открыть в Jukto со всеми вариантами." },
-  "best": { "message": "Скачать в максимальном качестве" },
-  "mp3": { "message": "Скачать MP3" },
-  "openApp": { "message": "Открыть в Jukto (все варианты)" },
-  "openPage": { "message": "Открыть эту страницу в Jukto" },
-  "drm": { "message": "Видео защищено от копирования (DRM), скачать его нельзя." },
-  "audio": { "message": "Аудио" },
-  "video": { "message": "Видео" },
-  "stream": { "message": "Поток" },
-  "nothing": { "message": "На этой странице пока ничего не играет. Запустите видео или аудио, и оно появится здесь." },
-  "needApp": { "message": "Нужно приложение Jukto для macOS." },
-  "getApp": { "message": "Скачать Jukto" },
-  "sent": { "message": "Отправлено в Jukto" },
-  "ctxBest": { "message": "Jukto: скачать в максимальном качестве" },
-  "ctxMp3": { "message": "Jukto: скачать MP3" },
-  "ctxOpen": { "message": "Jukto: открыть со всеми вариантами" },
-  "showButton": { "message": "Показывать кнопку Jukto на видео" }
+  "extName": {
+    "message": "Jukto — скачивание видео и аудио"
+  },
+  "extDescription": {
+    "message": "Кнопка Jukto на любом играющем видео или аудио: скачать в максимальном качестве, в MP3 или открыть в Jukto со всеми вариантами."
+  },
+  "best": {
+    "message": "Скачать в максимальном качестве"
+  },
+  "mp3": {
+    "message": "Скачать MP3"
+  },
+  "openApp": {
+    "message": "Открыть в Jukto (все варианты)"
+  },
+  "openPage": {
+    "message": "Открыть эту страницу в Jukto"
+  },
+  "drm": {
+    "message": "Видео защищено от копирования (DRM), скачать его нельзя."
+  },
+  "audio": {
+    "message": "Аудио"
+  },
+  "video": {
+    "message": "Видео"
+  },
+  "stream": {
+    "message": "Поток"
+  },
+  "nothing": {
+    "message": "На этой странице пока ничего не играет. Запустите видео или аудио, и оно появится здесь."
+  },
+  "needApp": {
+    "message": "Нужно приложение Jukto для macOS."
+  },
+  "getApp": {
+    "message": "Скачать Jukto"
+  },
+  "sent": {
+    "message": "Отправлено в Jukto"
+  },
+  "ctxBest": {
+    "message": "Jukto: скачать в максимальном качестве"
+  },
+  "ctxMp3": {
+    "message": "Jukto: скачать MP3"
+  },
+  "ctxOpen": {
+    "message": "Jukto: открыть со всеми вариантами"
+  },
+  "showButton": {
+    "message": "Показывать метку Jukto над видео"
+  },
+  "look": {
+    "message": "Вид метки Jukto"
+  },
+  "lookGlass": {
+    "message": "Стекло"
+  },
+  "lookLight": {
+    "message": "Светлый"
+  },
+  "lookTab": {
+    "message": "Вкладка"
+  },
+  "bestShort": {
+    "message": "Макс. качество"
+  },
+  "mp3Short": {
+    "message": "MP3"
+  },
+  "openShort": {
+    "message": "Открыть в Jukto"
+  }
 }
