@@ -1,0 +1,21 @@
+:root { color-scheme: dark; }
+body { margin: 0; width: 320px; padding: 12px; box-sizing: border-box; background: #0e0f14; color: #f4f6fb;
+       font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; gap: 10px; }
+header { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+header img { width: 22px; height: 22px; }
+#list { display: flex; flex-direction: column; gap: 8px; }
+.card { border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); border-radius: 14px; padding: 10px;
+        display: flex; flex-direction: column; gap: 6px; }
+.meta { display: flex; gap: 6px; align-items: baseline; }
+.tag { font-size: 11px; font-weight: 600; color: #8fb6ff; background: rgba(47,123,255,.16); border-radius: 999px; padding: 1px 7px; flex: none; }
+.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+.a { all: unset; box-sizing: border-box; cursor: pointer; padding: 7px 12px; border-radius: 999px; font-weight: 600;
+     background: rgba(255,255,255,.08); text-align: center; flex: 1 1 auto; }
+.a:hover { background: rgba(255,255,255,.14); }
+.a.main { background: #2F7BFF; color: #fff; }
+.a.main:hover { background: #4b8dff; }
+.note { opacity: .75; }
+.ok { color: #7fd99a; font-weight: 600; }
+footer { display: flex; flex-direction: column; gap: 6px; font-size: 12px; opacity: .8; }
+footer a { color: #8fb6ff; }

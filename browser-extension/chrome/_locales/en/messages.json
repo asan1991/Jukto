@@ -1,0 +1,20 @@
+{
+  "extName": { "message": "Jukto — video & audio downloader" },
+  "extDescription": { "message": "Shows a Jukto button on any playing video or audio: save it in the highest quality, as MP3, or open it in Jukto with every option." },
+  "best": { "message": "Download in max quality" },
+  "mp3": { "message": "Download MP3" },
+  "openApp": { "message": "Open in Jukto (all options)" },
+  "openPage": { "message": "Open this page in Jukto" },
+  "drm": { "message": "This video is copy-protected (DRM) and can't be downloaded." },
+  "audio": { "message": "Audio" },
+  "video": { "message": "Video" },
+  "stream": { "message": "Stream" },
+  "nothing": { "message": "Nothing is playing on this page yet. Start the video or audio and it will appear here." },
+  "needApp": { "message": "Needs the Jukto app for macOS." },
+  "getApp": { "message": "Get Jukto" },
+  "sent": { "message": "Sent to Jukto" },
+  "ctxBest": { "message": "Jukto: download in max quality" },
+  "ctxMp3": { "message": "Jukto: download MP3" },
+  "ctxOpen": { "message": "Jukto: open with all options" },
+  "showButton": { "message": "Show the Jukto button on videos" }
+}

@@ -84,6 +84,7 @@ enum MainWindow {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         ComponentStore.resetIfAppUpdated()
+        MainActor.assumeIsolated { BrowserLink.install() }     // jukto:// links from the browser extension
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -92,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             StatusBarController.shared.install(state: state)
             state.downloads.resumePending()          // continue what was not finished last time
             AppInstaller.rearmLeftover()             // an update downloaded last time but not yet installed
+            ChromeExtension.refreshIfInstalled()     // a newer extension came with this Jukto
             // ⌘= (the unshifted "+" key) also enlarges; ⌘+ / ⌘− / ⌘0 are in the View menu.
             NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
                 if e.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,

@@ -33,6 +33,7 @@
 - **Subtitles, extra audio tracks and cover art** (embedded or as separate files).
 - **Only the sound, subtitles or cover.** Press the selected format again to un-choose it, then pick the original audio track, subtitles and/or the cover and save just those.
 - **Capture browser** for sites yt-dlp can't read on its own. DRM-protected streams are detected and refused.
+- **Chrome extension.** A Jukto button on any video or audio that plays in Chrome: download in max quality, MP3, or open Jukto with every option. See [browser-extension](browser-extension/README.md).
 - **Menu-bar status** with progress, a completion sound and a notification.
 - **Two themes.** Dark (deep-navy glass) and Light (frosted glass), in Settings → Appearance, plus a day/night switch in the window corner.
 - **Pages without a particular video** open in the page browser straight away, so you can pick the video.

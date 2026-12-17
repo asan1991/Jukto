@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - **Faster downloads: up to 30 connections per download.** Settings → Speed → Parallel connections (1–30, 16 by default). YouTube videos are now fetched as 10 MB pieces in parallel (before, a YouTube video came over a single connection); sites that stream in pieces (HLS / DASH) use the same number of connections.
 - If a site answers "too many requests" (HTTP 403 / 429), Jukto continues that download with 4 connections instead of failing.
+- **Jukto for Chrome.** A browser extension (`browser-extension/chrome`) puts a Jukto button on any video that plays; its little window offers *Download in max quality*, *Download MP3* and *Open in Jukto* with every option. The toolbar popup lists all the video and audio the tab has played, and the right-click menu of a video or audio has the same choices. DRM-protected video is detected and not offered. **Add to Chrome** at the bottom of the window installs it: Jukto opens Chrome's Extensions page and the ready folder (Chrome itself allows only two clicks: Developer mode, then drop the folder), and refreshes the folder with each Jukto update. Each release also ships `Jukto-Chrome-Extension.zip`.
+- **`jukto://` links.** Jukto opens `jukto://download?url=…&mode=best|mp3` (queues the download straight away, falling back to the stream the page played if the page can't be read) and `jukto://open?url=…` (shows Jukto with the link analysed).
 
 ### Changed
 - Trimmed clips that are streamed through ffmpeg still use one connection (ffmpeg reads one continuous stream).

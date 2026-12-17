@@ -25,6 +25,9 @@ targets:
       - path: Jukto/Resources/bin
         type: folder
         buildPhase: resources
+      - path: browser-extension/chrome        # → Contents/Resources/chrome, installed by "Add to Chrome"
+        type: folder
+        buildPhase: resources
     info:
       path: Jukto/Info.plist
       properties:
@@ -35,6 +38,9 @@ targets:
         LSMinimumSystemVersion: "14.0"
         LSApplicationCategoryType: public.app-category.video
         NSHumanReadableCopyright: "Made by asan_djantaliev"
+        CFBundleURLTypes:                 # jukto:// links from the browser extension (Services/BrowserLink.swift)
+          - CFBundleURLName: app.jukto.Jukto.link
+            CFBundleURLSchemes: [jukto]
     entitlements:
       path: Jukto/Jukto.entitlements
       properties:
