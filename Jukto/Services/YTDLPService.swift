@@ -77,8 +77,9 @@ actor YTDLPService {
 
     /// Extra arguments that make YouTube hand over EVERY format, 8K included: the default clients plus android_vr
     /// (which lists 4K/8K without needing a token), and no translated auto-captions (hundreds of them: slow to list).
-    private static func youtubeArgs(clients: String = "default,android_vr") -> [String] {
-        ["--extractor-args", "youtube:player_client=\(clients);skip=translated_subs"]
+    /// `dashy`: YouTube's single-file (https) streams are listed as 10 MB pieces, so they download over many connections.
+    private static func youtubeArgs(clients: String = "default,android_vr", dashy: Bool = false) -> [String] {
+        ["--extractor-args", "youtube:player_client=\(clients);skip=translated_subs" + (dashy ? ";formats=dashy" : "")]
     }
 
     private func infoAttempt(url: URL, platform: Platform, extra: [String], browser: String?) async throws -> VideoMetadata {
@@ -124,10 +125,10 @@ actor YTDLPService {
 
         var args: [String] = Self.baseArgs + [
             "--no-playlist", "--newline", "--progress", "--no-mtime",
-            // speed: 8 parallel fragment connections (16 made sites throttle or block, and 2 downloads at once
-            // meant 32 connections), big read buffer. No --throttled-rate: on a slow connection it made yt-dlp
-            // re-extract the video (and re-run YouTube's JavaScript challenge) again and again.
-            "-N", "8", "--buffer-size", "1M",
+            // speed: parallel piece connections (-N, Settings → Speed, added per attempt below), big read buffer.
+            // No --throttled-rate: on a slow connection it made yt-dlp re-extract the video (and re-run YouTube's
+            // JavaScript challenge) again and again.
+            "--buffer-size", "1M",
             // progress at most 4 times a second (yt-dlp otherwise prints a line for every chunk of every fragment)
             "--progress-delta", "0.25",
             "--retries", "10", "--fragment-retries", "10", "--socket-timeout", "20",
@@ -155,15 +156,20 @@ actor YTDLPService {
         }
         if metadata.impersonate { args += ["--impersonate", "chrome"] }
         let finalArgs = args
+        // Pieces in parallel: YouTube's https streams become 10 MB ranged pieces (like yt-dlp's formats=dashy), so
+        // -N applies to them too. Not for a cut streamed through ffmpeg, which reads one continuous stream.
+        let sectionCut = options.clipRange != nil && !Self.usesLocalCut(metadata, options)
+        let pieces = metadata.platform == .youtube && !sectionCut
+        var threads = JuktoConstants.downloadThreads
         let clipLen = Self.usesLocalCut(metadata, options) ? nil : options.clipRange.map { $0.upperBound - $0.lowerBound }
         let totalLen = clipLen ?? metadata.duration
 
-        func attempt(_ tail: [String]) async throws -> (code: Int32, path: String?, errors: LockedLines) {
+        func attempt(_ tail: [String], threads: Int) async throws -> (code: Int32, path: String?, errors: LockedLines) {
             let holder = OutputPathHolder()
             let errors = LockedLines()
             let throttle = ProgressThrottle()
             let meter = SpeedMeter()
-            let code = try await runProcess(JuktoEnvironment.ytdlpPath, finalArgs + tail, handle: handle, qos: .utility, onOut: { raw in
+            let code = try await runProcess(JuktoEnvironment.ytdlpPath, finalArgs + ["-N", String(threads)] + tail, handle: handle, qos: .utility, onOut: { raw in
                 let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
                 if line.hasPrefix("CLIPPATH ") {
                     holder.path = String(line.dropFirst("CLIPPATH ".count))
@@ -196,16 +202,17 @@ actor YTDLPService {
         var plans: [[String]] = []
         var infoFile: URL?
         // The saved analysis can hold the site's session cookies, so it goes in a private (0700/0600) folder.
-        if let box = metadata.info, let u = PrivateTemp.write(box.data, name: "info.json") {
+        if let box = metadata.info,
+           let u = PrivateTemp.write(pieces ? (Self.splitIntoPieces(box.data) ?? box.data) : box.data, name: "info.json") {
             infoFile = u; plans.append(["--load-info-json", u.path])
         }
         defer { if let f = infoFile { PrivateTemp.remove(f) } }
         if metadata.platform == .youtube {
             // "Download 8K by any means": fresh extraction with the extra clients, then another client set,
             // then any best video+audio into MKV (holds every codec).
-            plans.append(Self.youtubeArgs() + plain)
-            plans.append(Self.youtubeArgs(clients: "android_vr,tv") + plain)
-            plans.append(Self.youtubeArgs() + ["-f", "bv*+ba/b", "--merge-output-format", "mkv"] + plain)
+            plans.append(Self.youtubeArgs(dashy: pieces) + plain)
+            plans.append(Self.youtubeArgs(clients: "android_vr,tv", dashy: pieces) + plain)
+            plans.append(Self.youtubeArgs(dashy: pieces) + ["-f", "bv*+ba/b", "--merge-output-format", "mkv"] + plain)
         } else {
             plans.append(plain)
         }
@@ -222,13 +229,15 @@ actor YTDLPService {
 
         var result: (code: Int32, path: String?, errors: LockedLines) = (1, nil, LockedLines())
         for tail in plans {
-            result = try await attempt(tail)
+            result = try await attempt(tail, threads: threads)
             if handle.isCancelled { break }
             if filesOnly, result.code == 0 { result.path = writtenFile(); break }
             if result.code == 0, let p = result.path, FileManager.default.fileExists(atPath: p) { break }
             // A sign-in problem, a removed video, a full disk… are not fixed by trying again: stop at once.
             let text = result.errors.lines.joined(separator: " ")
             if AuthDetector.looksLikeAuthError(text) || Self.isFinalError(text) { break }
+            // The site pushed back on so many connections: carry on (the partial file is kept) with a few.
+            if Self.isThrottled(text) { threads = min(threads, 4) }
         }
 
         if handle.isCancelled { throw CancellationError() }
@@ -252,6 +261,44 @@ actor YTDLPService {
         let tall = (o.resolution == .best ? (m.maxHeight ?? 1080) : o.resolution.rawValue) > 1080
         let limit: Double = o.format.isAudio ? 3_600 : (tall ? 240 : 900)   // seconds of video worth fetching whole
         return share >= 0.5 || d <= limit
+    }
+
+    nonisolated static func isThrottled(_ text: String) -> Bool {
+        let l = text.lowercased()
+        return ["http error 403", "http error 429", "too many requests"].contains { l.contains($0) }
+    }
+
+    /// The saved analysis with YouTube's single-file (https) streams rewritten as 10 MB pieces fetched with `&range=`,
+    /// exactly as yt-dlp's own `formats=dashy` does, so yt-dlp downloads them over -N connections at once.
+    /// Returns nil when nothing was changed (or the JSON can't be read): the original analysis is used then.
+    nonisolated static func splitIntoPieces(_ data: Data, pieceSize: Int = 10 << 20) -> Data? {
+        guard var info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              var formats = info["formats"] as? [[String: Any]] else { return nil }
+        var changed = false
+        for i in formats.indices {
+            let f = formats[i]
+            guard let proto = f["protocol"] as? String, proto == "https" || proto == "http",
+                  let url = f["url"] as? String, url.contains("googlevideo.com"), url.contains("?"),
+                  !url.contains("&range="), !url.contains("?range="),
+                  f["is_from_start"] == nil,
+                  let size = (f["filesize"] as? NSNumber)?.intValue, size > pieceSize else { continue }
+            var pieces: [[String: Any]] = []
+            var start = 0
+            while start < size {
+                pieces.append(["url": "\(url)&range=\(start)-\(min(start + pieceSize - 1, size - 1))"])
+                start += pieceSize
+            }
+            var g = f
+            g["protocol"] = "http_dash_segments"
+            g["fragments"] = pieces
+            g.removeValue(forKey: "downloader_options")
+            formats[i] = g
+            changed = true
+        }
+        guard changed else { return nil }
+        info["formats"] = formats
+        info.removeValue(forKey: "requested_formats")   // chosen again from the formats above
+        return try? JSONSerialization.data(withJSONObject: info)
     }
 
     /// Errors that another extraction attempt cannot fix.

@@ -20,7 +20,7 @@ up to date with each Jukto update (Chrome picks it up when it restarts).
 
 By hand:
 
-1. Install the Jukto release that follows 1.4.2 or newer (it understands `jukto://` links) and open it once.
+1. Install Jukto 1.5.0 or newer (it understands `jukto://` links) and open it once.
 2. Download `Jukto-Chrome-Extension.zip` from the [latest release](https://github.com/asan1991/Jukto/releases/latest) and unzip it
    (or use the `browser-extension/chrome` folder of this repository).
 3. In Chrome open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose the unzipped folder.

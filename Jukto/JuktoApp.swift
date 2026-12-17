@@ -21,6 +21,7 @@ final class AppState: ObservableObject {
             JuktoConstants.Keys.appearance: "dark",          // black, 95% opaque; light stays one click away
             UpdateService.autoDownloadKey: false,            // off by default: Jukto connects to nothing on its own
             JuktoConstants.Keys.textScale: 1.0,
+            JuktoConstants.Keys.downloadThreads: JuktoConstants.defaultDownloadThreads,
             JuktoConstants.Keys.defaultResolution: Resolution.best.rawValue
         ])
         monitor.$detectedURL.compactMap { $0 }
