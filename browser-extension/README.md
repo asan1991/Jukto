@@ -1,13 +1,17 @@
 # Jukto for Chrome
 
 A small Chrome extension that works with the Jukto app for macOS. It notices the video or audio that plays on a page
-and puts a Jukto button on the video. Click it for a little window with three choices:
+and puts a small translucent **Jukto** tag just above the video (it never covers the picture). Point at the tag for
+three choices:
 
 - **Download in max quality** — Jukto saves the video at the highest resolution the site offers (your default video format, MP4 if none).
 - **Download MP3** — only the sound.
 - **Open in Jukto (all options)** — Jukto opens with the link already analysed: resolution, trimming, subtitles, audio tracks, cover.
 
-<p align="center"><img src="../docs/screenshots/chrome-extension.png" width="70%" alt="The Jukto button and its little window on a video"></p>
+<p align="center"><img src="../docs/screenshots/chrome-extension.png" width="70%" alt="The Jukto tag above a video, with its choices"></p>
+
+The tag has three looks, switched in the toolbar popup: **Tab** (default: a blue tab on the video's top edge, the
+choices open beside it), **Glass** and **Light** (a macOS-style menu).
 
 The same choices are in the toolbar popup (it lists everything the tab has played, including audio-only players)
 and in the right-click menu of any video or audio.

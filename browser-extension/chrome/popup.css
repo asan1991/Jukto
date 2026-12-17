@@ -19,3 +19,7 @@ header img { width: 22px; height: 22px; }
 .ok { color: #7fd99a; font-weight: 600; }
 footer { display: flex; flex-direction: column; gap: 6px; font-size: 12px; opacity: .8; }
 footer a { color: #8fb6ff; }
+.looks { display: flex; flex-direction: column; gap: 6px; }
+.seg { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(255,255,255,.07); }
+.seg button { all: unset; flex: 1; text-align: center; padding: 4px 0; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.seg button.sel { background: #0A84FF; color: #fff; }

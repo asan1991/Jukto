@@ -83,7 +83,10 @@ struct DownloadRowView: View {
             else if !item.sizeText.isEmpty { parts.append(item.sizeText) }
             if !item.speed.isEmpty { parts.append(item.speed) }
             if !item.eta.isEmpty { parts.append("\(item.eta) left") }
-            if parts.isEmpty { return item.options.clipRange != nil ? "Cutting clip…" : "Starting…" }
+            if parts.isEmpty {
+                if let note = item.phaseNote { return note }
+                return item.options.clipRange != nil ? "Cutting clip…" : "Starting…"
+            }
             return parts.joined(separator: " · ")
         case .compressing: return String(format: "%@ · %.0f%%", item.phaseNote ?? "Working", item.progress * 100)
         case .completed: return "Saved to \(item.directory.lastPathComponent)"
