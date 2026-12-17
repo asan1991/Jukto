@@ -92,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             StatusBarController.shared.install(state: state)
             state.downloads.resumePending()          // continue what was not finished last time
             AppInstaller.rearmLeftover()             // an update downloaded last time but not yet installed
+            ChromeExtension.refreshIfInstalled()     // a newer extension came with this Jukto
             // ⌘= (the unshifted "+" key) also enlarges; ⌘+ / ⌘− / ⌘0 are in the View menu.
             NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
                 if e.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,

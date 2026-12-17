@@ -17,6 +17,19 @@ struct StatusBarView: View {
                 Image(systemName: "doc.on.clipboard").foregroundStyle(.tertiary).help("Watching the clipboard for links")
             }
             Spacer()
+            // Puts the Jukto browser extension into Chrome (Services/ChromeExtension.swift).
+            Button { ChromeExtension.install() } label: {
+                ViewThatFits(in: .horizontal) {      // narrow window: the icon alone
+                    Label("Add to Chrome", systemImage: "puzzlepiece.extension.fill").fixedSize()
+                    Image(systemName: "puzzlepiece.extension.fill")
+                }
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.accentColor)
+            .help("Install the Jukto button for videos in Chrome")
+            .onHover { inside in
+                if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+            }
             Group {
 
             // yt-dlp version — click to check for updates

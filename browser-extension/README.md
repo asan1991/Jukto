@@ -14,6 +14,12 @@ and in the right-click menu of any video or audio.
 
 ## Install
 
+**Easiest:** in Jukto press **Add to Chrome** at the bottom of the window. Jukto opens Chrome's Extensions page and shows
+the extension folder in Finder; turn on *Developer mode* and drag the folder onto the page. Jukto keeps that folder
+up to date with each Jukto update (Chrome picks it up when it restarts).
+
+By hand:
+
 1. Install the Jukto release that follows 1.4.2 or newer (it understands `jukto://` links) and open it once.
 2. Download `Jukto-Chrome-Extension.zip` from the [latest release](https://github.com/asan1991/Jukto/releases/latest) and unzip it
    (or use the `browser-extension/chrome` folder of this repository).

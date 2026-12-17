@@ -25,6 +25,9 @@ targets:
       - path: Jukto/Resources/bin
         type: folder
         buildPhase: resources
+      - path: browser-extension/chrome        # → Contents/Resources/chrome, installed by "Add to Chrome"
+        type: folder
+        buildPhase: resources
     info:
       path: Jukto/Info.plist
       properties:
