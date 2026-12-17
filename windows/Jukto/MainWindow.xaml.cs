@@ -52,7 +52,7 @@ public partial class MainWindow : Window
         Closing += (_, _) => { if (_preview) return; s.WindowWidth = ActualWidth; s.WindowHeight = ActualHeight; s.Save(); };
         Closed += (_, _) => { foreach (var i in DownloadManager.Shared.Items.Where(i => i.IsActive).ToList()) i.Handle.Cancel(); };
 
-        if (preview) { Width = 920; Height = 1010; WindowStartupLocation = WindowStartupLocation.Manual; Left = 0; Top = 0; Loaded += (_, _) => ShowDesignPreview(); return; }
+        if (preview) { Width = 920; Loaded += (_, _) => ShowDesignPreview(); return; }
 
         Loaded += async (_, _) =>
         {
@@ -528,24 +528,26 @@ public partial class MainWindow : Window
         }
     }
 
+    /// Renders the window's content at 920×1010 whatever the screen size (CI runners have a 1024×768 screen).
     private void SaveScreenshot(string path)
     {
-        var dpi = VisualTreeHelper.GetDpi(this);
-        var scale = 2.0;
-        var w = (int)(Root.ActualWidth * scale); var h = (int)(Root.ActualHeight * scale);
-        var rtb = new RenderTargetBitmap(w, h, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-        var bg = new DrawingVisual();
-        using (var dc = bg.RenderOpen())
+        const double W = 920, H = 1010, scale = 2.0;
+        Root.Measure(new Size(W, H));
+        Root.Arrange(new Rect(0, 0, W, H));
+        var rtb = new RenderTargetBitmap((int)(W * scale), (int)(H * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        var v = new DrawingVisual();
+        using (var dc = v.RenderOpen())
         {
-            dc.DrawRectangle((Brush)FindResource("WindowBg"), null, new Rect(0, 0, Root.ActualWidth, Root.ActualHeight));
-            dc.DrawRectangle(new VisualBrush(Root), null, new Rect(0, 0, Root.ActualWidth, Root.ActualHeight));
+            dc.DrawRectangle((Brush)FindResource("WindowBg"), null, new Rect(0, 0, W, H));
+            dc.DrawRectangle(new VisualBrush(Root) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top,
+                                                     ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, W, H) },
+                             null, new Rect(0, 0, W, H));
         }
-        rtb.Render(bg);
+        rtb.Render(v);
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(rtb));
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         using var fs = File.Create(path);
         enc.Save(fs);
-        _ = dpi;
     }
 }

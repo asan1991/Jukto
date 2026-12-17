@@ -77,14 +77,18 @@ jobs:
         run: ./windows/scripts/make-release.ps1 -Version 1.5.99 -OutDir d99 -Repo '' -PrevManifest d98/Jukto-1.5.98-Windows-update.json
       - name: Install 1.5.98, then update it to 1.5.99 with the patch
         shell: pwsh
+        timeout-minutes: 10
         run: |
-          $p = Start-Process -FilePath d98\Jukto-1.5.98-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait
+          # (WaitForExit, not -Wait: -Wait would also wait for the Jukto the installer opens)
+          $p = Start-Process -FilePath d98\Jukto-1.5.98-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
+          if (-not $p.WaitForExit(300000)) { throw 'installer timed out' }
           if ($p.ExitCode) { throw "installer exit $($p.ExitCode)" }
           $app = "$env:LOCALAPPDATA\Programs\Jukto\Jukto.exe"
           if (-not (Test-Path $app)) { throw 'Jukto.exe not installed' }
           Start-Sleep 5   # the installer opens Jukto: the patch is applied while it runs, as it is for real
           $before = (Get-Item $app).VersionInfo.ProductVersion
-          $t = Start-Process -FilePath $app -ArgumentList '--test-update', "$PWD\d99" -PassThru -Wait
+          $t = Start-Process -FilePath $app -ArgumentList '--test-update', "$PWD\d99" -PassThru
+          if (-not $t.WaitForExit(180000)) { throw 'update test timed out' }
           Get-Content d99\update-test.txt
           $after = (Get-Item $app).VersionInfo.ProductVersion
           Write-Host "Installed version: $before -> $after"
