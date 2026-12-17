@@ -9,6 +9,25 @@ enum ChromeExtension {
     /// Set once the extension is on the Chrome Web Store: the button then simply opens its page ("Add to Chrome").
     static let webStoreURL: URL? = nil
 
+    /// The look of the Jukto tag above videos, chosen in Settings → Chrome extension (only there).
+    enum Look: String, CaseIterable, Identifiable {
+        case glass, light, tab
+        var id: String { rawValue }
+        var title: String {
+            switch self { case .glass: "Glass (dark)"; case .light: "Light"; case .tab: "Tab" }
+        }
+    }
+    static let lookKey = "chromeExtensionLook"
+    static var look: Look { Look(rawValue: UserDefaults.standard.string(forKey: lookKey) ?? "") ?? .glass }
+
+    /// The extension reads `jukto-settings.json` from its own folder (Chrome reads an unpacked extension's files from
+    /// disk), so writing it there is how Jukto's settings reach the extension.
+    static func writeSettings() {
+        guard FileManager.default.fileExists(atPath: installFolder.path) else { return }
+        let json = #"{"buttonStyle":"\#(look.rawValue)"}"# + "\n"
+        try? json.data(using: .utf8)?.write(to: installFolder.appendingPathComponent("jukto-settings.json"), options: .atomic)
+    }
+
     /// Chromium browsers, most common first: the first one installed is used.
     private static let browsers = [
         "com.google.Chrome", "com.brave.Browser", "com.microsoft.edgemac", "company.thebrowser.Browser",
@@ -43,6 +62,7 @@ enum ChromeExtension {
             try fm.createDirectory(at: installFolder.deletingLastPathComponent(), withIntermediateDirectories: true)
             if fm.fileExists(atPath: installFolder.path) { try fm.removeItem(at: installFolder) }
             try fm.copyItem(at: src, to: installFolder)
+            writeSettings()
             return true
         } catch {
             JuktoLog.record("chrome", "copy failed: \(error.localizedDescription)")

@@ -78,13 +78,14 @@
   // picture; only when there is no room above (video at the top of the window) does it sit inside the corner.
   // Pointing at it opens the menu. Three looks, chosen in the toolbar popup: glass (dark), light, tab.
   let host = null, root, wrap, tag, menu, current = null, panelOpen = false, hideTimer = 0, raf = 0, shown = false;
-  let openTimer = 0, closeTimer = 0, look = 'tab';
-  const TAG_H = 22, GAP = 5;
+  let openTimer = 0, closeTimer = 0, look = 'glass';
+  const GAP = 5;
+  let fs = 13;                     // the page's own text size: the tag and menu match it (see pageFontSize)
 
-  chrome.storage.sync.get({ buttonStyle: 'tab' }).then((v) => { setLook(v.buttonStyle); }).catch(() => {});
-  chrome.storage.onChanged.addListener((c) => { if (c.buttonStyle) setLook(c.buttonStyle.newValue); });
+  // The look is chosen in the Jukto app (Settings → Chrome extension), which writes it into the extension's folder.
+  if (alive()) chrome.runtime.sendMessage({ type: 'settings' }).then((v) => { if (v) setLook(v.buttonStyle); }).catch(() => {});
   function setLook(v) {
-    look = ['glass', 'light', 'tab'].includes(v) ? v : 'tab';
+    look = ['glass', 'light', 'tab'].includes(v) ? v : 'glass';
     if (wrap) wrap.className = 'wrap ' + look;
   }
 
@@ -97,28 +98,28 @@
   const CSS = `
     :host { all: initial; }
     .wrap { position: fixed; top: 0; left: 0; pointer-events: none;
-            font: 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", sans-serif;
+            font: 400 var(--fs, 13px)/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", sans-serif;
             -webkit-font-smoothing: antialiased; }
-    .tag { pointer-events: auto; position: absolute; right: 0; top: 0; height: ${TAG_H}px; box-sizing: border-box;
-           display: flex; align-items: center; gap: 5px; padding: 0 9px 0 4px; border-radius: 7px; cursor: default;
+    .tag { pointer-events: auto; position: absolute; right: 0; top: 0; height: 1.75em; box-sizing: border-box;
+           display: flex; align-items: center; gap: .4em; padding: 0 .7em 0 .32em; border-radius: .55em; cursor: default;
            white-space: nowrap; opacity: .62; transition: opacity .16s ease, background-color .16s ease;
            backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); }
-    .tag img { width: 16px; height: 16px; pointer-events: none; }
+    .tag img { width: 1.25em; height: 1.25em; pointer-events: none; }
     .tag span { font-weight: 600; letter-spacing: -.01em; pointer-events: none; }
     .wrap.on .tag, .tag:hover { opacity: 1; }
-    .menu { pointer-events: auto; position: absolute; right: 0; top: ${TAG_H}px; padding-top: 4px; display: none; }
+    .menu { pointer-events: auto; position: absolute; right: 0; top: 1.75em; padding-top: .3em; display: none; }
     .wrap.on .menu { display: block; animation: pop .12s ease-out; }
     @keyframes pop { from { opacity: 0; transform: translateY(-3px); } }
-    .list { min-width: 220px; padding: 5px; border-radius: 10px; box-sizing: border-box;
+    .list { min-width: 17em; padding: .4em; border-radius: .8em; box-sizing: border-box;
             backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%); }
-    .item { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%;
-            padding: 6px 9px; border-radius: 6px; font-size: 13px; cursor: default; white-space: nowrap; }
-    .item svg { width: 15px; height: 15px; flex: none; }
+    .item { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: .6em; width: 100%;
+            padding: .45em .7em; border-radius: .45em; font-size: 1em; cursor: default; white-space: nowrap; }
+    .item svg { width: 1.15em; height: 1.15em; flex: none; }
     .item:hover { background: #0A84FF; color: #fff; }
-    .head { font-size: 11px; font-weight: 600; padding: 4px 9px 5px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .55; }
-    .sep { height: 1px; margin: 3px 6px; }
-    .note { font-size: 12px; padding: 6px 9px; max-width: 240px; white-space: normal; line-height: 1.35; }
-    .ok { font-size: 12.5px; font-weight: 600; padding: 7px 10px; color: #30D158; white-space: nowrap; }
+    .head { font-size: .85em; font-weight: 600; padding: .35em .8em .45em; max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .55; }
+    .sep { height: 1px; margin: .25em .5em; }
+    .note { font-size: .92em; padding: .5em .7em; max-width: 19em; white-space: normal; line-height: 1.35; }
+    .ok { font-size: .95em; font-weight: 600; padding: .55em .8em; color: #30D158; white-space: nowrap; }
 
     /* 1 — glass: dark frosted, like macOS menus in dark mode */
     .glass .tag { background: rgba(30,30,34,.58); color: #fff; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.22), 0 2px 8px rgba(0,0,0,.25); }
@@ -132,29 +133,49 @@
     .light .ok { color: #1f9e44; }
 
     /* 3 — tab: a blue tab standing on the video's top edge; the choices open beside it, also above the video */
-    .tab .tag { border-radius: 7px 7px 0 0; background: rgba(10,132,255,.72); color: #fff; padding: 0 10px 0 5px;
+    .tab .tag { border-radius: .55em .55em 0 0; background: rgba(10,132,255,.72); color: #fff; padding: 0 .75em 0 .38em;
                 box-shadow: inset 0 .5px 0 rgba(255,255,255,.35); }
-    .tab .menu { top: 0; right: var(--tw, 80px); padding: 0 5px 0 0; }
+    .tab .menu { top: 0; right: var(--tw, 80px); padding: 0 .4em 0 0; }
     .tab.on .menu { animation: none; }
-    .tab .list { display: flex; gap: 4px; padding: 0; min-width: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-    .tab .item { height: ${TAG_H}px; padding: 0 10px; border-radius: 7px 7px 0 0; font-size: 12px; font-weight: 600;
+    .tab .list { display: flex; gap: .3em; padding: 0; min-width: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .tab .item { height: 1.75em; padding: 0 .75em; border-radius: .55em .55em 0 0; font-size: .95em; font-weight: 600;
                  background: rgba(24,24,28,.62); color: #fff; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
                  box-shadow: inset 0 .5px 0 rgba(255,255,255,.25); }
     .tab .item:hover { background: rgba(10,132,255,.95); }
-    .tab .item svg { width: 13px; height: 13px; }
+    .tab .item svg { width: 1em; height: 1em; }
     .tab .head, .tab .sep { display: none; }
-    .tab .note, .tab .ok { height: ${TAG_H}px; display: flex; align-items: center; padding: 0 10px; border-radius: 7px 7px 0 0;
+    .tab .note, .tab .ok { height: 1.75em; display: flex; align-items: center; padding: 0 .75em; border-radius: .55em .55em 0 0;
                            background: rgba(24,24,28,.72); color: #fff; white-space: nowrap; max-width: none; }
     .tab .ok { color: #30D158; }
-    .wrap.inside.tab .tag, .wrap.inside.tab .item, .wrap.inside.tab .note, .wrap.inside.tab .ok { border-radius: 7px; }
+    .wrap.inside.tab .tag, .wrap.inside.tab .item, .wrap.inside.tab .note, .wrap.inside.tab .ok { border-radius: .55em; }
   `;
+
+  /// The size of the page's ordinary text (median of a sample of visible text), so Jukto's tag and menu look like
+  /// part of the page. Kept between 11 and 16 px; Chrome's page zoom scales it like the rest of the page.
+  let fsMeasured = false;
+  function pageFontSize() {
+    if (fsMeasured) return fs;
+    fsMeasured = true;
+    const sizes = [];
+    const nodes = document.querySelectorAll('p, li, a, span, td, h1, h2, h3, button, yt-formatted-string');
+    for (let i = 0; i < nodes.length && sizes.length < 60; i += Math.max(1, Math.floor(nodes.length / 120))) {
+      const n = nodes[i];
+      if (!n.firstChild || n.firstChild.nodeType !== 3 || !n.textContent.trim()) continue;
+      const v = parseFloat(getComputedStyle(n).fontSize);
+      if (v > 0) sizes.push(v);
+    }
+    if (!sizes.length) sizes.push(parseFloat(getComputedStyle(document.body || document.documentElement).fontSize) || 13);
+    sizes.sort((a, b) => a - b);
+    fs = Math.min(16, Math.max(11, Math.round(sizes[Math.floor(sizes.length / 2)] * 2) / 2));
+    return fs;
+  }
 
   function ui() {
     if (host) return;
     host = document.createElement('jukto-button');
     host.style.cssText = 'all: initial; position: fixed; top: 0; left: 0; width: 0; height: 0; z-index: 2147483647;';
     root = host.attachShadow({ mode: 'closed' });
-    root.innerHTML = `<style>${CSS}</style><div class="wrap ${look}"><div class="tag" title="Jukto"><img alt=""><span>Jukto</span></div><div class="menu"><div class="list"></div></div></div>`;
+    root.innerHTML = `<style>${CSS}</style><div class="wrap ${look}" style="--fs:${pageFontSize()}px"><div class="tag" title="Jukto — GitHub"><img alt=""><span>Jukto</span></div><div class="menu"><div class="list"></div></div></div>`;
     root.querySelector('img').src = chrome.runtime.getURL('icons/32.png');
     wrap = root.querySelector('.wrap');
     tag = root.querySelector('.tag');
@@ -163,7 +184,11 @@
     tag.addEventListener('pointerenter', () => { clearTimeout(closeTimer); clearTimeout(openTimer); openTimer = setTimeout(openPanel, 90); });
     wrap.addEventListener('pointerleave', () => { clearTimeout(openTimer); closeTimer = setTimeout(() => { closePanel(); hideSoon(900); }, 260); });
     wrap.addEventListener('pointerenter', () => { clearTimeout(closeTimer); clearTimeout(hideTimer); });
-    tag.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); panelOpen ? closePanel() : openPanel(); });
+    // A click on the tag opens Jukto's page on GitHub (the choices already open by pointing at it).
+    tag.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (alive()) chrome.runtime.sendMessage({ type: 'github' }).catch(() => {});
+    });
     // The page and its player never see clicks made on Jukto's tag or menu.
     for (const t of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'dblclick', 'contextmenu', 'touchstart'])
       host.addEventListener(t, (e) => e.stopPropagation());
@@ -183,7 +208,8 @@
     if ((r.width < MIN_W || r.height < MIN_H || r.bottom < 0 || r.top > innerHeight) && !panelOpen) { hide(true); return; }
     const x = Math.min(innerWidth - 4, r.right - (look === 'tab' ? 12 : 0));
     // Above the video's top edge when there is room, so the picture stays clear; otherwise just inside the corner.
-    const lift = look === 'tab' ? TAG_H : TAG_H + GAP;
+    const h = tag.offsetHeight || Math.round(fs * 1.75);
+    const lift = look === 'tab' ? h : h + GAP;
     const inside = r.top - lift < 2;
     const y = inside ? Math.max(2, r.top + 6) : r.top - lift;
     wrap.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;

@@ -18,6 +18,7 @@ struct SettingsView: View {
     @AppStorage(JuktoConstants.Keys.reduceMotion) private var reduceMotion = false
     @AppStorage(JuktoConstants.Keys.appearance) private var appearanceMode = "dark"
     @AppStorage(JuktoConstants.Keys.downloadThreads) private var downloadThreads = JuktoConstants.defaultDownloadThreads
+    @AppStorage(ChromeExtension.lookKey) private var extensionLook = ChromeExtension.Look.glass.rawValue
 
     var body: some View {
         Form {
@@ -71,6 +72,16 @@ struct SettingsView: View {
                 Toggle("Turn off animations (light under the pointer, button glints)", isOn: $reduceMotion)
                 Text("Both also follow System Settings → Accessibility → Display (Reduce transparency, Reduce motion).")
                     .font(.jukto(11)).foregroundStyle(.secondary)
+            }
+            Section("Chrome extension") {
+                Picker("Jukto tag above videos", selection: $extensionLook) {
+                    ForEach(ChromeExtension.Look.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: extensionLook) { _, _ in ChromeExtension.writeSettings() }
+                Text("Glass and Light open a menu under the tag; Tab is a blue tab on the video's top edge with the choices beside it. Chrome shows the new look on the next page you open.")
+                    .font(.jukto(11)).foregroundStyle(.secondary)
+                Button("Add to Chrome…") { ChromeExtension.install() }
             }
             Section("General") {
                 Toggle("Continue unfinished downloads when Jukto opens", isOn: $resumeOnLaunch)

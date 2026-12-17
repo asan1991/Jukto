@@ -1,5 +1,6 @@
 import Foundation
 import VideoToolbox
+import AVFoundation
 
 /// What this Mac itself can play in Finder / QuickTime / Quick Look without any conversion.
 enum MediaSupport {
@@ -9,6 +10,19 @@ enum MediaSupport {
     /// Off by default: a variable frame rate plays fine everywhere; only some video editors want it constant.
     static let fixFrameRateKey = "fixVariableFrameRate"
     static var fixesFrameRate: Bool { UserDefaults.standard.bool(forKey: fixFrameRateKey) }
+
+    /// What QuickTime / Finder / Quick Look themselves (AVFoundation) say about the finished file: playable, and every
+    /// video and sound track decodable on this Mac. Catches files whose codec name looks fine but still don't play,
+    /// such as some Instagram videos.
+    static func playsInQuickTime(_ url: URL) async -> Bool {
+        let asset = AVURLAsset(url: url)
+        guard (try? await asset.load(.isPlayable)) == true else { return false }
+        let tracks = (try? await asset.load(.tracks)) ?? []
+        for t in tracks where t.mediaType == .video || t.mediaType == .audio {
+            if (try? await t.load(.isDecodable)) != true { return false }
+        }
+        return true
+    }
 }
 
 enum FFmpegService {
@@ -39,10 +53,18 @@ enum FFmpegService {
         guard let pr = await probe(input), let vcodec = pr.vcodec else { return input }
         let acodec = pr.acodec
 
-        let videoOK = vcodec == "h264" || vcodec == "hevc" || (vcodec == "av1" && MediaSupport.playsAV1)
+        var videoOK = vcodec == "h264" || vcodec == "hevc" || (vcodec == "av1" && MediaSupport.playsAV1)
         let audioOK = acodec == nil || ["aac", "mp3", "ac3", "eac3", "alac"].contains(acodec ?? "")
         let wrongTag = vcodec == "hevc" && pr.vtag != nil && pr.vtag != "hvc1"
-        if videoOK && audioOK && !wrongTag { return input }
+        if videoOK && audioOK && !wrongTag {
+            if await MediaSupport.playsInQuickTime(input) { return input }
+            // The codec looked playable, but QuickTime can't play the file. Usually it is only the packaging (a
+            // fragmented / streaming MP4): re-wrap it without touching the picture or sound — seconds, no quality
+            // change. Converting the picture stays the very last resort, only if even that doesn't play.
+            if try await rewrapPlays(input, format: format, handle: handle) { return input }
+            videoOK = false
+            JuktoLog.record("convert", "\(vcodec) not playable in QuickTime even re-wrapped, converting")
+        }
         // Above 4K (8K, 16K) a conversion would take hours and often fails: the original is kept as it is.
         // It plays in VLC or IINA (and in QuickTime on Macs that decode AV1, where it never gets here).
         if !videoOK, let h = pr.height, h > 2160 { return input }
@@ -82,6 +104,21 @@ enum FFmpegService {
             try? FileManager.default.removeItem(at: tmp)
         }
         return input     // couldn't convert: keep the original rather than failing the download
+    }
+
+    /// Copies every stream as it is into a fresh, plain (non-fragmented, fast-start) file; keeps it only if QuickTime
+    /// can play that. No re-encoding. Returns true when the input was replaced by the playable re-wrapped file.
+    private static func rewrapPlays(_ input: URL, format: OutputFormat, handle: ProcessHandle) async throws -> Bool {
+        try JuktoEnvironment.ensureExecutable(JuktoEnvironment.ffmpegPath)
+        let tmp = input.deletingLastPathComponent().appendingPathComponent(".jukto-\(UUID().uuidString).\(format.rawValue)")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let args = ["-y", "-i", input.path, "-map", "0:v", "-map", "0:a?", "-c", "copy",
+                    "-movflags", "+faststart", "-nostats", "-loglevel", "error", tmp.path]
+        let code = try await runProcess(JuktoEnvironment.ffmpegPath, args, handle: handle)
+        if handle.isCancelled { throw CancellationError() }
+        guard code == 0, await MediaSupport.playsInQuickTime(tmp) else { return false }
+        _ = try FileManager.default.replaceItemAt(input, withItemAt: tmp)
+        return true
     }
 
     /// If (and only if) the source has a variable frame rate, converts it to constant frame rate at the

@@ -451,12 +451,15 @@ actor YTDLPService {
             let av1 = MediaSupport.playsAV1
             let wantNative = (o.format == .mp4 || o.format == .mov) && lang == nil && !allAudio
                 && (av1 || o.resolution == .best || o.resolution.rawValue <= 1080)
-            let nativeV = av1 ? "bv*[vcodec~='^(avc|h264|hev|hvc|av01)']" : "bv*[vcodec~='^(avc|h264|hev|hvc)']"
+            // Instagram: H.264 / HEVC only and at whatever height it has, because Instagram's AV1 / VP9 files often
+            // don't play in Finder even on Macs that decode AV1, and saving a file that plays as it is beats converting.
+            let instagram = platform == .instagram
+            let nativeV = (av1 && !instagram) ? "bv*[vcodec~='^(avc|h264|hev|hvc|av01)']" : "bv*[vcodec~='^(avc|h264|hev|hvc)']"
             // The playable streams are preferred only when they reach the height asked for (for "Max": the highest the
             // video has). Many YouTube videos have 4K only as VP9: without this, "Max" quietly fell back to the
             // H.264 / AV1 1080p, so the 4K never came down.
             let wanted: Int? = o.resolution == .best ? maxHeight : maxHeight.map { min($0, o.resolution.rawValue) } ?? o.resolution.rawValue
-            let reach = wanted.map { "[height>=\($0)]" } ?? ""
+            let reach = instagram ? "" : (wanted.map { "[height>=\($0)]" } ?? "")
             let native = wantNative ? "\(nativeV)\(reach)+ba[acodec~='^(mp4a|aac)']/\(nativeV)\(reach)+ba/" : ""
             let sel = single + native + merged
             switch o.format {
