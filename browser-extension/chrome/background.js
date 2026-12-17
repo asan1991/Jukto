@@ -152,6 +152,18 @@ async function send(tab, mode, item) {
   return true;
 }
 
+// ---- settings chosen in the Jukto app (it writes jukto-settings.json into this extension's folder) ----
+let settingsCache = null, settingsAt = 0;
+async function appSettings() {
+  if (settingsCache && Date.now() - settingsAt < 3000) return settingsCache;
+  try {
+    const r = await fetch(chrome.runtime.getURL('jukto-settings.json'), { cache: 'no-store' });
+    settingsCache = await r.json();
+  } catch { settingsCache = settingsCache || { buttonStyle: 'glass' }; }
+  settingsAt = Date.now();
+  return settingsCache;
+}
+
 // ---- messages from content.js and the popup ----
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   (async () => {
@@ -166,6 +178,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     } else if (msg.type === 'action' && sender.tab) {
       const item = { ...msg.item, frameId: sender.frameId, frameUrl: sender.url || msg.item.frameUrl };
       reply({ ok: await send(sender.tab, msg.mode, item) });
+    } else if (msg.type === 'settings') {
+      reply(await appSettings());
     } else if (msg.type === 'github') {
       await chrome.tabs.create({ url: 'https://github.com/asan1991/Jukto', index: sender.tab ? sender.tab.index + 1 : undefined });
       reply({ ok: true });

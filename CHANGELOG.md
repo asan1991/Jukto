@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [1.5.1]
 
 ### Changed
-- **Chrome extension 1.1: a small "Jukto" tag above the video.** Instead of a round button on the picture, a translucent macOS-style tag (icon + "Jukto") stands just above the video's top-right corner, so it never covers the picture. Pointing at it opens the choices (no click needed); clicking it opens Jukto on GitHub. Its text is the same size as the page's own text. Three looks, in the popup and in the extension's Options: *Glass (dark)* (default), *Light* and *Tab*.
+- **Chrome extension 1.1: a small "Jukto" tag above the video.** Instead of a round button on the picture, a translucent macOS-style tag (icon + "Jukto") stands just above the video's top-right corner, so it never covers the picture. Pointing at it opens the choices (no click needed); clicking it opens Jukto on GitHub. Its text is the same size as the page's own text. Three looks, chosen in Jukto's **Settings → Chrome extension**: *Glass (dark)* (default), *Light* and *Tab*; Jukto writes the choice into the extension's folder and Chrome uses it on the next page.
 - **Cancel from the menu bar.** Each download in the menu-bar window has an × next to its progress bar.
 - **Videos that QuickTime can't play are converted.** After a download Jukto now asks macOS itself whether Finder / QuickTime can play the file (not only the codec name), so videos such as some from Instagram that looked fine but didn't play are converted too.
 - The extension no longer sends a part of a stream (video without sound, a byte range) as a fallback for sites Jukto reads itself (Instagram, YouTube, TikTok, X, Facebook, Vimeo…).

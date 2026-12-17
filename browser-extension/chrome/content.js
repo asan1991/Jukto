@@ -82,8 +82,8 @@
   const GAP = 5;
   let fs = 13;                     // the page's own text size: the tag and menu match it (see pageFontSize)
 
-  chrome.storage.sync.get({ buttonStyle: 'glass' }).then((v) => { setLook(v.buttonStyle); }).catch(() => {});
-  chrome.storage.onChanged.addListener((c) => { if (c.buttonStyle) setLook(c.buttonStyle.newValue); });
+  // The look is chosen in the Jukto app (Settings → Chrome extension), which writes it into the extension's folder.
+  if (alive()) chrome.runtime.sendMessage({ type: 'settings' }).then((v) => { if (v) setLook(v.buttonStyle); }).catch(() => {});
   function setLook(v) {
     look = ['glass', 'light', 'tab'].includes(v) ? v : 'glass';
     if (wrap) wrap.className = 'wrap ' + look;

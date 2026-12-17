@@ -18,17 +18,6 @@ async function run() {
   const { showButton } = await chrome.storage.sync.get({ showButton: true });
   $('showButton').checked = showButton;
   $('showButton').onchange = (e) => chrome.storage.sync.set({ showButton: e.target.checked });
-  $('lookLabel').textContent = T('look');
-  const { buttonStyle } = await chrome.storage.sync.get({ buttonStyle: 'glass' });
-  const names = { glass: T('lookGlass'), light: T('lookLight'), tab: T('lookTab') };
-  for (const b of document.querySelectorAll('#looks button')) {
-    b.textContent = names[b.dataset.look];
-    b.classList.toggle('sel', b.dataset.look === buttonStyle);
-    b.onclick = () => {
-      chrome.storage.sync.set({ buttonStyle: b.dataset.look });
-      document.querySelectorAll('#looks button').forEach((x) => x.classList.toggle('sel', x === b));
-    };
-  }
   if (!tab) return;
 
   const isWeb = /^https?:/i.test(tab.url || '');
