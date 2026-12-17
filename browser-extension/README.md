@@ -7,6 +7,8 @@ and puts a Jukto button on the video. Click it for a little window with three ch
 - **Download MP3** — only the sound.
 - **Open in Jukto (all options)** — Jukto opens with the link already analysed: resolution, trimming, subtitles, audio tracks, cover.
 
+<p align="center"><img src="../docs/screenshots/chrome-extension.png" width="70%" alt="The Jukto button and its little window on a video"></p>
+
 The same choices are in the toolbar popup (it lists everything the tab has played, including audio-only players)
 and in the right-click menu of any video or audio.
 
