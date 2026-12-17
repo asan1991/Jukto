@@ -24,7 +24,7 @@ public static class Ui
         w.SetResourceReference(Control.ForegroundProperty, "Text");
         w.SetResourceReference(Control.FontFamilyProperty, "UiFont");
         w.UseLayoutRounding = true;
-        TextOptions.SetTextFormattingMode(w, TextFormattingMode.Display);
+        TextOptions.SetTextFormattingMode(w, TextFormattingMode.Ideal);
         Native.StyleWindow(w);
     }
 

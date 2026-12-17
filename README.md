@@ -5,7 +5,7 @@
 <h1 align="center">Jukto</h1>
 
 <p align="center">
-  A small, fast, native macOS video downloader. A clean SwiftUI front-end for <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>.<br>
+  A small, fast, native video downloader for macOS and Windows. A clean front-end for <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>.<br>
   No tracking · small updates, installed in the background.
 </p>
 
@@ -13,7 +13,9 @@
   <a href="https://github.com/asan1991/Jukto/releases/latest/download/Jukto-AppleSilicon.dmg"><img alt="Download for Apple Silicon (M1–M4)" src="https://img.shields.io/badge/Download-Apple%20Silicon%20(M1%E2%80%93M4)-000000?style=for-the-badge&logo=apple&logoColor=white"></a>
   &nbsp;
   <a href="https://github.com/asan1991/Jukto/releases/latest/download/Jukto-Intel.dmg"><img alt="Download for Intel Macs" src="https://img.shields.io/badge/Download-Intel%20Mac-333333?style=for-the-badge&logo=apple&logoColor=white"></a>
-  <br><sub>Always the latest version · macOS 14 or newer · <a href="https://github.com/asan1991/Jukto/releases/latest">all files and checksums</a></sub>
+  &nbsp;
+  <a href="https://github.com/asan1991/Jukto/releases/latest/download/Jukto-Windows-Setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows%2010%2F11-0A84FF?style=for-the-badge&logo=windows&logoColor=white"></a>
+  <br><sub>Always the latest version · macOS 14 or newer · Windows 10/11 (64-bit) · <a href="https://github.com/asan1991/Jukto/releases/latest">all files and checksums</a></sub>
 </p>
 
 <p align="center">
@@ -42,6 +44,16 @@
 - **Universal.** Separate builds for Apple Silicon and Intel Macs; macOS 14 or newer.
 
 ## Install
+
+### Windows
+
+1. Download **Jukto-Windows-Setup.exe** with the button above (or `Jukto-<version>-Windows-Setup.exe` from [Releases](../../releases)).
+2. Run it. It installs for your user only — no administrator rights — and opens Jukto. The installer isn't signed yet, so Windows SmartScreen may say "Windows protected your PC": press **More info → Run anyway**.
+3. Updates: click **Jukto v…** at the bottom of the window. Jukto downloads only the files that changed (usually about a megabyte), checks each against the release's SHA-256 list and restarts.
+
+<p align="center"><img src="docs/screenshots/windows-dark.png" width="80%" alt="Jukto for Windows"></p>
+
+### macOS
 
 1. Download the disk image for your Mac with the buttons above, or from the [Releases](../../releases) page:
    - `Jukto-<version>-AppleSilicon.dmg` — M1 / M2 / M3 / M4 Macs

@@ -4,7 +4,7 @@
         Title="Jukto" Width="920" Height="760" MinWidth="720" MinHeight="560"
         WindowStartupLocation="CenterScreen" Icon="Assets/Jukto.ico"
         Background="{DynamicResource WindowBg}" FontFamily="{DynamicResource UiFont}"
-        Foreground="{DynamicResource Text}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        Foreground="{DynamicResource Text}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal"
         AllowDrop="True">
     <Grid x:Name="Root">
         <Grid.RowDefinitions>

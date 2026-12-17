@@ -56,7 +56,8 @@ $d = "https://github.com/denoland/deno/releases/download/$($pins.DENO_VERSION)/d
 Write-Host "-> deno $($pins.DENO_VERSION)"
 Get-File $d "$tmp/deno.zip"
 Get-File "$d.sha256sum" "$tmp/deno.sha"
-$want = ((Get-Content "$tmp/deno.sha" -Raw).Trim() -split '\s+')[0]
+# Either "<hash>  <file>" or PowerShell's Get-FileHash listing ("Hash      : <HASH>"): take the 64-hex-digit word.
+$want = [regex]::Match((Get-Content "$tmp/deno.sha" -Raw), '\b[0-9a-fA-F]{64}\b').Value
 if ($want.Length -ne 64) { throw 'Bad deno checksum file' }
 Assert-Hash "$tmp/deno.zip" $want
 Expand-Archive "$tmp/deno.zip" -DestinationPath "$tmp/deno" -Force

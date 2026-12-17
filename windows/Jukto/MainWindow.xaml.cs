@@ -52,7 +52,7 @@ public partial class MainWindow : Window
         Closing += (_, _) => { if (_preview) return; s.WindowWidth = ActualWidth; s.WindowHeight = ActualHeight; s.Save(); };
         Closed += (_, _) => { foreach (var i in DownloadManager.Shared.Items.Where(i => i.IsActive).ToList()) i.Handle.Cancel(); };
 
-        if (preview) { Loaded += (_, _) => ShowDesignPreview(); return; }
+        if (preview) { Width = 920; Height = 1010; WindowStartupLocation = WindowStartupLocation.Manual; Left = 0; Top = 0; Loaded += (_, _) => ShowDesignPreview(); return; }
 
         Loaded += async (_, _) =>
         {

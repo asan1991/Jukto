@@ -30,7 +30,10 @@ jobs:
         with:
           global-json-file: windows/global.json
       - name: Build
-        run: dotnet publish windows/Jukto/Jukto.csproj -c Release -r win-x64 --self-contained true -o out
+        shell: bash
+        run: |
+          V="$(sed -n 's/.*MARKETING_VERSION: *"\([^"]*\)".*/\1/p' project.yml | head -1)"
+          dotnet publish windows/Jukto/Jukto.csproj -c Release -r win-x64 --self-contained true -p:Version="$V" -o out
       - name: Photograph the window (dark and light)
         shell: pwsh
         run: |
