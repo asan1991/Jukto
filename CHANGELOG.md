@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [1.5.1]
 
 ### Changed
-- **Chrome extension 1.1: a small "Jukto" tag above the video.** Instead of a round button on the picture, a translucent macOS-style tag (icon + "Jukto") stands just above the video's top-right corner, so it never covers the picture. Pointing at it opens the choices (no click needed). Three looks in the extension's popup: *Tab* (default; the choices open beside it, above the video), *Glass* and *Light* (a macOS menu).
+- **Chrome extension 1.1: a small "Jukto" tag above the video.** Instead of a round button on the picture, a translucent macOS-style tag (icon + "Jukto") stands just above the video's top-right corner, so it never covers the picture. Pointing at it opens the choices (no click needed); clicking it opens Jukto on GitHub. Its text is the same size as the page's own text. Three looks, in the popup and in the extension's Options: *Glass (dark)* (default), *Light* and *Tab*.
+- **Cancel from the menu bar.** Each download in the menu-bar window has an × next to its progress bar.
+- **Videos that QuickTime can't play are converted.** After a download Jukto now asks macOS itself whether Finder / QuickTime can play the file (not only the codec name), so videos such as some from Instagram that looked fine but didn't play are converted too.
+- The extension no longer sends a part of a stream (video without sound, a byte range) as a fallback for sites Jukto reads itself (Instagram, YouTube, TikTok, X, Facebook, Vimeo…).
 - **The save folder shows only finished files.** Pieces, separate video/audio streams and partial files are kept in a hidden folder next to them and removed when the download ends (leftovers from interrupted downloads after 3 days).
 - **No more MKV.** When YouTube's usual ways fail, the last resort now saves an MP4 (or MOV / WebM, as chosen) instead of MKV, and Jukto makes it playable in QuickTime as usual.
 

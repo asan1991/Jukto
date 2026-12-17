@@ -101,15 +101,27 @@ struct MenuBarView: View {
 
 private struct MiniRow: View {
     @ObservedObject var item: DownloadItem
+    @EnvironmentObject var downloads: DownloadViewModel
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(item.metadata.title).font(.jukto(11)).lineLimit(1)
-                Spacer()
-                Text(item.status == .queued ? "Queued" : String(format: "%.0f%%", item.progress * 100))
-                    .font(.juktoMono(11)).foregroundStyle(.secondary)
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(item.metadata.title).font(.jukto(11)).lineLimit(1)
+                    Spacer()
+                    Text(item.status == .queued ? "Queued" : String(format: "%.0f%%", item.progress * 100))
+                        .font(.juktoMono(11)).foregroundStyle(.secondary)
+                }
+                GlassProgressBar(value: item.progress, tint: item.status == .compressing ? .juktoLavender : .accentColor, height: 4)
             }
-            GlassProgressBar(value: item.progress, tint: item.status == .compressing ? .juktoLavender : .accentColor, height: 4)
+            // Cancel this download right from the menu bar.
+            Button { downloads.cancel(item) } label: {
+                Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).frame(width: 18, height: 18)
+                    .background(Circle().fill(Color.primary.opacity(0.08)))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help("Cancel this download")
         }
     }
 }

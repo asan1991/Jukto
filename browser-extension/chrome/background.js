@@ -82,7 +82,7 @@ chrome.webRequest.onHeadersReceived.addListener(
     }
     // HLS: later .m3u8 requests are usually the variant playlists of the first (master) one; keep the first.
     getTab(d.tabId).then((s) => {
-      const base = d.url.split('#')[0];
+      const base = stripRange(d.url.split('#')[0]);
       if (s.streams.some((x) => x.url === base)) return;
       s.streams.push({ url: base, kind: c.kind, frameId: d.frameId, t: Date.now() });
       if (s.streams.length > MAX_STREAMS) s.streams.shift();
@@ -98,7 +98,20 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
 });
 chrome.tabs.onRemoved.addListener((tabId) => { mem.delete(tabId); chrome.storage.session.remove(key(tabId)).catch(() => {}); });
 
+/// Instagram/Facebook players fetch one file in byte ranges (?bytestart=…&byteend=…): keep the whole file's address.
+function stripRange(u) {
+  try {
+    const x = new URL(u);
+    for (const k of ['bytestart', 'byteend', 'range']) x.searchParams.delete(k);
+    return x.toString();
+  } catch { return u; }
+}
+
 // ---- building the link for Jukto ----
+// On these sites the page itself is what Jukto reads (with its sign-in if needed); a stream the player fetched there
+// is only one part (video without sound, or a slice), so it is never sent as a fallback.
+const READS_PAGE = /(^|\.)(youtube\.com|youtu\.be|instagram\.com|facebook\.com|fb\.watch|tiktok\.com|twitter\.com|x\.com|reddit\.com|vimeo\.com|vk\.com|twitch\.tv)$/i;
+
 const isWeb = (u) => typeof u === 'string' && /^https?:\/\//i.test(u);
 
 /// The stream to fall back on for a media element whose src is a blob: (or nothing).
@@ -123,7 +136,10 @@ async function target(tab, item) {
   const frameUrl = item?.frameUrl;
   // An embedded player (YouTube/Vimeo embed…) is best read from its own address; otherwise the tab's page.
   const page = isWeb(frameUrl) && (item.frameId || item.ownPage) ? frameUrl : (isWeb(tab.url) ? tab.url : frameUrl);
-  const media = isWeb(item?.src) ? item.src
+  let host = '';
+  try { host = new URL(page).hostname; } catch {}
+  const media = READS_PAGE.test(host) ? undefined
+    : isWeb(item?.src) ? item.src
     : item?.ownPage ? undefined : bestStream(s, item?.frameId ?? 0, item?.kind === 'audio');
   return { page, media, title: item?.title || tab.title };
 }
@@ -150,6 +166,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     } else if (msg.type === 'action' && sender.tab) {
       const item = { ...msg.item, frameId: sender.frameId, frameUrl: sender.url || msg.item.frameUrl };
       reply({ ok: await send(sender.tab, msg.mode, item) });
+    } else if (msg.type === 'github') {
+      await chrome.tabs.create({ url: 'https://github.com/asan1991/Jukto', index: sender.tab ? sender.tab.index + 1 : undefined });
+      reply({ ok: true });
     } else if (msg.type === 'state') {
       const s = await getTab(msg.tabId);
       reply({ media: s.media, streams: s.streams });

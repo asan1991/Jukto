@@ -19,7 +19,7 @@ async function run() {
   $('showButton').checked = showButton;
   $('showButton').onchange = (e) => chrome.storage.sync.set({ showButton: e.target.checked });
   $('lookLabel').textContent = T('look');
-  const { buttonStyle } = await chrome.storage.sync.get({ buttonStyle: 'tab' });
+  const { buttonStyle } = await chrome.storage.sync.get({ buttonStyle: 'glass' });
   const names = { glass: T('lookGlass'), light: T('lookLight'), tab: T('lookTab') };
   for (const b of document.querySelectorAll('#looks button')) {
     b.textContent = names[b.dataset.look];

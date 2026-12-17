@@ -10,8 +10,9 @@ three choices:
 
 <p align="center"><img src="../docs/screenshots/chrome-extension.png" width="70%" alt="The Jukto tag above a video, with its choices"></p>
 
-The tag has three looks, switched in the toolbar popup: **Tab** (default: a blue tab on the video's top edge, the
-choices open beside it), **Glass** and **Light** (a macOS-style menu).
+The tag has three looks, switched in the toolbar popup or the extension's Options: **Glass (dark)** (default) and
+**Light** (a macOS-style menu), and **Tab** (a blue tab on the video's top edge, the choices open beside it). Its text
+follows the size of the page's own text. A click on the tag opens Jukto on GitHub.
 
 The same choices are in the toolbar popup (it lists everything the tab has played, including audio-only players)
 and in the right-click menu of any video or audio.
