@@ -12,6 +12,13 @@ enum JuktoConstants {
     static let keychainService = "app.jukto.Jukto"
 
     static let maxConcurrentDownloads = 2
+    /// Parallel connections per download (yt-dlp -N): Settings → Speed, 1…30.
+    static let maxDownloadThreads = 30
+    static let defaultDownloadThreads = 16
+    static var downloadThreads: Int {
+        let n = UserDefaults.standard.integer(forKey: Keys.downloadThreads)
+        return min(max(n == 0 ? defaultDownloadThreads : n, 1), maxDownloadThreads)
+    }
     static let cardRadius: CGFloat = 18
     static let smallRadius: CGFloat = 12
     static let darkWindowAlpha: CGFloat = 0.95
@@ -49,6 +56,7 @@ enum JuktoConstants {
         static let resumeOnLaunch = "resumeOnLaunch"
         static let opaqueWindow = "opaqueWindow"      // Settings → Appearance: no see-through glass
         static let reduceMotion = "reduceMotion"      // Settings → Appearance: no hover / press animations
+        static let downloadThreads = "downloadThreads" // Settings → Speed: parallel connections per download, 1…30
     }
 
     /// Never use Bundle.main.path(forResource:ofType:) — it can't see the bin/ folder reference.

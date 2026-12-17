@@ -17,6 +17,7 @@ struct SettingsView: View {
     @AppStorage(JuktoConstants.Keys.opaqueWindow) private var opaqueWindow = false
     @AppStorage(JuktoConstants.Keys.reduceMotion) private var reduceMotion = false
     @AppStorage(JuktoConstants.Keys.appearance) private var appearanceMode = "dark"
+    @AppStorage(JuktoConstants.Keys.downloadThreads) private var downloadThreads = JuktoConstants.defaultDownloadThreads
 
     var body: some View {
         Form {
@@ -35,6 +36,19 @@ struct SettingsView: View {
                 Text(MediaSupport.playsAV1
                      ? "Downloads are saved ready to play in Finder and QuickTime (H.264, HEVC or AV1 — this Mac plays AV1), with no conversion."
                      : "Downloads are saved ready to play in Finder and QuickTime (H.264 or HEVC), with no conversion. Only 1440p and above from sites that offer them just as VP9 / AV1 (like YouTube) still need converting on this Mac.")
+                    .font(.jukto(11)).foregroundStyle(.secondary)
+            }
+            Section("Speed") {
+                LabeledContent("Parallel connections") {
+                    HStack {
+                        Slider(value: Binding(get: { Double(min(max(downloadThreads, 1), JuktoConstants.maxDownloadThreads)) },
+                                              set: { downloadThreads = Int($0.rounded()) }),
+                               in: 1...Double(JuktoConstants.maxDownloadThreads), step: 1)
+                            .frame(width: 150)
+                        Text("\(min(max(downloadThreads, 1), JuktoConstants.maxDownloadThreads))").monospacedDigit().frame(width: 28, alignment: .trailing)
+                    }
+                }
+                Text("Each download is fetched in pieces over this many connections at once (up to 30). YouTube videos are split into 10 MB pieces; other sites use their own stream pieces. If a site answers \"too many requests\", Jukto continues that download with 4 connections.")
                     .font(.jukto(11)).foregroundStyle(.secondary)
             }
             Section("Appearance") {

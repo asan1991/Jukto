@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.5.0]
+
+### Added
+- **Faster downloads: up to 30 connections per download.** Settings → Speed → Parallel connections (1–30, 16 by default). YouTube videos are now fetched as 10 MB pieces in parallel (before, a YouTube video came over a single connection); sites that stream in pieces (HLS / DASH) use the same number of connections.
+- If a site answers "too many requests" (HTTP 403 / 429), Jukto continues that download with 4 connections instead of failing.
+
+### Changed
+- Trimmed clips that are streamed through ffmpeg still use one connection (ffmpeg reads one continuous stream).
+
 ## [1.4.2]
 
 ### Fixed
