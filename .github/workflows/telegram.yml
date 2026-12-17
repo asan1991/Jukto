@@ -43,7 +43,7 @@ jobs:
         if: env.SKIP != '1'
         run: |
           mkdir dist
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D dist -p 'Jukto-*-*.dmg' -p '*.sha256'
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D dist -p 'Jukto-*-*.dmg' -p 'Jukto-*-Windows-Setup.exe' -p '*.sha256'
           ls -lh dist
       - name: Start a local Bot API server (uploads up to 2 GB)
         if: env.SKIP != '1' && env.API_ID != '' && env.API_HASH != ''
@@ -67,14 +67,16 @@ jobs:
 
           Apple Silicon (M1–M4): Jukto-$VERSION-AppleSilicon.dmg
           Intel: Jukto-$VERSION-Intel.dmg
+          $( [ -f dist/Jukto-"$VERSION"-Windows-Setup.exe ] && echo "Windows 10/11: Jukto-$VERSION-Windows-Setup.exe" )
 
           SHA-256:
-          $(cd dist && cat Jukto-"$VERSION"-*.dmg.sha256 2>/dev/null || cat Jukto-"$VERSION".sha256)"
+          $(cd dist && cat Jukto-"$VERSION"-*.dmg.sha256 2>/dev/null || cat Jukto-"$VERSION".sha256)
+          $(cd dist && grep -h 'Setup.exe' Jukto-"$VERSION"-Windows.sha256 2>/dev/null)"
           TEXT="$(printf '%s\n' "$TEXT" | sed 's/^          //')"
           send sendMessage --form-string chat_id="$CHAT_ID" --form-string text="$TEXT" \
             --form-string disable_web_page_preview=true
 
-          for f in dist/Jukto-"$VERSION"-AppleSilicon.dmg dist/Jukto-"$VERSION"-Intel.dmg; do
+          for f in dist/Jukto-"$VERSION"-AppleSilicon.dmg dist/Jukto-"$VERSION"-Intel.dmg dist/Jukto-"$VERSION"-Windows-Setup.exe; do
             [ -f "$f" ] || continue
             SIZE=$(stat -c %s "$f")
             if [ "$API" = "https://api.telegram.org" ] && [ "$SIZE" -gt 50000000 ]; then

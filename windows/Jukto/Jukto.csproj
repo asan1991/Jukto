@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Jukto for Windows: a WPF front-end for yt-dlp / ffmpeg / deno (the tools live next to Jukto.exe in bin\).
+       The version comes from the release tag (-p:Version=1.6.0 in windows/scripts/make-release.ps1);
+       a local build without it is 0.0.0. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>false</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Jukto</AssemblyName>
+    <RootNamespace>Jukto</RootNamespace>
+    <ApplicationIcon>Assets\Jukto.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>Jukto</Product>
+    <Company>asan_djantaliev</Company>
+    <Copyright>Made by @asan_djantaliev</Copyright>
+    <Version Condition="'$(Version)' == ''">0.0.0</Version>
+    <!-- Same input → same output: the in-app patch then carries only the files that really changed. -->
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=C:\src\Jukto</PathMap>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Shared with the Mac app: fonts, QR codes, logo (kept in one place). -->
+    <Resource Include="..\..\Jukto\Resources\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" />
+    <Resource Include="..\..\Jukto\Assets.xcassets\MBankQR.imageset\Mbank.jpg" Link="Assets\Mbank.jpg" />
+    <Resource Include="..\..\Jukto\Assets.xcassets\USDTQR.imageset\USDT.jpg" Link="Assets\USDT.jpg" />
+    <Resource Include="..\..\Jukto\Assets.xcassets\AppIcon.appiconset\icon_128x128@2x.png" Link="Assets\Logo.png" />
+    <Resource Include="Assets\Jukto.ico" />
+  </ItemGroup>
+
+</Project>

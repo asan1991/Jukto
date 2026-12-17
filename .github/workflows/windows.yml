@@ -1,0 +1,98 @@
+name: Windows
+
+# Jukto for Windows (windows/): on every branch push and pull request that touches it —
+#   build      compiles the app and photographs it (dark + light, sample data, no network) → branch windows-shots
+#   package    builds two test releases (1.5.98 → 1.5.99) with installer + patch exactly like the Release workflow,
+#              installs the first, then updates it with the second's patch the way the in-app update does,
+#              and checks every installed file afterwards. The 1.5.99 installer is kept as a workflow artifact.
+on:
+  push:
+    branches-ignore: [main, windows-shots, design-shots]
+    paths: ["windows/**", "browser-extension/**", "scripts/components.lock", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["windows/**", "browser-extension/**", "scripts/components.lock", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: windows/global.json
+      - name: Build
+        run: dotnet publish windows/Jukto/Jukto.csproj -c Release -r win-x64 --self-contained true -o out
+      - name: Photograph the window (dark and light)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          foreach ($t in 'dark', 'light') {
+            $a = @('--design-preview', '--screenshot', "$PWD\shots\windows-$t.png")
+            if ($t -eq 'light') { $a += '--light' }
+            $p = Start-Process -FilePath out\Jukto.exe -ArgumentList $a -PassThru
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Jukto didn't finish the $t screenshot" }
+          }
+          Get-ChildItem shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-screenshots
+          path: shots
+      - name: Publish the pictures on the windows-shots branch
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          cd shots
+          git init -q -b windows-shots
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "Windows screenshots of ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" windows-shots
+
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: windows/global.json
+      - name: Build test release 1.5.98
+        shell: pwsh
+        run: ./windows/scripts/make-release.ps1 -Version 1.5.98 -OutDir d98 -Repo ''
+      - name: Build test release 1.5.99 (patch against 1.5.98)
+        shell: pwsh
+        run: ./windows/scripts/make-release.ps1 -Version 1.5.99 -OutDir d99 -Repo '' -PrevManifest d98/Jukto-1.5.98-Windows-update.json
+      - name: Install 1.5.98, then update it to 1.5.99 with the patch
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath d98\Jukto-1.5.98-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait
+          if ($p.ExitCode) { throw "installer exit $($p.ExitCode)" }
+          $app = "$env:LOCALAPPDATA\Programs\Jukto\Jukto.exe"
+          if (-not (Test-Path $app)) { throw 'Jukto.exe not installed' }
+          Start-Sleep 5   # the installer opens Jukto: the patch is applied while it runs, as it is for real
+          $before = (Get-Item $app).VersionInfo.ProductVersion
+          $t = Start-Process -FilePath $app -ArgumentList '--test-update', "$PWD\d99" -PassThru -Wait
+          Get-Content d99\update-test.txt
+          $after = (Get-Item $app).VersionInfo.ProductVersion
+          Write-Host "Installed version: $before -> $after"
+          Get-Process Jukto -ErrorAction SilentlyContinue | Stop-Process -Force
+          if ($t.ExitCode) { throw "update test failed ($($t.ExitCode))" }
+          (Get-Item d99\Jukto-1.5.99-Windows-patch.zip).Length / 1MB | ForEach-Object { 'Patch size: {0:N2} MB' -f $_ }
+          (Get-Item d99\Jukto-1.5.99-Windows-Setup.exe).Length / 1MB | ForEach-Object { 'Installer size: {0:N1} MB' -f $_ }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jukto-windows-test-installer
+          path: |
+            d99/Jukto-1.5.99-Windows-Setup.exe
+            d99/Jukto-1.5.99-Windows-update.json
+            d99/update-test.txt
