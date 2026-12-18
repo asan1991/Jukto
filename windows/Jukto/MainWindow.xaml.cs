@@ -653,23 +653,18 @@ public partial class MainWindow : Window
     }
 
     /// Renders the window (its rounded frame and shadow on a transparent background) with the content at 920×1010,
-    /// whatever the screen size (CI runners have a 1024×768 screen).
+    /// whatever the screen size (CI runners have a 1024×768 screen): the frame is taken out of the window first, so
+    /// the window's own layout (limited to the screen) can't size it again.
     private void SaveScreenshot(string path)
     {
         const double W = 920, H = 1010, M = 12, scale = 2.0;
         double fw = W + 2 * M, fh = H + 2 * M;
-        // (no UpdateLayout: it would lay the frame out again at the window's real, screen-limited size)
+        Content = null;
         Frame.Measure(new Size(fw, fh));
         Frame.Arrange(new Rect(0, 0, fw, fh));
+        Frame.UpdateLayout();
         var rtb = new RenderTargetBitmap((int)(fw * scale), (int)(fh * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-        var v = new DrawingVisual();
-        using (var dc = v.RenderOpen())
-        {
-            dc.DrawRectangle(new VisualBrush(Frame) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top,
-                                                      ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(-M, -M, fw, fh) },
-                             null, new Rect(0, 0, fw, fh));
-        }
-        rtb.Render(v);
+        rtb.Render(Frame);    // at its 12 px margin: the shadow fits around it
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(rtb));
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
