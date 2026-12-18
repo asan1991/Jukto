@@ -18,7 +18,7 @@ public sealed class ReportWindow : Window
         Ui.Setup(this, "Report a Problem", 560);
         if (crash is { } c) { _report.crashName = c.name; _report.crashSummary = c.summary; _report.crashLog = c.log; }
 
-        var stack = new StackPanel { Margin = new Thickness(22) };
+        var stack = new StackPanel { Margin = new Thickness(22, 2, 22, 22) };
         stack.Children.Add(Ui.Text(crash != null ? "Jukto quit unexpectedly" : "Report a problem", 17, FontWeights.Bold));
         var intro = Ui.Text("Tell what happened. The report holds your Windows version, Jukto's version and (if you like) Jukto's recent events — no links, no file names.",
                             12.5, brush: "TextSecondary");

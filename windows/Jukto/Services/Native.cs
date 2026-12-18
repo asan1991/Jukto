@@ -37,4 +37,33 @@ public static class Native
     }
 
     private static void OnInit(object? sender, EventArgs e) { if (sender is Window w) StyleWindow(w); }
+
+    // MARK: maximizing a window that draws its own frame
+    [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MINMAXINFO { public POINT Reserved, MaxSize, MaxPosition, MinTrackSize, MaxTrackSize; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct MONITORINFO { public int Size; public RECT Monitor, Work; public uint Flags; }
+
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
+
+    /// WM_GETMINMAXINFO: a maximized window fills the monitor's work area (not over the taskbar).
+    public static void FitMaximized(IntPtr hwnd, IntPtr lParam)
+    {
+        try
+        {
+            var mon = MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
+            var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
+            if (mon == IntPtr.Zero || !GetMonitorInfo(mon, ref info)) return;
+            var mmi = Marshal.PtrToStructure<MINMAXINFO>(lParam);
+            mmi.MaxPosition.X = info.Work.Left - info.Monitor.Left;
+            mmi.MaxPosition.Y = info.Work.Top - info.Monitor.Top;
+            mmi.MaxSize.X = info.Work.Right - info.Work.Left;
+            mmi.MaxSize.Y = info.Work.Bottom - info.Work.Top;
+            Marshal.StructureToPtr(mmi, lParam, false);
+        }
+        catch { }
+    }
 }

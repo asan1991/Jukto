@@ -68,6 +68,11 @@ enum BrowserLink {
 
     static func open(_ url: URL) {
         guard let req = parse(url) else { return }
+        handle(req)
+    }
+
+    /// A request from the extension, by a jukto:// link or through the local bridge (BrowserBridge).
+    static func handle(_ req: Request) {
         let state = AppState.shared
         state.monitor.markHandled()                       // the same link on the clipboard isn't analysed twice
         switch req.mode {
@@ -115,11 +120,14 @@ enum BrowserLink {
         state.downloads.showPreparing(row, note: "Reading the page…")
         Task { @MainActor in
             do {
-                let md = try await YTDLPService.shared.fetchMetadata(for: req.page)
+                // the page is often already being read: the pointer rested on the Jukto tag before the click
+                let md = try await Prefetch.task(for: req.page).value
+                Prefetch.forget(req.page)
                 state.downloads.dropPreparing(row)
                 if row.handle.isCancelled { return }              // cancelled while the page was read
                 state.downloads.enqueue(md, options: opts, directory: dir)
             } catch {
+                Prefetch.forget(req.page)
                 state.downloads.dropPreparing(row)
                 if row.handle.isCancelled { return }
                 if case JuktoError.authRequired(_, _) = error {

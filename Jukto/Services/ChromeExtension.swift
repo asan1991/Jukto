@@ -24,7 +24,11 @@ enum ChromeExtension {
     /// disk), so writing it there is how Jukto's settings reach the extension.
     static func writeSettings() {
         guard FileManager.default.fileExists(atPath: installFolder.path) else { return }
-        let json = #"{"buttonStyle":"\#(look.rawValue)"}"# + "\n"
+        // look of the tag, and the token + port of Jukto's local bridge (BrowserBridge)
+        var settings: [String: Any] = ["buttonStyle": look.rawValue, "token": BrowserBridge.token]
+        if let p = BrowserBridge.port { settings["port"] = Int(p) }
+        guard let data = try? JSONSerialization.data(withJSONObject: settings, options: [.sortedKeys]),
+              let json = String(data: data, encoding: .utf8).map({ $0 + "\n" }) else { return }
         try? json.data(using: .utf8)?.write(to: installFolder.appendingPathComponent("jukto-settings.json"), options: .atomic)
     }
 

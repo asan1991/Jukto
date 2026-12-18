@@ -4,13 +4,17 @@
 //   1. content.js reports every <video>/<audio> that loads or plays (its page/frame address, its src, DRM state);
 //   2. webRequest sees the media the page downloads (mp4, webm, mp3, m4a, HLS .m3u8, DASH .mpd), which is the
 //      only way to know the real stream when a player feeds the <video> from a blob: (MediaSource).
-// A click (on the button over the video, in the popup or in the context menu) becomes a jukto:// link that the
-// Jukto app opens: jukto://download?url=<page>&mode=best|mp3&media=<stream>&title=…  or  jukto://open?url=…
+// A click (on the button over the video, in the popup or in the context menu) goes straight to the running Jukto
+// through its local bridge (http://127.0.0.1:47130, with the secret token Jukto wrote into jukto-settings.json):
+// no "Open Jukto?" question, no window coming up. When Jukto isn't running, it becomes a jukto:// link instead,
+// which starts it: jukto://download?url=<page>&mode=best|mp3&media=<stream>&title=…  or  jukto://open?url=…
 
 const MAX_STREAMS = 30;
 const MIN_VIDEO_BYTES = 300 * 1024;        // smaller responses are player segments, previews or sounds of the page
 const MIN_AUDIO_BYTES = 64 * 1024;
 const SKIP_HOSTS = /(^|\.)(googlevideo\.com|doubleclick\.net|googlesyndication\.com|googleadservices\.com)$/i;
+// video ads played before the real video (Google IMA / DoubleClick): never the stream to download
+const ADS = /dclk_video_ads|\/pagead\/|imasdk\.googleapis\.com|(^|[/.])doubleclick\.net\//i;
 const SEGMENT = /(\.ts|\.m4s|\.aac|\.vtt|\.webvtt|\.key)(\?|$)|[/_-](seg|segment|chunk|frag|fragment)[-_]?\d+|init\.mp4/i;
 const MANIFEST_TYPES = {
   'application/vnd.apple.mpegurl': 'hls', 'application/x-mpegurl': 'hls', 'audio/mpegurl': 'hls',
@@ -72,7 +76,7 @@ chrome.webRequest.onHeadersReceived.addListener(
     if (d.tabId < 0 || !/^https?:/.test(d.url)) return;
     let host = '';
     try { host = new URL(d.url).hostname; } catch { return; }
-    if (SKIP_HOSTS.test(host) || SEGMENT.test(d.url)) return;
+    if (SKIP_HOSTS.test(host) || SEGMENT.test(d.url) || ADS.test(d.url)) return;
     const c = classify(d.url, header(d.responseHeaders, 'content-type'));
     if (!c) return;
     if (c.kind === 'video' || c.kind === 'audio') {
@@ -134,8 +138,10 @@ function juktoLink(mode, { page, media, title }) {
 async function target(tab, item) {
   const s = await getTab(tab.id);
   const frameUrl = item?.frameUrl;
-  // An embedded player (YouTube/Vimeo embed…) is best read from its own address; otherwise the tab's page.
-  const page = isWeb(frameUrl) && (item.frameId || item.ownPage) ? frameUrl : (isWeb(tab.url) ? tab.url : frameUrl);
+  // In a feed, the post the video belongs to (found by content.js); an embedded player (YouTube/Vimeo embed…)
+  // is best read from its own address; otherwise the tab's page.
+  const page = isWeb(item?.link) ? item.link
+    : isWeb(frameUrl) && (item.frameId || item.ownPage) ? frameUrl : (isWeb(tab.url) ? tab.url : frameUrl);
   let host = '';
   try { host = new URL(page).hostname; } catch {}
   const media = READS_PAGE.test(host) ? undefined
@@ -147,9 +153,37 @@ async function target(tab, item) {
 async function send(tab, mode, item) {
   const t = await target(tab, item);
   if (!t.page && !t.media) return false;
-  // Opening an external app link from the extension: Chrome asks once ("Open Jukto?"), the page stays as it is.
+  if (await bridge('download', { mode, url: t.page || t.media, media: t.media !== t.page ? t.media : undefined, title: t.title?.slice(0, 200) })) return true;
+  // Jukto isn't running: the jukto:// link starts it (Chrome asks once, "Open Jukto?"); the page stays as it is.
   await chrome.tabs.update(tab.id, { url: juktoLink(mode, t) });
   return true;
+}
+
+// ---- the running Jukto's local bridge ----
+const BRIDGE_PORTS = [47130, 47131, 47132];
+async function bridge(path, body, timeout = 900) {
+  const cfg = await appSettings();
+  if (!cfg.token) return false;                       // an older Jukto: links only
+  const ports = cfg.port ? [cfg.port, ...BRIDGE_PORTS.filter((p) => p !== cfg.port)] : BRIDGE_PORTS;
+  for (const port of ports) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeout);
+    try {
+      const r = await fetch(`http://127.0.0.1:${port}/v1/${path}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store',
+        body: JSON.stringify({ ...body, token: cfg.token }), signal: ctl.signal
+      });
+      if (r.ok) return (await r.json()).ok === true;
+      if (r.status === 403) continue;                  // another program (or another Jukto) on this port
+    } catch { /* nothing listening */ } finally { clearTimeout(timer); }
+  }
+  return false;
+}
+
+/// The pointer is on the Jukto tag: the running Jukto starts reading the page now (never starts Jukto by itself).
+async function prepare(tab, item) {
+  const t = await target(tab, item);
+  if (t.page) await bridge('prepare', { url: t.page, media: t.media }, 600);
 }
 
 // ---- settings chosen in the Jukto app (it writes jukto-settings.json into this extension's folder) ----
@@ -178,6 +212,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     } else if (msg.type === 'action' && sender.tab) {
       const item = { ...msg.item, frameId: sender.frameId, frameUrl: sender.url || msg.item.frameUrl };
       reply({ ok: await send(sender.tab, msg.mode, item) });
+    } else if (msg.type === 'prepare' && sender.tab) {
+      const item = { ...msg.item, frameId: sender.frameId, frameUrl: sender.url || msg.item.frameUrl };
+      prepare(sender.tab, item).catch(() => {});
+      reply({ ok: true });
     } else if (msg.type === 'settings') {
       reply(await appSettings());
     } else if (msg.type === 'github') {

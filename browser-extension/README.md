@@ -1,6 +1,6 @@
 # Jukto for Chrome
 
-A small Chrome extension that works with the Jukto app for macOS. It notices the video or audio that plays on a page
+A small Chrome extension that works with the Jukto app for macOS and Windows. It notices the video or audio that plays on a page
 and puts a small translucent **Jukto** tag just above the video (it never covers the picture). Point at the tag for
 three choices:
 
@@ -26,11 +26,12 @@ up to date with each Jukto update (Chrome picks it up when it restarts).
 
 By hand:
 
-1. Install Jukto 1.5.0 or newer (it understands `jukto://` links) and open it once.
+1. Install Jukto 1.5.0 or newer (it understands `jukto://` links) and open it once. With Jukto 1.7.0 or newer, clicks go
+   straight to the running app (see below).
 2. Download `Jukto-Chrome-Extension.zip` from the [latest release](https://github.com/asan1991/Jukto/releases/latest) and unzip it
    (or use the `browser-extension/chrome` folder of this repository).
 3. In Chrome open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose the unzipped folder.
-4. The first time you click a choice Chrome asks *"Open Jukto?"*. Tick *Always allow* and press **Open**.
+4. When Jukto isn't running, the first click makes Chrome ask *"Open Jukto?"*: tick *Always allow* and press **Open**.
 
 Works in Chrome, Edge, Brave, Arc, Vivaldi and other Chromium browsers (version 111 or newer).
 
@@ -38,12 +39,20 @@ Works in Chrome, Edge, Brave, Arc, Vivaldi and other Chromium browsers (version 
 
 - `content.js` runs in every page and frame. It watches `play`/`loadedmetadata` events and the pointer, so a page with no
   video costs nothing. It reports each `<video>`/`<audio>` (its address, `src`, size and whether it is DRM-protected).
+  Players inside web components (shadow DOM, open or closed) are found too. In a feed (Instagram, X, Facebook, TikTok,
+  Reddit, YouTube, VK, Twitch, BBC) it walks up from the video to the nearest part of the page that links to exactly one
+  post, and sends that post's address, because the feed's own address is not a video.
 - `background.js` also watches the page's network traffic for media (MP4, WebM, MP3, M4A, HLS `.m3u8`, DASH `.mpd`).
   That is how it finds the real stream when a player feeds the video from a `blob:` address.
-- A choice becomes a link such as
-  `jukto://download?url=<page>&mode=best&media=<stream>&title=<title>` (or `jukto://open?url=…`).
-  Jukto first reads the **page** with yt-dlp (best quality, every format); only if that fails does it download the
-  **stream** the page played, with the page as Referer — the same fallback as Jukto's own page browser.
+- A choice goes to the running Jukto through its local bridge: `POST http://127.0.0.1:47130/v1/download` with
+  `{mode, url, media, title}` and a secret token. Jukto writes the token and its port into `jukto-settings.json` in the
+  extension's folder (web pages can't read it), and accepts only requests that carry it and come from an extension.
+  When the pointer rests on the tag, `/v1/prepare` lets Jukto start reading the page before the click.
+- When Jukto isn't running, the choice becomes a link instead, such as
+  `jukto://download?url=<page>&mode=best&media=<stream>&title=<title>` (or `jukto://open?url=…`), which starts Jukto.
+- Either way Jukto first reads the **page** with yt-dlp (best quality, every format); only if that fails does it
+  download the **stream** the page played, with the page as Referer — the same fallback as Jukto's own page browser.
+  Video ads (Google IMA / DoubleClick) are never taken as the stream.
 
 ## Limits
 

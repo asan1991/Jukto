@@ -59,7 +59,8 @@ public sealed class DownloadOptions
     }
 }
 
-public sealed record ProgressUpdate(double? Fraction, string Speed, string Eta, string Size);
+/// Phase: null while downloading, else what is being done to the file ("Trimming").
+public sealed record ProgressUpdate(double? Fraction, string Speed, string Eta, string Size, string? Phase = null);
 
 public static class Format
 {

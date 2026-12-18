@@ -94,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             state.downloads.resumePending()          // continue what was not finished last time
             AppInstaller.rearmLeftover()             // an update downloaded last time but not yet installed
             ChromeExtension.refreshIfInstalled()     // a newer extension came with this Jukto
+            BrowserBridge.start()                    // clicks in the browser reach Jukto directly (127.0.0.1)
             let saveDir = state.main.saveDirectory
             DispatchQueue.global(qos: .utility).async { YTDLPService.removeStaleLeftovers(in: saveDir) }
             // ⌘= (the unshifted "+" key) also enlarges; ⌘+ / ⌘− / ⌘0 are in the View menu.

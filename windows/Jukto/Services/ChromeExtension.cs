@@ -20,8 +20,10 @@ public static class ChromeExtension
         try
         {
             if (!Directory.Exists(InstallFolder)) return;
-            File.WriteAllText(Path.Combine(InstallFolder, "jukto-settings.json"),
-                $"{{\"buttonStyle\":\"{Settings.Current.ChromeExtensionLook}\"}}\n");
+            // the tag's look, and the token + port of Jukto's local bridge (Bridge.cs)
+            var o = new System.Text.Json.Nodes.JsonObject { ["buttonStyle"] = Settings.Current.ChromeExtensionLook, ["token"] = Bridge.Token };
+            if (Bridge.Port is { } p) o["port"] = p;
+            File.WriteAllText(Path.Combine(InstallFolder, "jukto-settings.json"), o.ToJsonString() + "\n");
         }
         catch { }
     }
@@ -80,7 +82,7 @@ public static class ChromeExtension
             return $"{b.name} is open on its Extensions page, and the Jukto extension folder is open in Explorer.\n\n" +
                    "1. Turn on \"Developer mode\" (top right).\n" +
                    "2. Click \"Load unpacked\" and choose the folder \"Jukto Chrome Extension\" — or drag that folder onto the page.\n\n" +
-                   "Then a Jukto tag appears over videos. When Chrome asks to open Jukto, allow it.";
+                   "Then a Jukto tag appears over every video that plays: one click downloads it.";
         }
         return "Chrome isn't installed. The Jukto extension folder is open in Explorer: in any Chromium browser open the Extensions page, " +
                "turn on Developer mode and choose \"Load unpacked\" with that folder.";

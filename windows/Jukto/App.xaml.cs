@@ -23,6 +23,12 @@ public partial class App : Application
             Shutdown(code);
             return;
         }
+        if (e.Args.Length >= 5 && e.Args[0] == "--test-download")
+        {
+            var code = Task.Run(() => SelfTest.DownloadAsync(e.Args)).GetAwaiter().GetResult();
+            Shutdown(code);
+            return;
+        }
         var preview = Array.IndexOf(e.Args, "--design-preview") >= 0;
         // After a patch the old Jukto is still quitting: wait for it, then take over.
         var wait = 0;
@@ -54,14 +60,27 @@ public partial class App : Application
         }
         var w = new MainWindow(preview);
         MainWindow = w;
+        // Started by a download click in the browser: Jukto opens minimized (progress shows on its taskbar button)
+        // instead of jumping in front of the page.
+        if (!preview && e.Args.Any(a => BrowserLink.Parse(a)?.Mode is "best" or "mp3"))
+        {
+            w.ShowActivated = false;
+            w.WindowState = WindowState.Minimized;
+        }
         w.Show();
         _single?.Listen(args => Dispatcher.BeginInvoke(() => w.HandleArgs(args)));
+        if (!preview)
+        {
+            Bridge.OnRequest = w.HandleBrowser;    // clicks in the browser reach Jukto directly (127.0.0.1)
+            Bridge.Start();
+        }
         w.HandleArgs(e.Args);
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         _single?.Dispose();
+        Bridge.Stop();
         base.OnExit(e);
     }
 

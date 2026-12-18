@@ -8,7 +8,10 @@ namespace Jukto.Services;
 /// running Jukto through a named pipe and quits.
 public sealed class SingleInstance : IDisposable
 {
-    private static readonly string Id = "Jukto-" + Environment.UserName.GetHashCode().ToString("x");
+    // A stable name per user. (string.GetHashCode is different in every process on .NET, which made every start —
+    // every click in Chrome — think it was the first Jukto and open a new window.)
+    private static readonly string Id = "Jukto-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        Encoding.UTF8.GetBytes(Environment.UserDomainName + "\\" + Environment.UserName)))[..16];
     private readonly Mutex _mutex;
     private readonly CancellationTokenSource _cts = new();
     public bool IsFirst { get; }

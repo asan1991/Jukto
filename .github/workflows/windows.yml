@@ -4,7 +4,9 @@ name: Windows
 #   build      compiles the app and photographs it (dark + light, sample data, no network) → branch windows-shots
 #   package    builds two test releases (1.5.98 → 1.5.99) with installer + patch exactly like the Release workflow,
 #              installs the first, then updates it with the second's patch the way the in-app update does,
-#              and checks every installed file afterwards. The 1.5.99 installer is kept as a workflow artifact.
+#              and checks every installed file afterwards. Then real downloads of a local test video: trimmed
+#              both ways (cut by Jukto / streamed by ffmpeg) and through the browser extension's local bridge.
+#              The 1.5.99 installer is kept as a workflow artifact.
 on:
   push:
     branches-ignore: [main, windows-shots, design-shots]
@@ -96,6 +98,71 @@ jobs:
           if ($t.ExitCode) { throw "update test failed ($($t.ExitCode))" }
           (Get-Item d99\Jukto-1.5.99-Windows-patch.zip).Length / 1MB | ForEach-Object { 'Patch size: {0:N2} MB' -f $_ }
           (Get-Item d99\Jukto-1.5.99-Windows-Setup.exe).Length / 1MB | ForEach-Object { 'Installer size: {0:N1} MB' -f $_ }
+      - name: Real downloads — trimmed both ways — and the browser bridge (installed 1.5.99)
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\Jukto"
+          New-Item -ItemType Directory -Force e2e\site, e2e\saved | Out-Null
+          # a 60 s 720p H.264/AAC test video, served with Range support like a video site
+          & "$app\bin\ffmpeg.exe" -loglevel error -y -f lavfi -i testsrc=size=1280x720:rate=30 -f lavfi -i sine=frequency=440 -t 60 `
+            -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart -shortest e2e\site\test.mp4
+          if ($LASTEXITCODE) { throw 'ffmpeg could not make the test video' }
+          $server = Start-Process python -ArgumentList 'windows\scripts\test-server.py', "$PWD\e2e\site", '8765' -PassThru -WindowStyle Hidden
+          Start-Sleep 2
+          $url = 'http://127.0.0.1:8765/test.mp4'
+          $failed = @()
+          # 1. trim 0:05–0:15: whole video fetched, cut by Jukto (what short videos use)
+          # 2. the same with the length unknown: ffmpeg streams only that part
+          foreach ($way in @(@('local', '--duration', '60'), @('sections', '--sections'))) {
+            $dir = "$PWD\e2e\$($way[0])"
+            $a = @('--test-download', $url, $dir, '5', '15') + $way[1..($way.Count - 1)]
+            $p = Start-Process -FilePath "$app\Jukto.exe" -ArgumentList $a -PassThru
+            if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "trim test ($($way[0])) timed out" }
+            Write-Host "--- trim, $($way[0]) (exit $($p.ExitCode))"
+            Get-Content "$dir\test-download.txt"
+            if ($p.ExitCode) { $failed += "trim $($way[0])" }
+          }
+
+          # 3. the browser extension's way in: Jukto running, requests to 127.0.0.1:47130
+          $token = 'c' * 48
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Jukto\Jukto Chrome Extension" | Out-Null
+          $settings = "$env:LOCALAPPDATA\Jukto\settings.json"
+          $s = if (Test-Path $settings) { Get-Content $settings -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
+          $s | Add-Member -Force SaveDirectory "$PWD\e2e\saved"
+          $s | Add-Member -Force BridgeToken $token
+          $s | ConvertTo-Json | Set-Content $settings -Encoding utf8
+          $jukto = Start-Process -FilePath "$app\Jukto.exe" -PassThru
+          Start-Sleep 6
+          $ext = @{ Origin = 'chrome-extension://abcdefghijklmnop' }
+          function Ask($path, $body, $headers) {
+            $r = Invoke-WebRequest -Method Post -Uri "http://127.0.0.1:47130/v1/$path" -Headers $headers -ContentType 'application/json' `
+                   -Body ($body | ConvertTo-Json -Compress) -SkipHttpErrorCheck -TimeoutSec 10
+            Write-Host "$path -> $($r.StatusCode) $($r.Content)"
+            return [int]$r.StatusCode
+          }
+          if ((Ask 'ping' @{ token = $token } $ext) -ne 200) { $failed += 'bridge ping' }
+          if ((Ask 'ping' @{ token = 'wrong' } $ext) -ne 403) { $failed += 'bridge accepted a wrong token' }
+          if ((Ask 'ping' @{ token = $token } @{ Origin = 'https://example.com' }) -ne 403) { $failed += 'bridge accepted a web page' }
+          $written = Get-Content "$env:LOCALAPPDATA\Jukto\Jukto Chrome Extension\jukto-settings.json" -Raw
+          "jukto-settings.json: " + ($written -replace $token, '<token>')
+          if ($written -notmatch $token -or $written -notmatch '"port":47130') { $failed += 'extension settings without token/port' }
+          if ((Ask 'prepare' @{ token = $token; url = $url } $ext) -ne 200) { $failed += 'bridge prepare' }
+          Start-Sleep 2
+          if ((Ask 'download' @{ token = $token; mode = 'best'; url = $url; title = 'Bridge test' } $ext) -ne 200) { $failed += 'bridge download' }
+          $file = $null
+          foreach ($i in 1..60) {
+            $file = Get-ChildItem "$PWD\e2e\saved" -Filter '*_Jukto_*.mp4' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($file) { break }
+            Start-Sleep 2
+          }
+          if ($file) { "Saved by the bridge: $($file.Name), $([math]::Round($file.Length / 1MB, 2)) MB" } else { $failed += 'bridge download saved nothing' }
+          $windows = (Get-Process Jukto -ErrorAction SilentlyContinue).Count
+          "Jukto processes running: $windows"
+          if ($windows -ne 1) { $failed += "expected one Jukto, found $windows" }
+          Get-Process Jukto -ErrorAction SilentlyContinue | Stop-Process -Force
+          Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+          if ($failed.Count) { throw ('Failed: ' + ($failed -join '; ')) }
       - uses: actions/upload-artifact@v4
         with:
           name: jukto-windows-test-installer

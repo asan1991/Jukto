@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.7.0]
+
+### Added
+- **The Jukto tag on every site that plays video.** The Chrome extension (1.2) now also finds players built as web components (BBC, Reddit and many news sites hide the video inside them), and in a feed it sends the post the video belongs to, not the feed's address: on instagram.com, x.com, Facebook, TikTok, Reddit, YouTube's home page or bbc.com/video, *Download* now saves that video. Video ads that play first are no longer taken for the video.
+- **Clicks reach Jukto directly.** The extension talks to the running Jukto over a private local connection (127.0.0.1, with a secret only Jukto and the extension know): no "Open Jukto?" question from Chrome, no new window and no window jumping in front of the page for each click. If Jukto isn't running, the old `jukto://` link starts it.
+- **Downloads from a site start sooner.** When the pointer rests on the Jukto tag, Jukto starts reading the page; by the time you click *Download* the video's information is usually ready.
+- **Windows: progress on the taskbar button**, so downloads sent from the browser can be followed without bringing the window up.
+
+### Changed
+- **Windows: a window like the Mac's.** The window, its cards, buttons, pills, fields and the Settings / About / Report windows now have continuous (G2, "squircle") corners like macOS, with a soft shadow, and the title-bar buttons sit in Jukto's own header.
+- **Windows: the options appear once a video is analysed** (Format, Resolution, Trim, Subtitles, Cover art and the Download button), as on the Mac.
+- **Windows: Trim like on the Mac.** A *Trim* switch opens start / length / end and a bar with two handles. Short videos (or a large part of one) are downloaded whole at full speed and cut by Jukto, frame-exactly; only a short part of a long video is streamed through ffmpeg.
+
+### Fixed
+- **Trimmed clips had the wrong length (Mac and Windows).** When Jukto cut a clip out of a downloaded video, the result was as long as the clip's END time (from 0:00, the picture starting late). Clips are now exactly the chosen part.
+- **Windows: every click in the browser opened another Jukto.** Jukto now always finds its running copy, so links from the extension join the running app's download list.
+
 ## [1.6.0]
 
 ### Added
