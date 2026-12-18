@@ -51,9 +51,8 @@ public class SmoothBorder : Decorator
             Child.Arrange(r);
             if (ClipContent)
             {
-                var g = Squircle(new Rect(size), CornerRadius, Smoothing);
-                g.Transform = new TranslateTransform(-r.X, -r.Y);
-                Child.Clip = g;
+                // the shape in the child's own coordinates (the geometry is frozen: no transform can be set on it)
+                Child.Clip = Squircle(new Rect(-r.X, -r.Y, size.Width, size.Height), CornerRadius, Smoothing);
             }
             else Child.Clip = null;
         }

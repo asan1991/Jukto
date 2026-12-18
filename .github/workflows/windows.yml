@@ -44,7 +44,9 @@ jobs:
             $a = @('--design-preview', '--screenshot', "$PWD\shots\windows-$t.png")
             if ($t -eq 'light') { $a += '--light' }
             $p = Start-Process -FilePath out\Jukto.exe -ArgumentList $a -PassThru
-            if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Jukto didn't finish the $t screenshot" }
+            $crash = "$env:LOCALAPPDATA\Jukto\last-crash.txt"
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); if (Test-Path $crash) { Get-Content $crash }; throw "Jukto didn't finish the $t screenshot" }
+            if ($p.ExitCode) { if (Test-Path $crash) { Get-Content $crash }; throw "Jukto failed on the $t screenshot ($($p.ExitCode))" }
           }
           Get-ChildItem shots
       - uses: actions/upload-artifact@v4

@@ -89,6 +89,11 @@ public partial class App : Application
         Reporter.RecordCrash(e.Exception);
         // Keep running when it is safe to: show the error instead of disappearing.
         e.Handled = true;
+        if (StartArgs.Contains("--design-preview"))   // CI: no one to press OK; fail with the error recorded
+        {
+            Shutdown(3);
+            return;
+        }
         MessageBox.Show("Something went wrong: " + e.Exception.Message + "\n\nYou can send a report from the ⚑ button.",
                         "Jukto", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
