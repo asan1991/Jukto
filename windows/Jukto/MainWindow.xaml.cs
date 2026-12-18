@@ -660,6 +660,7 @@ public partial class MainWindow : Window
         const double W = 920, H = 1010, M = 12, scale = 2.0;
         double fw = W + 2 * M, fh = H + 2 * M;
         WindowState = WindowState.Normal;
+        Frame.IsHitTestVisible = false;    // the runner's mouse pointer must not leave a button in its hover look
         Left = 0; Top = 0; Width = fw; Height = fh;
         await Dispatcher.InvokeAsync(UpdateLayout, DispatcherPriority.Render);
         await Task.Delay(400);
