@@ -33,7 +33,7 @@
     "message": "Nothing is playing on this page yet. Start the video or audio and it will appear here."
   },
   "needApp": {
-    "message": "Needs the Jukto app for macOS."
+    "message": "Needs the Jukto app for macOS or Windows."
   },
   "getApp": {
     "message": "Get Jukto"

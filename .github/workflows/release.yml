@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag like v1.1.0 → builds both disk images, checksums and release notes, and publishes a GitHub release.
+# Push a tag like v1.1.0 → builds both disk images, checksums and release notes, and publishes a GitHub release;
+# then the windows job adds Jukto for Windows (installer, patch, update.json — see windows/scripts/make-release.ps1).
 # The in-app updater downloads Jukto-<ver>-AppleSilicon.dmg / Jukto-<ver>-Intel.dmg and checks them against
 # Jukto-<ver>.sha256 (or <image>.sha256), so these names must not change. The small update uses
 # Jukto-<ver>-<Mac>-patch.zip, Jukto-<ver>-<Mac>-bin.sha256 and Jukto-<ver>-patch.sha256.
@@ -75,4 +76,48 @@ jobs:
             fi
           else
             gh release create "$TAG" "${FILES[@]}" --title "Jukto $VERSION" --notes-file dist/notes.md
+          fi
+
+  windows:
+    needs: release
+    runs-on: windows-latest
+    # A Windows build problem must not hold back the Mac release (or its Telegram post).
+    continue-on-error: true
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: windows/global.json
+      - name: Build Jukto for Windows
+        shell: pwsh
+        run: |
+          $v = $env:TAG.TrimStart('v')
+          "VERSION=$v" | Out-File -Append $env:GITHUB_ENV
+          ./windows/scripts/make-release.ps1 -Version $v -OutDir dist -Tag $env:TAG
+      - name: Add it to the release
+        shell: bash
+        run: |
+          cd dist
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber \
+            "Jukto-$VERSION-Windows-Setup.exe" Jukto-Windows-Setup.exe \
+            "Jukto-$VERSION-Windows-patch.zip" "Jukto-$VERSION-Windows-update.json" "Jukto-$VERSION-Windows.sha256"
+          # the notes get a Windows section once (they were written by the macOS job)
+          BODY="$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body)"
+          if ! grep -q "Jukto for Windows" <<<"$BODY"; then
+            {
+              printf '%s\n\n' "$BODY"
+              echo "### Jukto for Windows"
+              echo "Windows 10/11 (64-bit): **Jukto-$VERSION-Windows-Setup.exe** — installs for your user, no administrator rights."
+              echo
+              echo '```'
+              cat "Jukto-$VERSION-Windows.sha256"
+              echo '```'
+            } > notes.md
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md
           fi

@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.6.0]
+
+### Added
+- **Jukto for Windows.** A native Windows 10/11 app (`windows/`, C# / WPF) with the same look (dark matte glass, blue pills, Manrope) and the same engine: yt-dlp, ffmpeg and deno are bundled, at the same pinned versions as the Mac app. Paste or copy a link, choose MP4 / WebM / MP3, the resolution (up to 8K), trim, subtitles and cover art, press **Download**; two downloads at a time, up to 30 connections each (YouTube in parallel pieces, like on the Mac). Dark and light themes, Settings, About Jukto with the same QR codes, Report a Problem (to the same collector), crash reports offered on the next start.
+- **Windows installer.** `Jukto-<version>-Windows-Setup.exe` installs for your user only (no administrator rights), adds Start-menu and desktop shortcuts and registers `jukto://` links, so the Chrome extension works on Windows too (**Add to Chrome** in the window's top bar).
+- **Small updates on Windows too.** Click **Jukto v…** at the bottom of the window: Jukto checks GitHub and downloads only the files that changed since the previous release (`Jukto-<version>-Windows-patch.zip`, about a megabyte), checks every file against the release's SHA-256 list and restarts itself. If more than that changed, it downloads the full installer, which updates silently and reopens Jukto. **Settings → Update yt-dlp** keeps yt-dlp current between releases.
+- Releases now also carry `Jukto-<version>-Windows-Setup.exe`, `Jukto-Windows-Setup.exe` (always the latest), the patch and `Jukto-<version>-Windows-update.json`; the Telegram post includes the Windows installer.
+
 ## [1.5.1]
 
 ### Changed
