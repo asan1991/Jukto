@@ -442,7 +442,7 @@ public partial class MainWindow : Window
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         // a window without a system frame would cover the taskbar when maximized: keep it to the work area
-        if (msg == 0x0024 /* WM_GETMINMAXINFO */) Native.FitMaximized(hwnd, lParam);
+        if (msg == 0x0024 /* WM_GETMINMAXINFO */) Native.FitMaximized(hwnd, lParam, unbounded: _preview);
         return IntPtr.Zero;
     }
 
@@ -647,22 +647,25 @@ public partial class MainWindow : Window
         if (i >= 0 && i + 1 < args.Length)
         {
             await Task.Delay(1500);
-            SaveScreenshot(args[i + 1]);
+            await SaveScreenshot(args[i + 1]);
             Application.Current.Shutdown();
         }
     }
 
     /// Renders the window (its rounded frame and shadow on a transparent background) with the content at 920×1010,
-    /// whatever the screen size (CI runners have a 1024×768 screen): the frame is taken out of the window first, so
-    /// the window's own layout (limited to the screen) can't size it again.
-    private void SaveScreenshot(string path)
+    /// whatever the screen size (CI runners have a 1024×768 screen): the window itself is made that big first
+    /// (WM_GETMINMAXINFO lets a preview window grow past the screen), so the layout is the real one.
+    private async Task SaveScreenshot(string path)
     {
         const double W = 920, H = 1010, M = 12, scale = 2.0;
         double fw = W + 2 * M, fh = H + 2 * M;
-        Content = null;
-        Frame.Measure(new Size(fw, fh));
-        Frame.Arrange(new Rect(0, 0, fw, fh));
-        Frame.UpdateLayout();
+        WindowState = WindowState.Normal;
+        Left = 0; Top = 0; Width = fw; Height = fh;
+        await Dispatcher.InvokeAsync(UpdateLayout, DispatcherPriority.Render);
+        await Task.Delay(400);
+        UpdateLayout();
+        if (Math.Abs(Frame.ActualWidth - W) > 1 || Math.Abs(Frame.ActualHeight - H) > 1)
+            throw new InvalidOperationException($"Screenshot: the window is {Frame.ActualWidth}×{Frame.ActualHeight}, not {W}×{H}");
         var rtb = new RenderTargetBitmap((int)(fw * scale), (int)(fh * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         rtb.Render(Frame);    // at its 12 px margin: the shadow fits around it
         var enc = new PngBitmapEncoder();
