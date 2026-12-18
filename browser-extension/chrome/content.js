@@ -1,6 +1,8 @@
 // Jukto for Chrome — runs in every page and frame.
 // Finds the <video>/<audio> that plays, tells the background which one it is, and puts a small Jukto button on the
 // video. The button opens a little window: download in max quality, MP3, or open Jukto with every option.
+// Players hidden inside web components (shadow DOM, e.g. BBC, Reddit) are found too, and in a feed (Instagram, X,
+// Facebook, TikTok, Reddit, YouTube) the post's own address is sent, since the feed's address isn't a video.
 // Kept light: a handful of capture-phase listeners, no polling; the position is only tracked while the button shows.
 (() => {
   if (window.__juktoContent) return;
@@ -31,9 +33,63 @@
     return (og || document.title || location.hostname || '').trim().slice(0, 200);
   }
 
+  // ---------- the address of the post a video belongs to (feeds) ----------
+  // In a feed the tab's address (instagram.com, x.com/home…) isn't a video, so Jukto couldn't read it. Walking up
+  // from the video, the nearest container that links to exactly ONE post of this site is the video's post.
+  const POSTS = [
+    [/(^|\.)instagram\.com$/i, /^\/(?:[\w.]+\/)?(?:p|reels?|tv)\/[\w-]+/],
+    [/(^|\.)(facebook\.com|fb\.watch)$/i, /^\/(?:watch\/?\?v=\d+|reel\/\d+|[^/]+\/videos\/[^/?#]+|videos\/\d+|share\/[rv]\/\w+|[^/]+\/posts\/[\w]+)/],
+    [/(^|\.)(twitter\.com|x\.com)$/i, /^\/\w+\/status\/\d+/],
+    [/(^|\.)tiktok\.com$/i, /^\/@[\w.-]+\/(?:video|photo)\/\d+/],
+    [/(^|\.)reddit\.com$/i, /^\/r\/\w+\/comments\/\w+/],
+    [/(^|\.)youtube\.com$/i, /^\/(?:watch\?(?:[^#]*&)?v=[\w-]{11}|shorts\/[\w-]{11})/],
+    [/(^|\.)vk\.(com|ru)$/i, /^\/(?:video|clip)-?\d+_\d+/],
+    [/(^|\.)twitch\.tv$/i, /^\/(?:videos\/\d+|\w+\/clip\/[\w-]+)/],
+    [/(^|\.)bbc\.(com|co\.uk)$/i, /^\/(?:(?:[\w-]+\/)*(?:videos|av)\/[\w-]+|reel\/video\/[\w-]+)/]
+  ];
+  const postRule = POSTS.find(([h]) => h.test(location.hostname));
+
+  function postKey(href, rule) {
+    try {
+      const u = new URL(href, location.href);
+      if (!rule[0].test(u.hostname)) return null;
+      const m = (u.pathname + u.search).match(rule[1]);
+      if (!m) return null;
+      // keep only what names the post (watch?v=… keeps just v)
+      const path = m[0].startsWith('/watch') ? '/watch?v=' + u.searchParams.get('v') : m[0];
+      return u.origin + path;
+    } catch { return null; }
+  }
+
+  function parentOf(n) {
+    return n.parentElement || (n.parentNode instanceof ShadowRoot ? n.parentNode.host : null);   // through shadow roots
+  }
+
+  function permalink(el) {
+    if (!postRule) return '';
+    // The main player of a video page is that page (YouTube's own player has links to other videos inside).
+    if (/youtube\.com$/i.test(location.hostname) && /^\/(watch|shorts\/)/.test(location.pathname) &&
+        el.closest('#movie_player, ytd-player, #shorts-player')) return '';
+    let n = parentOf(el);
+    for (let depth = 0; n && n !== document.body && n !== document.documentElement && depth < 25; depth++, n = parentOf(n)) {
+      const found = new Set();
+      const own = n.getAttribute && (n.getAttribute('permalink') || n.getAttribute('content-href'));   // reddit's <shreddit-post>
+      if (own) { const k = postKey(own, postRule); if (k) found.add(k); }
+      const links = n.querySelectorAll ? n.querySelectorAll('a[href]') : [];
+      for (let i = 0; i < links.length && i < 400 && found.size < 2; i++) {
+        const k = postKey(links[i].getAttribute('href'), postRule);
+        if (k) found.add(k);
+      }
+      if (found.size === 1) return [...found][0];
+      if (found.size > 1) return '';                     // several posts: we've gone past this video's own
+    }
+    return '';
+  }
+
   function describe(el) {
     return {
       uid: uid(el),
+      link: permalink(el),
       kind: isAudio(el) ? 'audio' : 'video',
       src: el.currentSrc || el.src || '',
       frameUrl: location.href,
@@ -60,17 +116,54 @@
            r.top < innerHeight && r.left < innerWidth && getComputedStyle(el).visibility !== 'hidden';
   }
 
-  document.addEventListener('encrypted', (e) => { protectedMedia.add(e.target); report(e.target, true); }, true);
-  for (const type of ['loadedmetadata', 'play', 'playing']) {
-    document.addEventListener(type, (e) => {
-      const el = e.target;
-      if (!(el instanceof HTMLMediaElement)) return;
-      seen.add(el);
-      report(el, type === 'loadedmetadata');
-      if (type === 'playing' && el.tagName === 'VIDEO' && bigEnough(el) && !panelOpen) {
-        current = el; show(); hideSoon(3000);     // a video starts: the button shows for a moment
+  // Media events don't leave a shadow root, so every shadow root found gets the same listeners as the document.
+  const listened = new WeakSet();
+  function listen(target) {
+    if (listened.has(target)) return;
+    listened.add(target);
+    target.addEventListener('encrypted', (e) => { protectedMedia.add(e.target); report(e.target, true); }, true);
+    for (const type of ['loadedmetadata', 'play', 'playing']) {
+      target.addEventListener(type, (e) => {
+        const el = e.composedPath()[0] || e.target;
+        if (!(el instanceof HTMLMediaElement)) return;
+        seen.add(el);
+        report(el, type === 'loadedmetadata');
+        if (type === 'playing' && el.tagName === 'VIDEO' && bigEnough(el) && !panelOpen) {
+          current = el; show(); hideSoon(3000);     // a video starts: the button shows for a moment
+        }
+      }, true);
+    }
+  }
+  listen(document);
+
+  const shadowOf = (n) => { try { return chrome.dom?.openOrClosedShadowRoot?.(n) || n.shadowRoot || null; } catch { return null; } };
+
+  /// Media inside a shadow root (and shadow roots inside it): remembered, and its root listened to.
+  function scanShadow(rootNode, budget = { n: 4000 }) {
+    const walker = document.createTreeWalker(rootNode, NodeFilter.SHOW_ELEMENT);
+    for (let n = walker.currentNode; n && budget.n-- > 0; n = walker.nextNode()) {
+      if (n instanceof HTMLMediaElement && rootNode instanceof ShadowRoot) seen.add(n);
+      const sr = n.nodeType === 1 ? shadowOf(n) : null;
+      if (sr) { listen(sr); scanShadow(sr, budget); }
+    }
+  }
+  // once the page has settled, and again a little later (players are often built after load)
+  const settle = () => { setTimeout(() => scanShadow(document.documentElement), 1500); setTimeout(() => scanShadow(document.documentElement), 6000); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', settle, { once: true }); else settle();
+
+  /// The <video> under the pointer when it lives in a shadow root (light-DOM videos are known already).
+  function shadowVideoAt(x, y, rootNode = document, depth = 0) {
+    if (depth > 6) return null;
+    for (const n of rootNode.elementsFromPoint(x, y)) {
+      if (n.tagName === 'VIDEO' && depth > 0) return n;
+      const sr = shadowOf(n);
+      if (sr && sr !== rootNode) {
+        listen(sr);
+        const v = shadowVideoAt(x, y, sr, depth + 1);
+        if (v) { seen.add(v); return v; }
       }
-    }, true);
+    }
+    return null;
   }
 
   // ---------- the Jukto tag above the video and its menu ----------
@@ -250,8 +343,8 @@
       e.stopPropagation();
       if (!alive() || !current) return;
       chrome.runtime.sendMessage({ type: 'action', mode, item: describe(current) }).catch(() => {});
-      menu.replaceChildren(el('div', 'ok', '✓ ' + T('sent')));
-      setTimeout(() => { closePanel(); hideSoon(800); }, 1000);
+      menu.replaceChildren(el('div', 'ok', '✓ ' + T(mode === 'open' ? 'sentOpen' : 'sent')));
+      setTimeout(() => { closePanel(); hideSoon(800); }, 1200);
     });
     return b;
   }
@@ -260,6 +353,8 @@
     if (!current || !wrap) return;
     report(current, true);
     const d = describe(current);
+    // Jukto starts reading the page now, so a click on Download starts the download at once.
+    if (!d.drm) chrome.runtime.sendMessage({ type: 'prepare', item: d }).catch(() => {});
     const items = [el('div', 'head', d.title), el('div', 'sep')];
     const short = look === 'tab';                     // the tab's choices sit in one line above the video
     const L = { best: T(short ? 'bestShort' : 'best'), mp3: T(short ? 'mp3Short' : 'mp3'), open: T(short ? 'openShort' : 'openApp') };
@@ -275,6 +370,7 @@
   function closePanel() { if (wrap) wrap.classList.remove('on'); panelOpen = false; }
 
   // ---------- which video is under the pointer ----------
+  function bigEnoughAt(v) { const r = v.getBoundingClientRect(); return r.width >= MIN_W && r.height >= MIN_H; }
   function videoAt(x, y) {
     let best = null, area = 0;
     const check = (el) => {
@@ -288,16 +384,21 @@
     return best;
   }
 
-  let px = 0, py = 0, pending = false;
-  document.addEventListener('pointermove', (e) => {
-    if (!enabled || (!videos.length && !seen.size)) return;    // pages without video cost nothing
+  let px = 0, py = 0, pending = false, lastDeep = 0;
+  // on window, so it runs before any page handler that stops the event
+  window.addEventListener('pointermove', (e) => {
+    if (!enabled) return;
     px = e.clientX; py = e.clientY;
     if (host && e.composedPath().includes(host)) { clearTimeout(hideTimer); return; }
     if (pending) return;
+    // pages with no video known yet: look into shadow roots under the pointer at most 4 times a second
+    const deep = !videos.length && !seen.size;
+    if (deep && Date.now() - lastDeep < 250) return;
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
-      const v = videoAt(px, py);
+      let v = videoAt(px, py);
+      if (!v && Date.now() - lastDeep >= 250) { lastDeep = Date.now(); v = shadowVideoAt(px, py); if (v && !bigEnoughAt(v)) v = null; }
       if (v) { if (v !== current && panelOpen) closePanel(); current = v; show(); }
       else if (shown && !panelOpen) hideSoon(700);
     });
@@ -312,6 +413,7 @@
   // The popup can ask this frame which media it has right now (e.g. after the worker was restarted).
   chrome.runtime.onMessage.addListener((msg, _s, reply) => {
     if (msg.type !== 'collect') return;
+    scanShadow(document.documentElement);
     for (const el of [...videos, ...audios, ...seen]) if (el.readyState >= 1 || el.currentSrc) report(el, true);
     reply({ ok: true });
   });

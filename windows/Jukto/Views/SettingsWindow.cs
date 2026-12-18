@@ -13,7 +13,7 @@ public sealed class SettingsWindow : Window
     public SettingsWindow()
     {
         Ui.Setup(this, "Jukto Settings", 560);
-        var stack = new StackPanel { Margin = new Thickness(20) };
+        var stack = new StackPanel { Margin = new Thickness(20, 0, 20, 20) };
 
         // Downloads
         var dl = new StackPanel();

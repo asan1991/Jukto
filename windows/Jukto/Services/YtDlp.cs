@@ -170,7 +170,11 @@ public static class YtDlp
         args.Add("-o"); args.Add(OutputTemplate(m, stamp));
         args.AddRange(FormatArgs(o, m.Platform, m.MaxHeight));
         if (m.Platform == Platform.YouTube) { args.Add("--http-chunk-size"); args.Add("10M"); }
-        if (o.HasClip)
+        // Trimming: the whole video is fetched with yt-dlp's fast downloader and cut here when that is quicker
+        // (short videos, or a big part of one); otherwise ffmpeg streams just the section.
+        var localCut = UsesLocalCut(m, o);
+        var sectionCut = o.HasClip && !localCut;
+        if (sectionCut)
         {
             var a = o.ClipStart ?? 0;
             var b = o.ClipEnd is { } e ? e.ToString("0.00", CultureInfo.InvariantCulture) : "inf";
@@ -181,9 +185,9 @@ public static class YtDlp
         if (m.Sniffed && m.Referer != null) { args.Add("--referer"); args.Add(m.Referer); }
         if (m.Impersonate) { args.Add("--impersonate"); args.Add("chrome"); }
 
-        double? totalLen = o.HasClip ? (o.ClipEnd ?? m.Duration ?? 0) - (o.ClipStart ?? 0) : m.Duration;
+        double? totalLen = sectionCut ? (o.ClipEnd ?? m.Duration ?? 0) - (o.ClipStart ?? 0) : m.Duration;
         var threads = Settings.Current.Threads;
-        var pieces = m.Platform == Platform.YouTube && !o.HasClip;
+        var pieces = m.Platform == Platform.YouTube && !sectionCut;
 
         async Task<(int code, string? path, Lines errors)> Attempt(List<string> tail, int n, bool bailOnRefusal)
         {
@@ -263,12 +267,31 @@ public static class YtDlp
             if (result.code == 0) RemoveLeftovers(temp, stamp);
             if (result.code != 0 || result.path == null || !File.Exists(result.path))
                 throw new JuktoException(result.errors.LastError ?? $"yt-dlp exited with code {result.code}");
+            if (localCut)
+            {
+                onProgress(new ProgressUpdate(0, "", "", "", "Trimming"));
+                return await Ffmpeg.CutAsync(result.path, o.ClipStart ?? 0, o.ClipEnd, o.Format, handle,
+                                             f => onProgress(new ProgressUpdate(f, "", "", "", "Trimming")));
+            }
             return result.path;
         }
         finally
         {
             foreach (var f in infoFiles) { try { File.Delete(f); } catch { } }
         }
+    }
+
+    /// Same rule as the Mac app (YTDLPService.usesLocalCut): fetch the whole video and cut it here when the clip is
+    /// at least half of it, or the video is short enough that downloading all of it is quicker than ffmpeg
+    /// reading just the section over one slow connection. Streams sniffed from a page are always cut by ffmpeg.
+    public static bool UsesLocalCut(VideoMetadata m, DownloadOptions o)
+    {
+        if (!o.HasClip || m.Duration is not > 0 || m.Sniffed) return false;
+        var d = m.Duration.Value;
+        var share = ((o.ClipEnd ?? d) - (o.ClipStart ?? 0)) / d;
+        var tall = (o.Height ?? m.MaxHeight ?? 1080) > 1080;
+        double limit = o.IsAudio ? 3600 : tall ? 240 : 900;
+        return share >= 0.5 || d <= limit;
     }
 
     private static string WritePrivate(byte[] data, string name)

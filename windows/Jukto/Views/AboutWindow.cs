@@ -13,7 +13,7 @@ public sealed class AboutWindow : Window
     public AboutWindow()
     {
         Ui.Setup(this, "About Jukto", 520);
-        var stack = new StackPanel { Margin = new Thickness(24) };
+        var stack = new StackPanel { Margin = new Thickness(24, 2, 24, 24) };
 
         var logo = new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Assets/Logo.png")), Width = 72, Height = 72, HorizontalAlignment = HorizontalAlignment.Center };
         RenderOptions.SetBitmapScalingMode(logo, BitmapScalingMode.HighQuality);
@@ -48,7 +48,7 @@ public sealed class AboutWindow : Window
         var p = new StackPanel { Margin = new Thickness(8, 0, 8, 0) };
         var img = new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Assets/" + file)), Width = 170, Height = 170 };
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-        p.Children.Add(new Border { CornerRadius = new CornerRadius(12), Background = Brushes.White, Padding = new Thickness(6), Child = img, HorizontalAlignment = HorizontalAlignment.Center });
+        p.Children.Add(new SmoothBorder { CornerRadius = 12, Background = Brushes.White, Padding = new Thickness(6), Child = img, HorizontalAlignment = HorizontalAlignment.Center });
         var t = Ui.Text(label, 12, brush: "TextSecondary"); t.TextAlignment = TextAlignment.Center; t.HorizontalAlignment = HorizontalAlignment.Center; t.Margin = new Thickness(0, 6, 0, 0);
         p.Children.Add(t);
         if (copy != null)

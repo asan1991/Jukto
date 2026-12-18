@@ -15,7 +15,10 @@ public static class Ui
     public static void Setup(Window w, string title, double width)
     {
         w.Title = title;
-        w.Width = width;
+        // Jukto's own frame (Styles.xaml "DialogWindow"): continuous (G2) corners, a soft shadow, a slim title bar.
+        w.Style = Res<Style>("DialogWindow");
+        w.CommandBindings.Add(new System.Windows.Input.CommandBinding(SystemCommands.CloseWindowCommand, (_, _) => w.Close()));
+        w.Width = width + 24;   // + the 12 px shadow margin on each side
         w.SizeToContent = SizeToContent.Height;
         w.ResizeMode = ResizeMode.NoResize;
         w.WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -42,7 +45,7 @@ public static class Ui
         return b;
     }
 
-    public static Border Card(UIElement child, Thickness? margin = null) =>
+    public static SmoothBorder Card(UIElement child, Thickness? margin = null) =>
         new() { Style = Res<Style>("Card"), Child = child, Margin = margin ?? new Thickness(0, 0, 0, 12) };
 
     public static StackPanel Row(params UIElement[] children)
@@ -78,7 +81,7 @@ public static class Dialog
         var w = new Window();
         Ui.Setup(w, "Jukto", 460);
         var result = false;
-        var stack = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
+        var stack = new StackPanel { Margin = new Thickness(24, 2, 24, 20) };
         stack.Children.Add(Ui.Text(title, 16, FontWeights.Bold));
         var body = Ui.Text(message, 13, brush: "TextSecondary");
         body.Margin = new Thickness(0, 10, 0, 20);

@@ -68,7 +68,7 @@ public sealed class DownloadItem : Observable
     public void Apply(ProgressUpdate u)
     {
         if (u.Fraction is { } f) { _hasFraction = true; Progress = f; }
-        var parts = new[] { u.Fraction is { } p ? $"{p * 100:0}%" : null, u.Size, u.Speed, string.IsNullOrEmpty(u.Eta) ? null : u.Eta + " left" }
+        var parts = new[] { u.Phase, u.Fraction is { } p ? $"{p * 100:0}%" : null, u.Size, u.Speed, string.IsNullOrEmpty(u.Eta) ? null : u.Eta + " left" }
             .Where(s => !string.IsNullOrEmpty(s));
         Detail = string.Join("  ·  ", parts);
         Raise(nameof(Indeterminate));

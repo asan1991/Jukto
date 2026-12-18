@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -23,6 +24,9 @@ public partial class MainWindow : Window
     private int? _height;
     private SubtitleMode _subs = SubtitleMode.Off;
     private CoverMode _cover = CoverMode.Off;
+    /// Trim: on/off and the chosen part in seconds (as on the Mac: a toggle, then start / end and a range bar).
+    private bool _clipOn;
+    private double _clipStart, _clipEnd;
 
     private static readonly (string label, int? h)[] Heights =
         { ("Max", null), ("8K", 4320), ("4K", 2160), ("1440p", 1440), ("1080p", 1080), ("720p", 720), ("480p", 480), ("360p", 360) };
@@ -38,6 +42,8 @@ public partial class MainWindow : Window
         _height = int.TryParse(s.Resolution, out var h) ? h : null;
 
         Native.StyleWindow(this);
+        StateChanged += (_, _) => FitFrame();
+        SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
         VersionText.Text = $"Jukto v{AppInfo.Version}";
         ThemeButton.Content = App.IsDark ? "\uE708" : "\uE706";
         DownloadList.ItemsSource = DownloadManager.Shared.Items;
@@ -49,10 +55,10 @@ public partial class MainWindow : Window
         Drop += OnDrop;
         DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent(DataFormats.Text) || e.Data.GetDataPresent("UniformResourceLocatorW") ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
         Activated += (_, _) => CheckClipboard();
-        Closing += (_, _) => { if (_preview) return; s.WindowWidth = ActualWidth; s.WindowHeight = ActualHeight; s.Save(); };
+        Closing += (_, _) => { if (_preview) return; s.WindowWidth = RestoreBounds.Width is > 0 and var rw ? rw : ActualWidth; s.WindowHeight = RestoreBounds.Height is > 0 and var rh ? rh : ActualHeight; s.Save(); };
         Closed += (_, _) => { foreach (var i in DownloadManager.Shared.Items.Where(i => i.IsActive).ToList()) i.Handle.Cancel(); };
 
-        if (preview) { Width = 920; Loaded += (_, _) => ShowDesignPreview(); return; }
+        if (preview) { Width = 944; Loaded += (_, _) => ShowDesignPreview(); return; }
 
         Loaded += async (_, _) =>
         {
@@ -194,7 +200,7 @@ public partial class MainWindow : Window
         _analyzeCts?.Cancel();
         var cts = _analyzeCts = new CancellationTokenSource();
         _metadata = null;
-        PreviewCard.Visibility = Visibility.Collapsed;
+        PreviewCard.Visibility = OptionsCard.Visibility = ClipCard.Visibility = ActionRow.Visibility = Visibility.Collapsed;
         DownloadButton.IsEnabled = false;
         AnalyzeButton.IsEnabled = false;
         ShowMessage(null);
@@ -241,9 +247,67 @@ public partial class MainWindow : Window
             }
             catch { }
         }
-        PreviewCard.Visibility = Visibility.Visible;
+        PreviewCard.Visibility = OptionsCard.Visibility = ActionRow.Visibility = Visibility.Visible;
         DownloadButton.IsEnabled = true;
+        // a new video starts untrimmed; Trim needs the video's length
+        _clipOn = false;
+        TrimToggle.IsChecked = false;
+        TrimToggle.IsEnabled = md.Duration is > 1;
+        TrimToggle.ToolTip = md.Duration is > 1 ? "Download only a part of the video" : "This video's length is unknown, so it can't be trimmed";
+        ClipCard.Visibility = Visibility.Collapsed;
+        _clipStart = 0; _clipEnd = md.Duration ?? 0;
         RefreshOptions();
+    }
+
+    // MARK: trim
+    private void Trim_Click(object sender, RoutedEventArgs e)
+    {
+        if (!(_metadata?.Duration > 1)) { TrimToggle.IsChecked = false; return; }
+        _clipOn = TrimToggle.IsChecked == true;
+        if (_clipOn && _clipEnd <= _clipStart) { _clipStart = 0; _clipEnd = _metadata!.Duration ?? 0; }
+        ClipCard.Visibility = _clipOn ? Visibility.Visible : Visibility.Collapsed;
+        RefreshClip();
+    }
+
+    private void RefreshClip()
+    {
+        var d = _metadata?.Duration ?? 0;
+        ClipBar.Duration = Math.Max(1, d);
+        ClipBar.Start = _clipStart;
+        ClipBar.End = _clipEnd;
+        if (!ClipStartBox.IsKeyboardFocused) ClipStartBox.Text = Format.Timecode(_clipStart);
+        if (!ClipEndBox.IsKeyboardFocused) ClipEndBox.Text = Format.Timecode(_clipEnd);
+        ClipLengthText.Text = Format.Timecode(Math.Max(0, _clipEnd - _clipStart));
+    }
+
+    private void ClipBar_Changed(object sender, RoutedEventArgs e)
+    {
+        _clipStart = ClipBar.Start; _clipEnd = ClipBar.End;
+        Keyboard.ClearFocus();
+        RefreshClip();
+    }
+
+    private void ClipBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        CommitClipBox((TextBox)sender);
+        Keyboard.ClearFocus();
+        e.Handled = true;
+    }
+
+    private void ClipBox_Commit(object sender, KeyboardFocusChangedEventArgs e) => CommitClipBox((TextBox)sender);
+
+    /// A typed time ("1:23", "0:01:23", "83"): kept inside the video and at least a second away from the other end.
+    private void CommitClipBox(TextBox box)
+    {
+        var d = _metadata?.Duration ?? 0;
+        if (Format.ParseTime(box.Text) is { } t && d > 0)
+        {
+            if (box == ClipStartBox) _clipStart = Math.Clamp(t, 0, Math.Max(0, _clipEnd - 1));
+            else _clipEnd = Math.Clamp(t, Math.Min(d, _clipStart + 1), d);
+        }
+        box.Text = Format.Timecode(box == ClipStartBox ? _clipStart : _clipEnd);
+        RefreshClip();
     }
 
     // MARK: download
@@ -256,21 +320,25 @@ public partial class MainWindow : Window
             Subtitles = _format == OutputFormat.Mp3 ? SubtitleMode.Off : _subs,
             SubtitleTrack = SubLang.SelectedItem as SubtitleTrack,
             Cover = _cover,
-            ClipStart = Format.ParseTime(ClipFrom.Text),
-            ClipEnd = Format.ParseTime(ClipTo.Text),
         };
-        if (o.ClipStart is 0 && o.ClipEnd == null) o.ClipStart = null;
+        var d = _metadata?.Duration ?? 0;
+        if (_clipOn && d > 0 && (_clipStart > 0.5 || _clipEnd < d - 0.5))
+        {
+            o.ClipStart = _clipStart;
+            o.ClipEnd = _clipEnd >= d - 0.5 ? null : _clipEnd;   // to the end: no end time
+        }
         return o;
     }
 
     private void Download_Click(object sender, RoutedEventArgs e)
     {
         if (_metadata == null) return;
+        if (ClipStartBox.IsKeyboardFocused) CommitClipBox(ClipStartBox);
+        if (ClipEndBox.IsKeyboardFocused) CommitClipBox(ClipEndBox);
         var o = CurrentOptions();
-        if ((!string.IsNullOrWhiteSpace(ClipFrom.Text) && o.ClipStart == null && o.ClipEnd == null) ||
-            (o.ClipStart is { } a && o.ClipEnd is { } b && b - a < 1))
+        if (o.ClipStart is { } a && o.ClipEnd is { } b && b - a < 1)
         {
-            ShowMessage("Trim: write times like 1:23 or 0:01:23, and the end must come after the start.", error: true);
+            ShowMessage("Trim: the end must be at least a second after the start.", error: true);
             return;
         }
         var dir = Settings.Current.SaveDirectory;
@@ -278,7 +346,6 @@ public partial class MainWindow : Window
         catch { ShowMessage("The save folder can't be used. Choose another one.", error: true); return; }
         DownloadManager.Shared.Enqueue(_metadata, o, dir);
         ShowMessage(null);
-        ClipFrom.Text = ClipTo.Text = "";
         RefreshStatus();
     }
 
@@ -294,6 +361,25 @@ public partial class MainWindow : Window
         var active = items.Count(i => i.IsActive);
         if (active > 0) SetStatus(active == 1 ? "Downloading 1 video…" : $"Downloading {active} videos…", busy: true);
         else if (StatusText.Text.StartsWith("Downloading")) SetStatus("Ready");
+        if (active > 0 && !_taskbarTimer.IsEnabled) { _taskbarTimer.Tick -= TaskbarTick; _taskbarTimer.Tick += TaskbarTick; _taskbarTimer.Start(); }
+        TaskbarTick(null, EventArgs.Empty);
+    }
+
+    /// Downloads started from the browser don't bring the window up, so their progress shows on Jukto's taskbar button.
+    private readonly DispatcherTimer _taskbarTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private void TaskbarTick(object? sender, EventArgs e)
+    {
+        var active = DownloadManager.Shared.Items.Where(i => i.IsActive).ToList();
+        if (active.Count == 0)
+        {
+            _taskbarTimer.Stop();
+            Taskbar.ProgressState = System.Windows.Shell.TaskbarItemProgressState.None;
+            return;
+        }
+        var known = active.Where(i => !i.Indeterminate).ToList();
+        if (known.Count == 0) { Taskbar.ProgressState = System.Windows.Shell.TaskbarItemProgressState.Indeterminate; return; }
+        Taskbar.ProgressState = System.Windows.Shell.TaskbarItemProgressState.Normal;
+        Taskbar.ProgressValue = known.Average(i => i.Progress);
     }
 
     private static DownloadItem? Row(object sender) => (sender as FrameworkElement)?.DataContext as DownloadItem;
@@ -335,6 +421,29 @@ public partial class MainWindow : Window
         Settings.Current.Save();
         App.ApplyTheme(Settings.Current.Appearance);
         ThemeButton.Content = App.IsDark ? "\uE708" : "\uE706";
+        ClipBar.InvalidateVisual();
+    }
+
+    // MARK: window frame (own title-bar buttons; continuous corners except when maximized)
+    private void Min_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void Max_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void FitFrame()
+    {
+        var max = WindowState == WindowState.Maximized;
+        Frame.Margin = new Thickness(max ? 0 : 12);
+        WindowShape.CornerRadius = WindowRim.CornerRadius = max ? 0 : 14;
+        ShadowShape.Visibility = WindowRim.Visibility = max ? Visibility.Collapsed : Visibility.Visible;
+        MaxButton.Content = max ? "\uE923" : "\uE922";
+        MaxButton.ToolTip = max ? "Restore" : "Maximize";
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        // a window without a system frame would cover the taskbar when maximized: keep it to the work area
+        if (msg == 0x0024 /* WM_GETMINMAXINFO */) Native.FitMaximized(hwnd, lParam);
+        return IntPtr.Zero;
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
@@ -442,8 +551,14 @@ public partial class MainWindow : Window
     public void HandleArgs(string[] args)
     {
         var link = args.FirstOrDefault(a => a.StartsWith(BrowserLink.Scheme + ":", StringComparison.OrdinalIgnoreCase));
-        if (link != null && BrowserLink.Parse(link) is { } req) HandleBrowser(req);
-        if (args.Length > 0 && !_preview) BringToFront();
+        if (link != null && BrowserLink.Parse(link) is { } req)
+        {
+            // A download from the browser just joins the list: no window comes up (progress shows on the taskbar button).
+            HandleBrowser(req);
+            return;
+        }
+        // a second start of Jukto (Start menu, taskbar): show this window
+        if (!_preview && args.All(a => !a.StartsWith("--"))) BringToFront();
     }
 
     private void BringToFront()
@@ -460,13 +575,15 @@ public partial class MainWindow : Window
         OriginalUrl = r.Page, DownloadUrl = media, Referer = r.Page, Sniffed = true,
     };
 
-    private async void HandleBrowser(BrowserRequest r)
+    /// A click in the browser (jukto:// link or the local bridge).
+    public async void HandleBrowser(BrowserRequest r)
     {
         _lastClipboard = r.Page;
         if (r.Mode == "open")
         {
             UrlBox.Text = r.Page;
             Analyze(r.Media != null ? StreamJob(r, r.Media) : null);
+            if (!_preview) BringToFront();
             return;
         }
         var o = new DownloadOptions { Format = r.Mode == "mp3" ? OutputFormat.Mp3 : (_format == OutputFormat.Mp3 ? OutputFormat.Mp4 : _format) };
@@ -476,13 +593,16 @@ public partial class MainWindow : Window
         RefreshStatus();
         try
         {
-            var md = await Task.Run(() => YtDlp.FetchMetadataAsync(r.Page, CancellationToken.None));
+            // the page is often already being read: the pointer rested on the Jukto tag before the click
+            var md = await Prefetch.Get(r.Page);
+            Prefetch.Forget(r.Page);
             DownloadManager.Shared.Remove(row);
             if (row.Handle.IsCancelled) return;
             DownloadManager.Shared.Enqueue(md, o, dir);
         }
         catch (Exception ex)
         {
+            Prefetch.Forget(r.Page);
             DownloadManager.Shared.Remove(row);
             if (row.Handle.IsCancelled) return;
             if (r.Media != null) DownloadManager.Shared.Enqueue(StreamJob(r, r.Media), o, dir);
@@ -507,6 +627,10 @@ public partial class MainWindow : Window
             SubtitleTracks = new() { new("en", "English", false), new("ru", "Russian", false) },
         };
         ShowMetadata(md);
+        TrimToggle.IsChecked = true;
+        Trim_Click(TrimToggle, new RoutedEventArgs());
+        _clipStart = 83; _clipEnd = 245;
+        RefreshClip();
         ToolText.Text = "yt-dlp 2026.12.12";
         var done = new DownloadItem(md, new DownloadOptions { Height = 2160 }, Settings.DefaultSaveDirectory())
         { FilePath = @"C:\Users\you\Downloads\Sample video_Jukto_12-00-00_17-12-2026.mp4" };
@@ -528,20 +652,22 @@ public partial class MainWindow : Window
         }
     }
 
-    /// Renders the window's content at 920×1010 whatever the screen size (CI runners have a 1024×768 screen).
+    /// Renders the window (its rounded frame and shadow on a transparent background) with the content at 920×1010,
+    /// whatever the screen size (CI runners have a 1024×768 screen).
     private void SaveScreenshot(string path)
     {
-        const double W = 920, H = 1010, scale = 2.0;
-        Root.Measure(new Size(W, H));
-        Root.Arrange(new Rect(0, 0, W, H));
-        var rtb = new RenderTargetBitmap((int)(W * scale), (int)(H * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        const double W = 920, H = 1010, M = 12, scale = 2.0;
+        double fw = W + 2 * M, fh = H + 2 * M;
+        // (no UpdateLayout: it would lay the frame out again at the window's real, screen-limited size)
+        Frame.Measure(new Size(fw, fh));
+        Frame.Arrange(new Rect(0, 0, fw, fh));
+        var rtb = new RenderTargetBitmap((int)(fw * scale), (int)(fh * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         var v = new DrawingVisual();
         using (var dc = v.RenderOpen())
         {
-            dc.DrawRectangle((Brush)FindResource("WindowBg"), null, new Rect(0, 0, W, H));
-            dc.DrawRectangle(new VisualBrush(Root) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top,
-                                                     ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, W, H) },
-                             null, new Rect(0, 0, W, H));
+            dc.DrawRectangle(new VisualBrush(Frame) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top,
+                                                      ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(-M, -M, fw, fh) },
+                             null, new Rect(0, 0, fw, fh));
         }
         rtb.Render(v);
         var enc = new PngBitmapEncoder();

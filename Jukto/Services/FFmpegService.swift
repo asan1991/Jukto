@@ -322,8 +322,10 @@ enum FFmpegService {
         let ss = String(format: "%.3f", max(0, range.lowerBound)), t = String(format: "%.3f", len)
         for (v, a) in attempts {
             let tmp = input.deletingLastPathComponent().appendingPathComponent(".jukto-\(UUID().uuidString).\(ext)")
+            // (no -avoid_negative_ts make_zero here: with the seek before -i and the sound copied, it shifted the
+            // picture and kept the sound from 0:00, so the clip came out as long as its END time)
             var args = ["-y", "-ss", ss, "-i", input.path, "-t", t, "-map", "0:v:0?", "-map", "0:a?", "-map_metadata", "0"]
-                + v + a + ["-avoid_negative_ts", "make_zero"]
+                + v + a
             if isMP4 { args += ["-movflags", "+faststart"] }
             args += ["-progress", "pipe:1", "-nostats", tmp.path]
             let code = try await runProcess(JuktoEnvironment.ffmpegPath, args, handle: handle, onOut: { line in

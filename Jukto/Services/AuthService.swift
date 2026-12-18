@@ -186,6 +186,13 @@ actor SessionGate {
         return ok
     }
 
+    /// True when a saved sign-in can be used now without asking for Touch ID.
+    func isOpen(_ p: Platform) -> Bool {
+        guard enabled else { return true }
+        if let t = unlockedAt[p], Date().timeIntervalSince(t) < Self.idleTimeout { return true }
+        return false
+    }
+
     func lock(_ p: Platform) { unlockedAt[p] = nil }
     func markUnlocked(_ p: Platform) { startObservingLock(); unlockedAt[p] = Date() }
     func lockAll() { unlockedAt.removeAll() }

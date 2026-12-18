@@ -16,8 +16,10 @@ public sealed class Settings
     public bool CheckUpdatesInBackground { get; set; } = false;   // the user's choice on the Mac too: no network of its own
     public string ChromeExtensionLook { get; set; } = "glass";    // glass | light | tab
     public bool OpenFolderWhenDone { get; set; } = false;
-    public double WindowWidth { get; set; } = 920;
-    public double WindowHeight { get; set; } = 760;
+    /// Secret shared with the browser extension for the local bridge (Bridge.cs).
+    public string? BridgeToken { get; set; }
+    public double WindowWidth { get; set; } = 944;
+    public double WindowHeight { get; set; } = 784;
 
     [JsonIgnore] public int Threads => Math.Clamp(DownloadThreads <= 0 ? AppInfo.DefaultDownloadThreads : DownloadThreads, 1, AppInfo.MaxDownloadThreads);
 

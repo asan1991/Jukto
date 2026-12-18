@@ -39,7 +39,7 @@
     "message": "Скачать Jukto"
   },
   "sent": {
-    "message": "Отправлено в Jukto"
+    "message": "Загружается в Jukto"
   },
   "ctxBest": {
     "message": "Jukto: скачать в максимальном качестве"
@@ -73,5 +73,8 @@
   },
   "openShort": {
     "message": "Открыть в Jukto"
+  },
+  "sentOpen": {
+    "message": "Открывается в Jukto"
   }
 }
