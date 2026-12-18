@@ -658,9 +658,9 @@ public partial class MainWindow : Window
     {
         const double W = 920, H = 1010, M = 12, scale = 2.0;
         double fw = W + 2 * M, fh = H + 2 * M;
+        // (no UpdateLayout: it would lay the frame out again at the window's real, screen-limited size)
         Frame.Measure(new Size(fw, fh));
         Frame.Arrange(new Rect(0, 0, fw, fh));
-        Frame.UpdateLayout();
         var rtb = new RenderTargetBitmap((int)(fw * scale), (int)(fh * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         var v = new DrawingVisual();
         using (var dc = v.RenderOpen())
