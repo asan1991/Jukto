@@ -50,7 +50,8 @@ public static class Native
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
 
     /// WM_GETMINMAXINFO: a maximized window fills the monitor's work area (not over the taskbar).
-    public static void FitMaximized(IntPtr hwnd, IntPtr lParam)
+    /// unbounded: the window may also grow past the screen (CI screenshots on a small screen).
+    public static void FitMaximized(IntPtr hwnd, IntPtr lParam, bool unbounded = false)
     {
         try
         {
@@ -62,6 +63,7 @@ public static class Native
             mmi.MaxPosition.Y = info.Work.Top - info.Monitor.Top;
             mmi.MaxSize.X = info.Work.Right - info.Work.Left;
             mmi.MaxSize.Y = info.Work.Bottom - info.Work.Top;
+            if (unbounded) { mmi.MaxTrackSize.X = 8000; mmi.MaxTrackSize.Y = 8000; }
             Marshal.StructureToPtr(mmi, lParam, false);
         }
         catch { }
