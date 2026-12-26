@@ -3,7 +3,7 @@ name: Screenshots
 # Design branches: build Jukto and photograph the main window in each of the four themes (no network, sample video).
 on:
   push:
-    branches: ["design-*"]
+    branches: ["design-*", "claude/project-thread-2a3z95"]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   shots:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4

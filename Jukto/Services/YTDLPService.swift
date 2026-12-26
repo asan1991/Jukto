@@ -156,7 +156,7 @@ actor YTDLPService {
         }
         // The file name is fixed per download, so a retry or a restart continues the same partial file (yt-dlp resumes it).
         args += ["-o", outputTemplate(for: metadata, stamp: stamp)]
-        args += formatArgs(options, platform: metadata.platform, maxHeight: metadata.maxHeight)
+        args += formatArgs(options, platform: metadata.platform, maxHeight: metadata.maxShort ?? metadata.maxHeight)
         if metadata.platform == .youtube { args += ["--http-chunk-size", "10M"] }
         if let r = options.clipRange, !Self.usesLocalCut(metadata, options) {
             // Stream-copy cut: no re-encoding, so it is fast and light. It starts at the nearest keyframe.
@@ -418,7 +418,9 @@ actor YTDLPService {
 
     /// "Max" sorts by highest resolution (8K when the site offers it), then frame rate.
     private func formatArgs(_ o: DownloadOptions, platform: Platform, maxHeight: Int? = nil) -> [String] {
-        let res = o.resolution == .best ? "res" : "res:\(o.resolution.rawValue)"
+        // yt-dlp's "res" is the shorter side of the picture, so a vertical 1080 × 1920 video counts as 1080.
+        let target: Int? = o.resolution == .best ? nil : (o.exactShort ?? o.resolution.rawValue)
+        let res = target.map { "res:\($0)" } ?? "res"
         let lang = o.audioTrack.flatMap { $0 == "*" ? nil : Self.safeCode($0) }
         let allAudio = o.audioTrack == "*" && !o.format.isAudio
 
@@ -446,8 +448,7 @@ actor YTDLPService {
             // One file at the chosen height: take a ready-made single stream when the site has one at exactly that
             // height; otherwise download video + audio in parallel and merge losslessly into ONE file.
             let ext = o.format == .webm ? "webm" : "mp4"
-            let single = (o.resolution != .best && !allAudio && lang == nil)
-                ? "b[height=\(o.resolution.rawValue)][ext=\(ext)]/" : ""
+            let single = target.flatMap { !allAudio && lang == nil ? "b[height=\($0)][ext=\(ext)]/" : nil } ?? ""
             let merged = allAudio ? "bv*+mergeall[vcodec=none]/bv*+ba/b"
                 : (lang.map { "bv*+ba[language^=\($0)]/bv*+ba/b" } ?? "bv*+ba/b")
             // Finder / QuickTime-playable first (H.264 / HEVC video + AAC sound): such a file needs NO conversion at all.
@@ -458,7 +459,7 @@ actor YTDLPService {
             // an explicit 1440p+ then takes the original streams and is converted (the one case that still needs it).
             let av1 = MediaSupport.playsAV1
             let wantNative = (o.format == .mp4 || o.format == .mov) && lang == nil && !allAudio
-                && (av1 || o.resolution == .best || o.resolution.rawValue <= 1080)
+                && (av1 || (target ?? 0) <= 1080)
             // Instagram: H.264 / HEVC only and at whatever height it has, because Instagram's AV1 / VP9 files often
             // don't play in Finder even on Macs that decode AV1, and saving a file that plays as it is beats converting.
             let instagram = platform == .instagram
@@ -466,8 +467,8 @@ actor YTDLPService {
             // The playable streams are preferred only when they reach the height asked for (for "Max": the highest the
             // video has). Many YouTube videos have 4K only as VP9: without this, "Max" quietly fell back to the
             // H.264 / AV1 1080p, so the 4K never came down.
-            let wanted: Int? = o.resolution == .best ? maxHeight : maxHeight.map { min($0, o.resolution.rawValue) } ?? o.resolution.rawValue
-            let reach = instagram ? "" : (wanted.map { "[height>=\($0)]" } ?? "")
+            let wanted = target.map { min($0, maxHeight ?? $0) } ?? maxHeight
+            let reach = instagram ? "" : (wanted.map { "[height>=\($0)][width>=?\($0)]" } ?? "")
             let native = wantNative ? "\(nativeV)\(reach)+ba[acodec~='^(mp4a|aac)']/\(nativeV)\(reach)+ba/" : ""
             let sel = single + native + merged
             switch o.format {

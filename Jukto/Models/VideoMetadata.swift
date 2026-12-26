@@ -24,7 +24,11 @@ struct VideoMetadata: Equatable {
     var originalURL: URL
     /// What is actually handed to yt-dlp (differs from originalURL for Reddit).
     var downloadURL: URL
+    /// The best size by its usual name (2160 for 4K, also when the film is only 1606 lines high)…
     var maxHeight: Int?
+    /// …and its shorter side in pixels. nil for a download continued from an earlier version.
+    var maxShort: Int? = nil
+    var offer = MediaOffer()
     var subtitleTracks: [SubtitleTrack] = []
     /// Language codes of the separate audio tracks the site offers (e.g. dubbed YouTube audio).
     var audioLanguages: [String] = []
@@ -41,48 +45,37 @@ struct VideoMetadata: Equatable {
 }
 
 extension VideoMetadata {
-    struct Raw: Decodable {
-        var id: String?
-        var title: String?
-        var uploader: String?
-        var channel: String?
-        var duration: Double?
-        var thumbnail: String?
-        var formats: [RawFormat]?
-        var entries: [Raw?]?
-    }
-    struct RawFormat: Decodable {
-        var height: Int?
-    }
-
+    /// Reads the `yt-dlp -J` answer. Lenient about everything but the outermost shape, so odd JSON can't break analysis.
     static func parse(_ data: Data, originalURL: URL, platform: Platform) throws -> VideoMetadata {
-        let raw = try JSONDecoder().decode(Raw.self, from: data)
+        guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            throw JuktoError.message("Couldn't read video information.")
+        }
         // Carousels / playlists: use the first entry.
-        let src = raw.entries?.compactMap { $0 }.first ?? raw
-        let heights = (src.formats ?? []).compactMap { $0.height }
+        let root = (obj["entries"] as? [Any])?.compactMap { $0 as? [String: Any] }.first ?? obj
+        func text(_ key: String) -> String? { (root[key] as? String) ?? (obj[key] as? String) }
+        let duration = ((root["duration"] ?? obj["duration"]) as? NSNumber)?.doubleValue
+        let formats = (root["formats"] as? [[String: Any]]) ?? []
+        let offer = MediaOffer(formats: formats, duration: duration)
         var md = VideoMetadata(
-            title: src.title ?? raw.title ?? "Untitled",
-            uploader: src.uploader ?? src.channel ?? raw.uploader,
-            duration: src.duration ?? raw.duration,
-            thumbnail: (src.thumbnail ?? raw.thumbnail).flatMap(URL.init(string:)),
+            title: text("title") ?? "Untitled",
+            uploader: (root["uploader"] as? String) ?? (root["channel"] as? String) ?? (obj["uploader"] as? String),
+            duration: duration,
+            thumbnail: text("thumbnail").flatMap(URL.init(string:)),
             platform: platform,
             originalURL: originalURL,
             downloadURL: originalURL,
-            maxHeight: heights.max()
+            maxHeight: offer.choices.first?.size
         )
-        let extra = extras(from: data)
-        if raw.entries == nil, !(raw.formats ?? []).isEmpty { md.info = InfoBox(data) }
-        md.subtitleTracks = extra.subs
-        md.audioLanguages = extra.langs
+        md.offer = offer
+        md.maxShort = offer.choices.first?.short
+        if obj["entries"] == nil, !formats.isEmpty { md.info = InfoBox(data) }
+        (md.subtitleTracks, md.audioLanguages) = extras(root)
         return md
     }
 
-    /// Best-effort (never throws): subtitle tracks and audio languages, read leniently so odd JSON can't break analysis.
-    private static func extras(from data: Data) -> (subs: [SubtitleTrack], langs: [String]) {
-        guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return ([], []) }
-        let root = (obj["entries"] as? [Any])?.compactMap { $0 as? [String: Any] }.first ?? obj
+    /// Subtitle tracks and audio languages.
+    private static func extras(_ root: [String: Any]) -> (subs: [SubtitleTrack], langs: [String]) {
         let videoLang = (root["language"] as? String)?.lowercased()
-
         func displayName(_ code: String, _ v: Any?) -> String {
             if let n = (v as? [[String: Any]])?.compactMap({ $0["name"] as? String }).first, !n.isEmpty { return n }
             return Locale.current.localizedString(forIdentifier: code) ?? code

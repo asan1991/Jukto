@@ -29,7 +29,9 @@ enum CoverMode: String, Codable, CaseIterable { case off, file, embed }
 
 struct DownloadOptions: Codable, Equatable {
     var format: OutputFormat = .mp4
-    var resolution: Resolution = .best
+    var resolution: Resolution = .best { didSet { exactShort = nil } }
+    /// The chosen line of the quality list: the picture's real shorter side (1070 for "1440p" of a wide film).
+    var exactShort: Int? = nil
     var targetSizeMB: Int? = nil
     var clipEnabled = false
     var clipStart: Double = 0
@@ -47,6 +49,16 @@ struct DownloadOptions: Codable, Equatable {
     var extraAudio: Bool? = nil
 
     var isExtrasOnly: Bool { extrasOnly ?? false }
+
+    /// The three things the window lets one choose between.
+    enum Kind: String, CaseIterable, Identifiable {
+        case video = "Video", audio = "Audio", extras = "Extras"
+        var id: String { rawValue }
+    }
+    var kind: Kind {
+        if isExtrasOnly { return wantsExtraAudio ? .audio : .extras }
+        return format.isAudio ? .audio : .video
+    }
     var wantsExtraAudio: Bool { isExtrasOnly && (extraAudio ?? false) }
     /// Something to save at all when no container is chosen.
     var hasExtras: Bool { wantsExtraAudio || subtitleMode != .off || coverMode != .off }
