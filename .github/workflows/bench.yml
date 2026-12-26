@@ -9,8 +9,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, one: yt-dlp_macos, dir: yt-dlp_macos.zip, exe: yt-dlp_macos }
-          - { os: windows-latest, one: yt-dlp.exe, dir: yt-dlp_win.zip, exe: yt-dlp.exe }
+          - { os: macos-26, one: yt-dlp_macos, dir: yt-dlp_macos.zip, exe: yt-dlp_macos }
+          - { os: macos-15-intel, one: yt-dlp_macos, dir: yt-dlp_macos.zip, exe: yt-dlp_macos }
+          - { os: macos-14, one: yt-dlp_macos, dir: yt-dlp_macos.zip, exe: yt-dlp_macos }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
