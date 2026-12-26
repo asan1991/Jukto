@@ -6,7 +6,7 @@ import Security
 /// once: no "Open Jukto?" question from Chrome, no jukto:// link and no window coming to the front.
 /// (When Jukto isn't running, the extension falls back to the jukto:// link, which starts it.)
 ///
-///     POST /v1/ping      {"token":…}                                    → {"ok":true,"app":"Jukto","version":…}
+///     POST /v1/ping      {"token":…}                                    → {"ok":true,"app":"Jukto","version":…}; a video plays: get yt-dlp ready
 ///     POST /v1/prepare   {"token":…,"url":…,"media":…}                  → starts reading the page (pointer on the tag)
 ///     POST /v1/download  {"token":…,"mode":"best|mp3|open","url":…,"media":…,"title":…} → as jukto://download / open
 ///
@@ -109,6 +109,7 @@ enum BrowserBridge {
         }
         switch r.path {
         case "/v1/ping":
+            WarmYTDLP.shared.prepare(.analyze)        // a video is playing in the browser: be ready for a click
             send("200 OK", ["ok": true, "app": "Jukto", "version": JuktoConstants.appVersion])
         case "/v1/prepare":
             if let page = web("url") { Prefetch.prepare(page) }

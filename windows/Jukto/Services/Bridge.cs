@@ -13,7 +13,7 @@ namespace Jukto.Services;
 /// starting up to hand over a jukto:// link, and no window coming to the front. When Jukto isn't running, the
 /// extension falls back to the jukto:// link, which starts it.
 ///
-///     POST /v1/ping      {"token":…}                                    → {"ok":true,"app":"Jukto","version":…}
+///     POST /v1/ping      {"token":…}                                    → {"ok":true,"app":"Jukto","version":…}; a video plays: get yt-dlp ready
 ///     POST /v1/prepare   {"token":…,"url":…,"media":…}                  → starts reading the page (pointer on the tag)
 ///     POST /v1/download  {"token":…,"mode":"best|mp3|open","url":…,"media":…,"title":…} → as jukto://download / open
 ///
@@ -124,6 +124,7 @@ public static class Bridge
         switch (r.Path)
         {
             case "/v1/ping":
+                WarmYtDlp.Prepare(WarmYtDlp.Role.Analyze);      // a video is playing in the browser: be ready for a click
                 return ("200 OK", new JsonObject { ["ok"] = true, ["app"] = "Jukto", ["version"] = AppInfo.Version }, cors);
             case "/v1/prepare":
                 if (Web("url") is { } pageToRead) Prefetch.Prepare(pageToRead);

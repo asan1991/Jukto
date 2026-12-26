@@ -180,6 +180,14 @@ async function bridge(path, body, timeout = 900) {
   return false;
 }
 
+/// A video plays on the page: the running Jukto gets its downloader ready (at most every two minutes).
+let wokeAt = 0;
+function wake() {
+  if (Date.now() - wokeAt < 120000) return;
+  wokeAt = Date.now();
+  bridge('ping', {}, 400).catch(() => {});
+}
+
 /// The pointer is on the Jukto tag: the running Jukto starts reading the page now (never starts Jukto by itself).
 async function prepare(tab, item) {
   const t = await target(tab, item);
@@ -208,6 +216,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if (i >= 0) s.media[i] = { ...s.media[i], ...m }; else s.media.push(m);
       if (s.media.length > 20) s.media.shift();
       save(sender.tab.id); badge(sender.tab.id);
+      wake();
       reply({ ok: true });
     } else if (msg.type === 'action' && sender.tab) {
       const item = { ...msg.item, frameId: sender.frameId, frameUrl: sender.url || msg.item.frameUrl };

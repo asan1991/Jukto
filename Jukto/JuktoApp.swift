@@ -95,6 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppInstaller.rearmLeftover()             // an update downloaded last time but not yet installed
             ChromeExtension.refreshIfInstalled()     // a newer extension came with this Jukto
             BrowserBridge.start()                    // clicks in the browser reach Jukto directly (127.0.0.1)
+            WarmYTDLP.shared.prepare(.analyze, after: 0.5)   // the first link won't wait for yt-dlp to start
             let saveDir = state.main.saveDirectory
             DispatchQueue.global(qos: .utility).async { YTDLPService.removeStaleLeftovers(in: saveDir) }
             // ⌘= (the unshifted "+" key) also enlarges; ⌘+ / ⌘− / ⌘0 are in the View menu.
@@ -108,7 +109,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) { WarmYTDLP.shared.appBecameActive() }
+    func applicationDidResignActive(_ notification: Notification) { WarmYTDLP.shared.appResignedActive() }
+
     func applicationWillTerminate(_ notification: Notification) {
+        WarmYTDLP.shared.close()
         MainActor.assumeIsolated { AppState.shared.downloads.prepareForQuit() }
         AppInstaller.runIfArmed()          // a downloaded update replaces the app now that it quits
     }

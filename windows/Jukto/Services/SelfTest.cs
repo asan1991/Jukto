@@ -18,7 +18,16 @@ public static class SelfTest
         Directory.CreateDirectory(dir);
         try
         {
+            var t1 = DateTime.UtcNow;
             var md = await YtDlp.FetchMetadataAsync(url, CancellationToken.None);
+            var cold = (DateTime.UtcNow - t1).TotalSeconds;
+            WarmYtDlp.Open();
+            WarmYtDlp.Prepare(WarmYtDlp.Role.Analyze);
+            await Task.Delay(5000);
+            t1 = DateTime.UtcNow;
+            md = await YtDlp.FetchMetadataAsync(url, CancellationToken.None);
+            report.Add($"page read in {cold:0.00} s, with yt-dlp kept ready in {(DateTime.UtcNow - t1).TotalSeconds:0.00} s");
+            await Task.Delay(3000);      // the next one gets ready for the download
             var di = Array.IndexOf(args, "--duration");
             if (di > 0 && di + 1 < args.Length) md.Duration = double.Parse(args[di + 1], CultureInfo.InvariantCulture);
             if (Array.IndexOf(args, "--sections") > 0) md.Duration = null;     // unknown length: ffmpeg cuts while downloading
@@ -47,6 +56,8 @@ public static class SelfTest
         }
         finally
         {
+            WarmYtDlp.Close();
+            report.Add($"left behind: {Directory.GetFiles(AppInfo.TempDir).Length} files, {Directory.GetDirectories(AppInfo.RunDir).Length} unpacked tools");
             File.WriteAllLines(Path.Combine(dir, "test-download.txt"), report);
         }
     }

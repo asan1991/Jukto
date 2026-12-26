@@ -18,6 +18,8 @@ public sealed class Settings
     public bool OpenFolderWhenDone { get; set; } = false;
     /// Secret shared with the browser extension for the local bridge (Bridge.cs).
     public string? BridgeToken { get; set; }
+    /// The Jukto that ran last: a newer one comes with its own yt-dlp, so an older one updated from Settings goes away.
+    public string? LastVersion { get; set; }
     public double WindowWidth { get; set; } = 944;
     public double WindowHeight { get; set; } = 784;
 

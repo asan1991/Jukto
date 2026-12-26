@@ -4,9 +4,6 @@ import AppKit
 actor YTDLPService {
     static let shared = YTDLPService()
 
-    /// --ignore-config / --no-plugin-dirs: never load config files or plugins from the user's home folder.
-    private static let baseArgs = ["--ignore-config", "--no-plugin-dirs", "--no-warnings"]
-
     func version() async -> String? {
         let out = LockedLines()
         guard let code = try? await runProcess(JuktoEnvironment.ytdlpPath, ["--version"], onOut: { out.append($0) }),
@@ -23,6 +20,18 @@ actor YTDLPService {
         let platform = Platform.detect(url)
 
         if platform == .reddit, let resolved = try? await RedditResolver.resolve(url) { return resolved }
+
+        // 0. YouTube without a sign-in: ask as the Vision Pro app only. It lists every size up to 8K, and unlike the
+        //    usual set needs no JavaScript puzzle solved first, so the answer comes in half the time. It can't read
+        //    a few kinds of video (made for kids, age-restricted): those go on to the normal way.
+        if platform == .youtube, !CookieVault.hasLogin(.youtube) {
+            do {
+                return try await infoAttempt(url: url, platform: platform, extra: [], browser: nil, clients: "visionos")
+            } catch let e as JuktoError {
+                if Self.isFinalError(e.localizedDescription) { throw e }
+            }
+            if Task.isCancelled { throw CancellationError() }
+        }
 
         // 1. the normal way (with the sign-in saved in Jukto, if any — unlocked with Touch ID)
         let first: JuktoError
@@ -75,28 +84,27 @@ actor YTDLPService {
         return (installed.filter { $0.1 == defaultApp } + installed.filter { $0.1 != defaultApp }).map(\.0)
     }
 
-    /// Extra arguments that make YouTube hand over EVERY format, 8K included: the default clients plus android_vr
-    /// (which lists 4K/8K without needing a token), and no translated auto-captions (hundreds of them: slow to list).
-    /// `dashy`: YouTube's single-file (https) streams are listed as 10 MB pieces, so they download over many connections.
-    private static func youtubeArgs(clients: String = "default,android_vr", dashy: Bool = false) -> [String] {
-        ["--extractor-args", "youtube:player_client=\(clients);skip=translated_subs" + (dashy ? ";formats=dashy" : "")]
+    /// yt-dlp's own choice of YouTube clients lists EVERY format, 8K included (android_vr, which used to be needed for
+    /// that, is refused by YouTube since August 2026). No translated auto-captions: hundreds of them, slow to list.
+    private static func youtubeArgs(clients: String = "default") -> [String] {
+        ["--extractor-args", "youtube:player_client=\(clients);skip=translated_subs"]
     }
 
-    private func infoAttempt(url: URL, platform: Platform, extra: [String], browser: String?) async throws -> VideoMetadata {
+    private func infoAttempt(url: URL, platform: Platform, extra: [String], browser: String?,
+                             clients: String = "default") async throws -> VideoMetadata {
         var cookies: TempCookieFile?
         if browser == nil { cookies = try await TempCookieFile.forSavedLogin(platform) }
         defer { cookies?.finish(saveBackTo: platform) }
 
-        var args = Self.baseArgs + ["-J", "--no-playlist", "--skip-download", "--socket-timeout", "20"] + extra
+        var args = ["-J", "--no-playlist", "--skip-download", "--socket-timeout", "20"] + extra
         if cookies != nil { args += Self.sessionArgs(platform) }
-        if platform == .youtube { args += Self.youtubeArgs() }
+        if platform == .youtube { args += Self.youtubeArgs(clients: clients) }
         if let b = browser { args += ["--cookies-from-browser", b] }
         if let c = cookies { args += ["--cookies", c.url.path] }
         args += ["--", url.absoluteString]
 
         let out = LockedLines(), err = LockedLines()
-        let code = try await runProcess(JuktoEnvironment.ytdlpPath, args,
-                                        onOut: { out.append($0) }, onErr: { err.append($0) })
+        let code = try await WarmYTDLP.run(args, role: .analyze, onOut: { out.append($0) }, onErr: { err.append($0) })
         guard code == 0 else { throw Self.classify(err, platform: platform, hadCookies: cookies != nil, code: code) }
         guard let json = out.lines.last(where: { $0.hasPrefix("{") })?.data(using: .utf8) else {
             throw JuktoError.message("Couldn't read video information.")
@@ -123,7 +131,7 @@ actor YTDLPService {
         }
         defer { if savedLogin { cookies?.finish(saveBackTo: metadata.platform) } else { cookies?.cleanup() } }
 
-        var args: [String] = Self.baseArgs + [
+        var args: [String] = [
             "--no-playlist", "--newline", "--progress", "--no-mtime",
             // speed: parallel piece connections (-N, Settings → Speed, added per attempt below), big read buffer.
             // No --throttled-rate: on a slow connection it made yt-dlp re-extract the video (and re-run YouTube's
@@ -180,7 +188,7 @@ actor YTDLPService {
             let bailed = OutputPathHolder()
             let throttle = ProgressThrottle()
             let meter = SpeedMeter()
-            let code = try await runProcess(JuktoEnvironment.ytdlpPath, finalArgs + ["-N", String(threads)] + tail, handle: handle, qos: .utility, onOut: { raw in
+            let code = try await WarmYTDLP.run(finalArgs + ["-N", String(threads)] + tail, role: .download, handle: handle, onOut: { raw in
                 let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
                 if line.hasPrefix("CLIPPATH ") {
                     holder.path = String(line.dropFirst("CLIPPATH ".count))
@@ -233,10 +241,10 @@ actor YTDLPService {
         let anyFormat = ["-f", "bv*+ba/b", "--merge-output-format", options.format == .webm ? "webm" : "mp4"]
             + (options.format == .mov ? ["--remux-video", "mov"] : [])
         if metadata.platform == .youtube {
-            // "Download 8K by any means": fresh extraction with the extra clients, then another client set,
+            // "Download 8K by any means": fresh extraction, then another client set,
             // then any best video+audio.
             plans.append((Self.youtubeArgs() + plain, false))
-            plans.append((Self.youtubeArgs(clients: "android_vr,tv") + plain, false))
+            plans.append((Self.youtubeArgs(clients: "web_embedded,android_vr") + plain, false))
             if !options.format.isAudio { plans.append((Self.youtubeArgs() + anyFormat + plain, false)) }
         } else {
             plans.append((plain, false))

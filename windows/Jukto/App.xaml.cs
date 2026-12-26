@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using Jukto.Services;
@@ -55,6 +56,16 @@ public partial class App : Application
         if (!preview)
         {
             Updater.CleanupOldFiles();
+            YtDlp.ClearTemp();
+            if (Settings.Current.LastVersion != AppInfo.Version)
+            {
+                try { File.Delete(Path.Combine(AppInfo.UpdatedBin, "yt-dlp.exe")); } catch { }
+                Settings.Current.LastVersion = AppInfo.Version; Settings.Current.Save();
+            }
+            WarmYtDlp.Open();
+            WarmYtDlp.Prepare(WarmYtDlp.Role.Analyze);      // the first link won't wait for yt-dlp to start
+            Activated += (_, _) => WarmYtDlp.AppActivated();
+            Deactivated += (_, _) => WarmYtDlp.AppDeactivated();
             BrowserLink.Register();
             ChromeExtension.RefreshIfInstalled();
         }
@@ -81,6 +92,7 @@ public partial class App : Application
     {
         _single?.Dispose();
         Bridge.Stop();
+        WarmYtDlp.Close();
         base.OnExit(e);
     }
 

@@ -63,8 +63,8 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             _ = Task.Run(() => YtDlp.RemoveStaleLeftovers(Settings.Current.SaveDirectory));
-            var v = await YtDlp.VersionAsync();
-            ToolText.Text = v != null ? $"yt-dlp {v}" : "yt-dlp missing";
+            await Task.Delay(2500);      // the one kept ready for the first link starts before this
+            await RefreshToolVersion();
             if (Reporter.TakeLastCrash() is { } crash)
             {
                 var ask = Dialog.Ask(this, "Jukto quit unexpectedly last time",

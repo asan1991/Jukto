@@ -145,46 +145,90 @@ func runProcess(_ executable: String,
     }
 }
 
-private func launchProcess(_ executable: String,
-                           _ arguments: [String],
-                           handle: ProcessHandle?,
-                           qos: QualityOfService,
-                           onOut: @escaping @Sendable (String) -> Void,
-                           onErr: @escaping @Sendable (String) -> Void) async throws -> Int32 {
-    try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Int32, Error>) in
-        let p = Process()
+/// A started process with its pipes. Its exit is noted even when it ends before anyone listens to it
+/// (a yt-dlp kept ready for the next click, see WarmYTDLP).
+final class ChildProcess: @unchecked Sendable {
+    let process = Process()
+    private let out = Pipe(), err = Pipe()
+    private var input: Pipe?
+    private let lock = NSLock()
+    private var status: Int32?
+    private var onExit: (@Sendable (Int32) -> Void)?
+
+    /// `waiting`: the process gets its options later, through `send`, on its standard input.
+    init(_ executable: String, _ arguments: [String], qos: QualityOfService, waiting: Bool = false) throws {
+        let p = process
         p.executableURL = URL(fileURLWithPath: executable)
         p.arguments = arguments
         // Downloads run at "utility" priority: the network is the limit, so they lose no speed, but macOS keeps
         // them off the cores the person is using (on Apple Silicon mostly the efficiency cores) — the Mac stays smooth.
         p.qualityOfService = qos
         p.environment = JuktoEnvironment.environment
-        p.standardInput = FileHandle.nullDevice
-        let out = Pipe(), err = Pipe()
         p.standardOutput = out; p.standardError = err
-        let outSplit = LineSplitter(onOut), errSplit = LineSplitter(onErr)
-
-        out.fileHandleForReading.readabilityHandler = { h in outSplit.feed(h.availableData) }
-        err.fileHandleForReading.readabilityHandler = { h in errSplit.feed(h.availableData) }
-
-        p.terminationHandler = { proc in
-            out.fileHandleForReading.readabilityHandler = nil
-            err.fileHandleForReading.readabilityHandler = nil
-            outSplit.feed(out.fileHandleForReading.readDataToEndOfFile()); outSplit.flush()
-            errSplit.feed(err.fileHandleForReading.readDataToEndOfFile()); errSplit.flush()
-            cont.resume(returning: proc.terminationStatus)
+        if waiting {
+            let i = Pipe()
+            #if canImport(Darwin)
+            _ = fcntl(i.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)   // a dead child is an error, not a crash
+            #endif
+            p.standardInput = i; input = i
+        } else {
+            p.standardInput = FileHandle.nullDevice
         }
+        p.terminationHandler = { [weak self] proc in self?.ended(proc.terminationStatus) }
+        try p.run()
+    }
 
-        handle?.attach(p)
-        do {
-            try p.run()
-            if handle?.isCancelled == true { p.terminate() }
-        } catch {
-            out.fileHandleForReading.readabilityHandler = nil
-            err.fileHandleForReading.readabilityHandler = nil
-            cont.resume(throwing: error)
+    var isRunning: Bool { process.isRunning }
+
+    private func ended(_ code: Int32) {
+        lock.lock(); status = code; let h = onExit; onExit = nil; lock.unlock()
+        h?(code)
+    }
+
+    /// Hands a waiting process its options and closes its input, which sets it off.
+    func send(_ text: String) throws {
+        guard let input else { return }
+        try input.fileHandleForWriting.write(contentsOf: Data(text.utf8))
+        try input.fileHandleForWriting.close()
+        self.input = nil
+    }
+
+    /// Ends a waiting process that isn't needed: with no options it quits by itself and tidies its own files up.
+    func dismiss() {
+        try? input?.fileHandleForWriting.close()
+        input = nil
+    }
+
+    /// Streams the output line by line until the process ends; returns its exit status.
+    func finish(onOut: @escaping @Sendable (String) -> Void, onErr: @escaping @Sendable (String) -> Void) async -> Int32 {
+        await withCheckedContinuation { (cont: CheckedContinuation<Int32, Never>) in
+            let outSplit = LineSplitter(onOut), errSplit = LineSplitter(onErr)
+            let o = out.fileHandleForReading, e = err.fileHandleForReading
+            o.readabilityHandler = { h in outSplit.feed(h.availableData) }
+            e.readabilityHandler = { h in errSplit.feed(h.availableData) }
+            let done: @Sendable (Int32) -> Void = { code in
+                o.readabilityHandler = nil
+                e.readabilityHandler = nil
+                outSplit.feed(o.readDataToEndOfFile()); outSplit.flush()
+                errSplit.feed(e.readDataToEndOfFile()); errSplit.flush()
+                cont.resume(returning: code)
+            }
+            lock.lock()
+            if let s = status { lock.unlock(); done(s) } else { onExit = done; lock.unlock() }
         }
     }
+}
+
+private func launchProcess(_ executable: String,
+                           _ arguments: [String],
+                           handle: ProcessHandle,
+                           qos: QualityOfService,
+                           onOut: @escaping @Sendable (String) -> Void,
+                           onErr: @escaping @Sendable (String) -> Void) async throws -> Int32 {
+    let child = try ChildProcess(executable, arguments, qos: qos)
+    handle.attach(child.process)
+    if handle.isCancelled { child.process.terminate() }
+    return await child.finish(onOut: onOut, onErr: onErr)
 }
 
 /// Lets at most ~4 progress updates per second through. With 16 parallel fragments yt-dlp prints hundreds of

@@ -30,6 +30,14 @@ public static class ProcessRunner
                                            ProcessHandle? handle = null, bool lowPriority = false,
                                            CancellationToken ct = default)
     {
+        var p = Start(exe, args, lowPriority);
+        try { p.StandardInput.Close(); } catch { }
+        return await FinishAsync(p, onOut, onErr, handle, ct).ConfigureAwait(false);
+    }
+
+    /// Starts a tool with its input open and nobody listening yet (see WarmYtDlp).
+    public static Process Start(string exe, IEnumerable<string> args, bool lowPriority)
+    {
         if (!File.Exists(exe)) throw new JuktoException($"{Path.GetFileName(exe)} is missing. Please reinstall Jukto.");
         var psi = new ProcessStartInfo(exe)
         {
@@ -48,15 +56,25 @@ public static class ProcessRunner
         psi.Environment["PATH"] = AppInfo.BundledBin + ";" + path;
         psi.Environment["PYTHONIOENCODING"] = "utf-8";
         psi.Environment["PYTHONUTF8"] = "1";
+        // yt-dlp unpacks itself into a temporary folder and can't delete it when it is stopped half way (Cancel):
+        // in a folder of Jukto's own, what stays behind is cleared at the next start (YtDlp.RemoveStaleLeftovers).
+        psi.Environment["TMP"] = psi.Environment["TEMP"] = AppInfo.RunDir;
 
-        using var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
+        var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
+        p.Start();
+        if (lowPriority) { try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { } }
+        return p;
+    }
+
+    /// Reads a started tool's output until it ends; returns its exit code.
+    public static async Task<int> FinishAsync(Process process, Action<string>? onOut, Action<string>? onErr,
+                                              ProcessHandle? handle, CancellationToken ct)
+    {
+        using var p = process;
         var outDone = new TaskCompletionSource();
         var errDone = new TaskCompletionSource();
         p.OutputDataReceived += (_, e) => { if (e.Data == null) outDone.TrySetResult(); else onOut?.Invoke(e.Data); };
         p.ErrorDataReceived += (_, e) => { if (e.Data == null) errDone.TrySetResult(); else onErr?.Invoke(e.Data); };
-        p.Start();
-        try { p.StandardInput.Close(); } catch { }
-        if (lowPriority) { try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { } }
         handle?.Attach(p);
         p.BeginOutputReadLine();
         p.BeginErrorReadLine();

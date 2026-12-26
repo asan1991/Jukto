@@ -10,9 +10,6 @@ namespace Jukto.Services;
 /// QuickTime-only conversions, which Windows players don't need.
 public static class YtDlp
 {
-    /// Never load config files or plugins from the user's profile.
-    private static readonly string[] BaseArgs = { "--ignore-config", "--no-plugin-dirs", "--no-warnings", "--encoding", "utf-8" };
-
     public static async Task<string?> VersionAsync()
     {
         var lines = new Lines();
@@ -26,6 +23,16 @@ public static class YtDlp
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https"))
             throw new JuktoException("Only http(s) links are supported.");
         var platform = PlatformInfo.Detect(url);
+
+        // 0. YouTube: ask as the Vision Pro app only. It lists every size up to 8K, and unlike the usual set needs no
+        //    JavaScript puzzle solved first, so the answer comes in half the time. It can't read a few kinds of video
+        //    (age-restricted, for one): those go on to the normal way.
+        if (platform == Platform.YouTube)
+        {
+            try { return await InfoAttempt(url, platform, Array.Empty<string>(), null, ct, "visionos"); }
+            catch (JuktoException e) when (!IsFinalError(e.Message)) { }
+            ct.ThrowIfCancellationRequested();
+        }
 
         // 1. the normal way
         JuktoException first;
@@ -68,21 +75,23 @@ public static class YtDlp
         return Directory.Exists(profiles);
     }
 
-    /// Makes YouTube list EVERY format, 8K included, without hundreds of translated captions.
-    private static string[] YouTubeArgs(string clients = "default,android_vr") =>
+    /// yt-dlp's own choice of YouTube clients lists EVERY format, 8K included (android_vr, which used to be needed for
+    /// that, is refused by YouTube since August 2026). No translated auto-captions: hundreds of them, slow to list.
+    private static string[] YouTubeArgs(string clients = "default") =>
         new[] { "--extractor-args", $"youtube:player_client={clients};skip=translated_subs" };
 
-    private static async Task<VideoMetadata> InfoAttempt(string url, Platform platform, string[] extra, string? browser, CancellationToken ct)
+    private static async Task<VideoMetadata> InfoAttempt(string url, Platform platform, string[] extra, string? browser, CancellationToken ct,
+                                                         string clients = "default")
     {
-        var args = new List<string>(BaseArgs) { "-J", "--no-playlist", "--skip-download", "--socket-timeout", "20" };
+        var args = new List<string> { "-J", "--no-playlist", "--skip-download", "--socket-timeout", "20" };
         args.AddRange(extra);
-        if (platform == Platform.YouTube) args.AddRange(YouTubeArgs());
+        if (platform == Platform.YouTube) args.AddRange(YouTubeArgs(clients));
         if (browser != null) { args.Add("--cookies-from-browser"); args.Add(browser); }
         args.Add("--"); args.Add(url);
 
         var outBuf = new StringBuilder();
         var err = new Lines();
-        var code = await ProcessRunner.RunAsync(AppInfo.YtDlp, args, l => { lock (outBuf) outBuf.AppendLine(l); }, err.Add, ct: ct);
+        var code = await WarmYtDlp.RunAsync(args, WarmYtDlp.Role.Analyze, l => { lock (outBuf) outBuf.AppendLine(l); }, err.Add, ct: ct);
         ct.ThrowIfCancellationRequested();
         if (code != 0) throw new JuktoException(err.LastError ?? $"yt-dlp exited with code {code}");
         string? json;
@@ -146,7 +155,7 @@ public static class YtDlp
                                                     ProcessHandle handle, Action<ProgressUpdate> onProgress)
     {
         Directory.CreateDirectory(directory);
-        var args = new List<string>(BaseArgs)
+        var args = new List<string>
         {
             "--no-playlist", "--newline", "--progress", "--no-mtime",
             "--buffer-size", "1M", "--progress-delta", "0.25",
@@ -199,7 +208,7 @@ public static class YtDlp
             bool Emit(bool force) { var now = DateTime.UtcNow; if (!force && (now - last).TotalMilliseconds < 250) return false; last = now; return true; }
             var all = new List<string>(args) { "-N", n.ToString() };
             all.AddRange(tail);
-            var code = await ProcessRunner.RunAsync(AppInfo.YtDlp, all, line =>
+            var code = await WarmYtDlp.RunAsync(all, WarmYtDlp.Role.Download, line =>
             {
                 line = line.Trim();
                 if (line.StartsWith("CLIPPATH ")) path = line["CLIPPATH ".Length..];
@@ -219,7 +228,7 @@ public static class YtDlp
                     errors.Add(line);
                     if (bailOnRefusal && !bailed && IsThrottled(line)) { bailed = true; handle.StopCurrent(); }
                 }
-            }, handle, lowPriority: true);
+            }, handle);
             return (code, path, errors);
         }
 
@@ -243,7 +252,7 @@ public static class YtDlp
             if (m.Platform == Platform.YouTube)
             {
                 plans.Add((YouTubeArgs().Concat(plain).ToList(), false));
-                plans.Add((YouTubeArgs("android_vr,tv").Concat(plain).ToList(), false));
+                plans.Add((YouTubeArgs("web_embedded,android_vr").Concat(plain).ToList(), false));
                 if (!o.IsAudio) plans.Add((YouTubeArgs().Concat(anyFormat).Concat(plain).ToList(), false));
             }
             else
@@ -296,9 +305,7 @@ public static class YtDlp
 
     private static string WritePrivate(byte[] data, string name)
     {
-        var dir = Path.Combine(AppInfo.DataDir, "tmp");
-        Directory.CreateDirectory(dir);
-        var f = Path.Combine(dir, $"{name}-{Guid.NewGuid():N}.json");
+        var f = Path.Combine(AppInfo.TempDir, $"{name}-{Guid.NewGuid():N}.json");
         File.WriteAllBytes(f, data);
         return f;
     }
@@ -330,8 +337,19 @@ public static class YtDlp
                     try { if (Directory.Exists(f)) Directory.Delete(f, true); else File.Delete(f); } catch { }
             }
             if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
-            var tmp = Path.Combine(AppInfo.DataDir, "tmp");
-            if (Directory.Exists(tmp)) foreach (var f in Directory.GetFiles(tmp)) try { File.Delete(f); } catch { }
+        }
+        catch { }
+    }
+
+    /// On launch, before the first yt-dlp starts: what an earlier Jukto left in its temporary folder (it can't still
+    /// be in use, as only one Jukto runs at a time). The unpacked tools are big, so those go in the background.
+    public static void ClearTemp()
+    {
+        try
+        {
+            foreach (var f in Directory.GetFiles(AppInfo.TempDir)) try { File.Delete(f); } catch { }
+            var old = Directory.GetDirectories(AppInfo.RunDir);
+            if (old.Length > 0) _ = Task.Run(() => { foreach (var d in old) try { Directory.Delete(d, true); } catch { } });
         }
         catch { }
     }
