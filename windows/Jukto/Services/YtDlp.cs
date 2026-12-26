@@ -106,17 +106,21 @@ public static class YtDlp
         var entries = root["entries"] as JsonArray;
         var src = entries?.OfType<JsonObject>().FirstOrDefault() ?? root;
         var formats = src["formats"] as JsonArray;
-        int? maxH = formats?.OfType<JsonObject>().Select(f => Int(f["height"])).Where(h => h > 0).DefaultIfEmpty().Max();
+        var duration = Dbl(src["duration"]) ?? Dbl(root["duration"]);
+        var offer = new MediaOffer(formats, duration);
         var md = new VideoMetadata
         {
             Title = Str(src["title"]) ?? Str(root["title"]) ?? "Untitled",
             Uploader = Str(src["uploader"]) ?? Str(src["channel"]) ?? Str(root["uploader"]),
-            Duration = Dbl(src["duration"]) ?? Dbl(root["duration"]),
+            Duration = duration,
             Thumbnail = Str(src["thumbnail"]) ?? Str(root["thumbnail"]),
             Platform = platform,
             OriginalUrl = url,
             DownloadUrl = url,
-            MaxHeight = maxH > 0 ? maxH : null,
+            MaxHeight = offer.Choices.FirstOrDefault()?.Size,
+            Offer = offer,
+            AudioLanguages = formats?.OfType<JsonObject>().Where(f => Str(f["vcodec"]) == "none").Select(f => Str(f["language"]) ?? "")
+                                     .Where(l => l.Length > 0).Distinct().OrderBy(l => l, StringComparer.Ordinal).ToList() ?? new(),
         };
         if (entries == null && formats is { Count: > 0 }) md.Info = data;
 
@@ -144,7 +148,6 @@ public static class YtDlp
 
     private static string? Str(JsonNode? n) { try { return n?.GetValue<string>(); } catch { return null; } }
     private static double? Dbl(JsonNode? n) { try { return n?.GetValue<double>(); } catch { return null; } }
-    private static int Int(JsonNode? n) { try { return n == null ? 0 : (int)n.GetValue<double>(); } catch { return 0; } }
 
     // MARK: download
     public static string MakeStamp() => DateTime.Now.ToString("HH-mm-ss_dd-MM-yyyy", CultureInfo.InvariantCulture);
@@ -177,12 +180,12 @@ public static class YtDlp
         }
         catch { }
         args.Add("-o"); args.Add(OutputTemplate(m, stamp));
-        args.AddRange(FormatArgs(o, m.Platform, m.MaxHeight));
+        args.AddRange(FormatArgs(o, m.Platform));
         if (m.Platform == Platform.YouTube) { args.Add("--http-chunk-size"); args.Add("10M"); }
         // Trimming: the whole video is fetched with yt-dlp's fast downloader and cut here when that is quicker
         // (short videos, or a big part of one); otherwise ffmpeg streams just the section.
         var localCut = UsesLocalCut(m, o);
-        var sectionCut = o.HasClip && !localCut;
+        var sectionCut = o.HasClip && !localCut && !o.ExtrasOnly;
         if (sectionCut)
         {
             var a = o.ClipStart ?? 0;
@@ -249,16 +252,24 @@ public static class YtDlp
                 plans.Add((new List<string> { "--load-info-json", g }, false));
             }
             var anyFormat = new List<string> { "-f", "bv*+ba/b", "--merge-output-format", o.Format == OutputFormat.Webm ? "webm" : "mp4" };
+            if (o.Format == OutputFormat.Mov) anyFormat.AddRange(new[] { "--remux-video", "mov" });
+            // Subtitles / cover only: yt-dlp downloads no media, so it reports no file: find what it wrote.
+            string? WrittenFile()
+            {
+                var mark = $"_Jukto_{stamp}.";
+                var mine = Directory.EnumerateFiles(directory).Where(f => Path.GetFileName(f).Contains(mark) && !f.EndsWith(".part") && !f.EndsWith(".ytdl")).ToList();
+                return mine.FirstOrDefault(f => f.EndsWith(".srt") || f.EndsWith(".vtt")) ?? mine.FirstOrDefault();
+            }
             if (m.Platform == Platform.YouTube)
             {
                 plans.Add((YouTubeArgs().Concat(plain).ToList(), false));
                 plans.Add((YouTubeArgs("web_embedded,android_vr").Concat(plain).ToList(), false));
-                if (!o.IsAudio) plans.Add((YouTubeArgs().Concat(anyFormat).Concat(plain).ToList(), false));
+                if (!o.IsAudio && !o.ExtrasOnly) plans.Add((YouTubeArgs().Concat(anyFormat).Concat(plain).ToList(), false));
             }
             else
             {
                 plans.Add((plain, false));
-                if (!o.IsAudio) plans.Add((anyFormat.Concat(plain).ToList(), false));
+                if (!o.IsAudio && !o.ExtrasOnly) plans.Add((anyFormat.Concat(plain).ToList(), false));
             }
 
             (int code, string? path, Lines errors) result = (1, null, new Lines());
@@ -266,6 +277,7 @@ public static class YtDlp
             {
                 result = await Attempt(plan.tail, threads, plan.pieces);
                 if (handle.IsCancelled) break;
+                if (o.FilesOnly && result.code == 0) { result.path = WrittenFile(); break; }
                 if (result.code == 0 && result.path != null && File.Exists(result.path)) break;
                 var text = result.errors.Joined;
                 if (PlatformInfo.LooksLikeAuthError(text) || IsFinalError(text)) break;
@@ -274,15 +286,24 @@ public static class YtDlp
 
             if (handle.IsCancelled) { RemoveLeftovers(temp, stamp); throw new OperationCanceledException(); }
             if (result.code == 0) RemoveLeftovers(temp, stamp);
+            if (o.FilesOnly && result.code == 0 && result.path == null)
+                throw new JuktoException("Nothing was saved: this video has no subtitles or cover in the chosen form.");
             if (result.code != 0 || result.path == null || !File.Exists(result.path))
                 throw new JuktoException(result.errors.LastError ?? $"yt-dlp exited with code {result.code}");
+            var file = result.path;
             if (localCut)
             {
                 onProgress(new ProgressUpdate(0, "", "", "", "Trimming"));
-                return await Ffmpeg.CutAsync(result.path, o.ClipStart ?? 0, o.ClipEnd, o.Format, handle,
+                file = await Ffmpeg.CutAsync(file, o.ClipStart ?? 0, o.ClipEnd, o.Format, handle,
                                              f => onProgress(new ProgressUpdate(f, "", "", "", "Trimming")));
             }
-            return result.path;
+            if (o.TargetSizeMb is > 0 and var mb && !o.ExtrasOnly)
+            {
+                var phase = $"Compressing to {mb} MB";
+                onProgress(new ProgressUpdate(0, "", "", "", phase));
+                file = await Ffmpeg.CompressAsync(file, o.Format, mb, handle, f => onProgress(new ProgressUpdate(f, "", "", "", phase)));
+            }
+            return file;
         }
         finally
         {
@@ -295,7 +316,7 @@ public static class YtDlp
     /// reading just the section over one slow connection. Streams sniffed from a page are always cut by ffmpeg.
     public static bool UsesLocalCut(VideoMetadata m, DownloadOptions o)
     {
-        if (!o.HasClip || m.Duration is not > 0 || m.Sniffed) return false;
+        if (!o.HasClip || o.ExtrasOnly || m.Duration is not > 0 || m.Sniffed) return false;
         var d = m.Duration.Value;
         var share = ((o.ClipEnd ?? d) - (o.ClipStart ?? 0)) / d;
         var tall = (o.Height ?? m.MaxHeight ?? 1080) > 1080;
@@ -417,39 +438,55 @@ public static class YtDlp
         return c.Length == 0 ? null : c;
     }
 
-    public static List<string> FormatArgs(DownloadOptions o, Platform platform, int? maxHeight)
+    public static List<string> FormatArgs(DownloadOptions o, Platform platform)
     {
+        // yt-dlp's "res" is the shorter side of the picture, so a vertical 1080 × 1920 video counts as 1080.
         var res = o.Height is { } h ? $"res:{h}" : "res";
+        var lang = o.AudioTrack is { } at && at != "*" ? SafeCode(at) : null;
+        var allAudio = o.AudioTrack == "*" && !o.IsAudio;
+        var sound = lang != null ? $"ba[language^={lang}]/ba/b" : "ba/b";
         var args = new List<string>();
+
+        void Subtitles(bool embed)
+        {
+            if (o.Subtitles == SubtitleMode.Off || o.SubtitleTrack is not { } t || SafeCode(t.Code) is not { } code) return;
+            args.Add("--write-subs");
+            if (t.IsAuto) args.Add("--write-auto-subs");
+            args.Add("--sub-langs"); args.Add(code);
+            if (embed) args.AddRange(new[] { "--embed-subs", "--sub-format", "srt/vtt/best" });
+            else args.AddRange(new[] { "--convert-subs", o.Subtitles == SubtitleMode.Vtt ? "vtt" : "srt" });
+        }
+
+        if (o.ExtrasOnly)
+        {
+            // No video: the original sound track as it is (nothing converted), or subtitle and cover files.
+            if (o.FilesOnly) { args.Add("--skip-download"); Subtitles(embed: false); }
+            else { args.Add("-f"); args.Add(sound); }
+            if (o.Cover != CoverMode.Off) args.AddRange(new[] { "--write-thumbnail", "--convert-thumbnails", "jpg" });
+            return args;
+        }
         if (o.Format == OutputFormat.Mp3)
         {
-            args.AddRange(new[] { "-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", "0" });
+            args.AddRange(new[] { "-f", sound, "-x", "--audio-format", "mp3", "--audio-quality", "0" });
         }
         else
         {
             var ext = o.Format == OutputFormat.Webm ? "webm" : "mp4";
             // A ready-made single stream at exactly that height, else the best video + audio merged losslessly.
-            var single = o.Height is { } hh ? $"b[height={hh}][ext={ext}]/" : "";
-            var sel = single + "bv*+ba/b";
-            if (o.Format == OutputFormat.Mp4)
+            var single = o.Height is { } hh && lang == null && !allAudio ? $"b[height={hh}][ext={ext}]/" : "";
+            var sel = single + (allAudio ? "bv*+mergeall[vcodec=none]/bv*+ba/b" : lang != null ? $"bv*+ba[language^={lang}]/bv*+ba/b" : "bv*+ba/b");
+            // H.264 + AAC first at the same height: plays everywhere on Windows without extra codecs.
+            // (HEVC needs a paid Store extension on Windows, so it is never preferred.)
+            var sort = o.Format switch
             {
-                // H.264 + AAC first at the same height: plays everywhere on Windows without extra codecs.
-                // (HEVC needs a paid Store extension on Windows, so it is never preferred.)
-                var sort = platform == Platform.Instagram ? $"vcodec:h264,{res},fps,acodec:aac" : $"{res},fps,vcodec:h264,acodec:aac";
-                args.AddRange(new[] { "-f", sel, "-S", sort, "--merge-output-format", "mp4" });
-            }
-            else
-            {
-                args.AddRange(new[] { "-f", sel, "-S", $"{res},fps,vcodec:vp9,acodec:opus", "--merge-output-format", "webm" });
-            }
-            if (o.Subtitles != SubtitleMode.Off && o.SubtitleTrack is { } t && SafeCode(t.Code) is { } code)
-            {
-                args.Add("--write-subs");
-                if (t.IsAuto) args.Add("--write-auto-subs");
-                args.Add("--sub-langs"); args.Add(code);
-                if (o.Subtitles == SubtitleMode.Embed) args.AddRange(new[] { "--embed-subs", "--sub-format", "srt/vtt/best" });
-                else args.AddRange(new[] { "--convert-subs", "srt" });
-            }
+                OutputFormat.Webm => $"{res},fps,vcodec:vp9,acodec:opus",
+                OutputFormat.Mov => $"vcodec:h264,{res},fps,acodec:aac",
+                _ => platform == Platform.Instagram ? $"vcodec:h264,{res},fps,acodec:aac" : $"{res},fps,vcodec:h264,acodec:aac",
+            };
+            args.AddRange(new[] { "-f", sel, "-S", sort, "--merge-output-format", ext });
+            if (o.Format == OutputFormat.Mov) args.AddRange(new[] { "--remux-video", "mov" });
+            if (allAudio) args.Add("--audio-multistreams");
+            Subtitles(embed: o.Subtitles == SubtitleMode.Embed && o.Format != OutputFormat.Mov);
         }
         switch (o.Cover)
         {

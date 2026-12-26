@@ -10,6 +10,8 @@ public partial class App : Application
 {
     private SingleInstance? _single;
     public static string[] StartArgs { get; private set; } = Array.Empty<string>();
+    /// Started by CI for a photograph: nothing is saved.
+    public static bool IsPreview => Array.IndexOf(StartArgs, "--design-preview") >= 0;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -106,7 +108,7 @@ public partial class App : Application
             Shutdown(3);
             return;
         }
-        MessageBox.Show("Something went wrong: " + e.Exception.Message + "\n\nYou can send a report from the ⚑ button.",
+        MessageBox.Show("Something went wrong: " + e.Exception.Message + "\n\nYou can send a report from Settings.",
                         "Jukto", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 

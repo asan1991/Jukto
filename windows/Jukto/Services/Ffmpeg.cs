@@ -62,7 +62,7 @@ public static class Ffmpeg
         var ext = Path.GetExtension(input).TrimStart('.').ToLowerInvariant();
         var isMp4 = ext is "mp4" or "m4v" or "mov";
         var attempts = new List<(string[] v, string[] a)>();
-        if (p != null && p.VideoCodec != null && isMp4 && format == OutputFormat.Mp4)
+        if (p != null && p.VideoCodec != null && isMp4 && format is OutputFormat.Mp4 or OutputFormat.Mov)
             attempts.AddRange(EncodeAttempts().Select(v => (v, AudioArgs(p))));
         attempts.Add((new[] { "-c", "copy" }, Array.Empty<string>()));   // last resort: cut at the nearest keyframe
         var ss = Math.Max(0, start).ToString("0.000", CultureInfo.InvariantCulture);
@@ -91,6 +91,39 @@ public static class Ffmpeg
             TryDelete(tmp);
         }
         throw new JuktoException("Couldn't trim the video: " + (errors.LastError ?? "ffmpeg failed"));
+    }
+
+    /// Makes the file fit into `targetMb` megabytes (the same as FFmpegService.compress in the Mac app). A file that
+    /// fits already is left alone.
+    public static async Task<string> CompressAsync(string input, OutputFormat format, int targetMb, ProcessHandle handle, Action<double> onProgress)
+    {
+        var target = targetMb * 1_048_576.0;
+        if (new FileInfo(input).Length <= target) return input;
+        var length = (await ProbeAsync(input))?.Duration ?? 0;
+        if (length <= 0) return input;
+        var total = target * 8 * 0.93 / length;                 // 7% for the container
+        var v = (long)Math.Max(100_000, total - 128_000);
+        string N(double d) => ((long)d).ToString(CultureInfo.InvariantCulture);
+        var tmp = Path.Combine(Path.GetDirectoryName(input)!, $".jukto-{Guid.NewGuid():N}{Path.GetExtension(input)}");
+        var args = new List<string> { "-hide_banner", "-y", "-i", input, "-progress", "pipe:1", "-nostats" };
+        args.AddRange(format switch
+        {
+            OutputFormat.Mp3 => new[] { "-vn", "-c:a", "libmp3lame", "-b:a", N(Math.Clamp(total / 1000, 32, 320)) + "k" },
+            OutputFormat.Webm => new[] { "-c:v", "libvpx-vp9", "-b:v", N(v), "-deadline", "good", "-cpu-used", "4", "-c:a", "libopus", "-b:a", "128k" },
+            _ => new[] { "-c:v", "libx264", "-preset", "medium", "-b:v", N(v), "-maxrate", N(v * 1.5), "-bufsize", N(v * 2),
+                         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart" },
+        });
+        args.Add(tmp);
+        var errors = new Lines();
+        var code = await ProcessRunner.RunAsync(AppInfo.FFmpeg, args, line =>
+        {
+            if (line.StartsWith("out_time_us=") && double.TryParse(line[12..], NumberStyles.Float, CultureInfo.InvariantCulture, out var us))
+                onProgress(Math.Clamp(us / 1_000_000 / length, 0, 0.99));
+        }, errors.Add, handle, lowPriority: true);
+        if (handle.IsCancelled) { TryDelete(tmp); throw new OperationCanceledException(); }
+        if (code != 0) { TryDelete(tmp); throw new JuktoException("Couldn't compress the file: " + (errors.LastError ?? $"ffmpeg exited with code {code}")); }
+        File.Move(tmp, input, overwrite: true);
+        return input;
     }
 
     private static void TryDelete(string f) { try { File.Delete(f); } catch { } }

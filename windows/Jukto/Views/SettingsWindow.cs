@@ -25,6 +25,7 @@ public sealed class SettingsWindow : Window
         dl.Children.Add(choose);
         dl.Children.Add(Toggle("Open the folder when a download finishes", _s.OpenFolderWhenDone, v => _s.OpenFolderWhenDone = v));
         dl.Children.Add(Toggle("Read video links I copy (fills the link box when Jukto comes to the front)", _s.WatchClipboard, v => _s.WatchClipboard = v));
+        dl.Children.Add(Toggle("Continue unfinished downloads when Jukto starts", _s.ResumeOnLaunch, v => _s.ResumeOnLaunch = v));
         stack.Children.Add(Ui.Card(dl));
 
         // Speed
@@ -56,7 +57,7 @@ public sealed class SettingsWindow : Window
         var up = new StackPanel();
         up.Children.Add(Ui.Text("Updates", 14, FontWeights.Bold));
         up.Children.Add(Toggle("Check for a new Jukto in the background (twice a day)", _s.CheckUpdatesInBackground, v => _s.CheckUpdatesInBackground = v));
-        var tip = Ui.Text("Or click \"Jukto v…\" at the bottom of the window at any time.", 12.5, brush: "TextSecondary"); tip.Margin = new Thickness(0, 2, 0, 12);
+        var tip = Ui.Text("Or click \"Jukto …\" at the bottom of the window at any time.", 12.5, brush: "TextSecondary"); tip.Margin = new Thickness(0, 2, 0, 12);
         up.Children.Add(tip);
         _ytdlp = Ui.Text("yt-dlp …", 12.5, brush: "TextSecondary");
         up.Children.Add(_ytdlp);
@@ -66,6 +67,16 @@ public sealed class SettingsWindow : Window
         row.Children.Add(Ui.Button("Use the bundled one", async (_, _) => { Updater.ResetYtDlp(); await ShowYtDlp(); }));
         up.Children.Add(row);
         stack.Children.Add(Ui.Card(up));
+
+        // Help
+        var help = new StackPanel();
+        help.Children.Add(Ui.Text("Help", 14, FontWeights.Bold));
+        var ask = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        var report = Ui.Button("Report a problem…", (_, _) => new ReportWindow(null) { Owner = this }.ShowDialog()); report.Margin = new Thickness(0);
+        ask.Children.Add(report);
+        ask.Children.Add(Ui.Button("About Jukto", (_, _) => new AboutWindow { Owner = this }.ShowDialog()));
+        help.Children.Add(ask);
+        stack.Children.Add(Ui.Card(help));
 
         var done = Ui.Button("Done", (_, _) => Close(), accent: true);
         done.HorizontalAlignment = HorizontalAlignment.Right; done.IsDefault = true; done.IsCancel = true;

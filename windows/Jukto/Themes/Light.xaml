@@ -1,28 +1,28 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <SolidColorBrush x:Key="WindowBg" Color="#F3F4F7"/>
-    <LinearGradientBrush x:Key="WindowGlow" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#140A84FF" Offset="0"/>
-        <GradientStop Color="#000A84FF" Offset="0.45"/>
-        <GradientStop Color="#00FFFFFF" Offset="1"/>
-    </LinearGradientBrush>
-    <SolidColorBrush x:Key="CardBg" Color="#E6FFFFFF"/>
-    <SolidColorBrush x:Key="CardBorder" Color="#1A000000"/>
-    <SolidColorBrush x:Key="FieldBg" Color="#0A000000"/>
-    <SolidColorBrush x:Key="FieldBorder" Color="#1F000000"/>
-    <SolidColorBrush x:Key="Text" Color="#111216"/>
-    <SolidColorBrush x:Key="TextSecondary" Color="#62656E"/>
-    <SolidColorBrush x:Key="TextTertiary" Color="#A3A6AE"/>
-    <SolidColorBrush x:Key="PillBg" Color="#0D000000"/>
-    <SolidColorBrush x:Key="PillHover" Color="#1A000000"/>
-    <SolidColorBrush x:Key="PillBorder" Color="#0F000000"/>
-    <SolidColorBrush x:Key="Accent" Color="#0A84FF"/>
-    <SolidColorBrush x:Key="AccentHover" Color="#3A9BFF"/>
+    <!-- Light: the same colours as the Mac app (Jukto/Views/JuktoTheme.swift). -->
+    <SolidColorBrush x:Key="WindowBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Panel" Color="#F3F6FB"/>
+    <SolidColorBrush x:Key="CardBg" Color="#F3F6FB"/>
+    <SolidColorBrush x:Key="CardBorder" Color="#210F1728"/>
+    <SolidColorBrush x:Key="Line" Color="#210F1728"/>
+    <SolidColorBrush x:Key="FieldBg" Color="#E8EDF6"/>
+    <SolidColorBrush x:Key="FieldBorder" Color="#210F1728"/>
+    <SolidColorBrush x:Key="Text" Color="#0F1728"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#55617A"/>
+    <SolidColorBrush x:Key="TextTertiary" Color="#66728B"/>
+    <SolidColorBrush x:Key="PillBg" Color="#E8EDF6"/>
+    <SolidColorBrush x:Key="PillHover" Color="#DBE3F0"/>
+    <SolidColorBrush x:Key="PillBorder" Color="#000F1728"/>
+    <SolidColorBrush x:Key="Chosen" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Accent" Color="#0A6FE8"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#0960CB"/>
     <SolidColorBrush x:Key="AccentText" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="Success" Color="#0E9F6E"/>
-    <SolidColorBrush x:Key="Danger" Color="#E5484D"/>
-    <SolidColorBrush x:Key="Track" Color="#14000000"/>
-    <SolidColorBrush x:Key="PopupBg" Color="#FAFFFFFF"/>
-    <SolidColorBrush x:Key="FooterBg" Color="#08000000"/>
-    <Color x:Key="CaptionColor">#F3F4F7</Color>
+    <SolidColorBrush x:Key="Link" Color="#0A62CC"/>
+    <SolidColorBrush x:Key="Success" Color="#0F8A5F"/>
+    <SolidColorBrush x:Key="Danger" Color="#C23A2B"/>
+    <SolidColorBrush x:Key="Track" Color="#210F1728"/>
+    <SolidColorBrush x:Key="FieldButtonBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="PopupBg" Color="#FFFFFF"/>
+    <Color x:Key="CaptionColor">#FFFFFF</Color>
 </ResourceDictionary>

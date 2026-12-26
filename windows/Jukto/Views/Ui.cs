@@ -58,7 +58,7 @@ public static class Ui
     public static TextBlock Link(string label, string url, double size = 13)
     {
         var h = new Hyperlink(new Run(label)) { NavigateUri = new Uri(url) };
-        h.SetResourceReference(TextElement.ForegroundProperty, "Accent");
+        h.SetResourceReference(TextElement.ForegroundProperty, "Link");
         h.TextDecorations = null;
         h.RequestNavigate += (_, e) => OpenUrl(e.Uri.AbsoluteUri);
         return new TextBlock(h) { FontSize = size };
