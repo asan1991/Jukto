@@ -41,7 +41,7 @@ public sealed class VideoMetadata
     }
 }
 
-public enum OutputFormat { Mp4, Webm, Mp3, Mov }
+public enum OutputFormat { Mp4, Webm, Mp3 }
 public enum SubtitleMode { Off, Embed, Srt, Vtt }
 /// The three things the window lets one choose between.
 public enum SaveKind { Video, Audio, Extras }

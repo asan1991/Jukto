@@ -186,7 +186,7 @@ struct QualityPanel: View {
     private func note(_ c: QualityChoice) -> String {
         guard let e = main.estimate(c) else { return main.options.format.label }
         let fps = e.fps > 30 ? ", \(e.fps) fps" : ""
-        if main.converts(e) { return "converted for QuickTime" }
+        if main.converts(c, e) { return "converted for QuickTime" }
         return (e.codec == .other ? main.options.format.label : e.codec.rawValue) + fps
     }
 

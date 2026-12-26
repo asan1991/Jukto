@@ -352,6 +352,7 @@
                         <Grid Margin="12,7,10,7" IsHitTestVisible="False">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="None" Text="Choose…" VerticalAlignment="Center" Visibility="Collapsed"/>
                             <TextBlock Grid.Column="1" Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10"
                                        Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
                         </Grid>
@@ -365,6 +366,9 @@
                             </local:SmoothBorder>
                         </Popup>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="SelectedIndex" Value="-1"><Setter TargetName="None" Property="Visibility" Value="Visible"/></Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -372,7 +376,7 @@
 
     <!-- MARK: the main window (the "Frame" design; the same controls as in the Mac app's JuktoTheme.swift) -->
 
-    <!-- A 52 px button under the picture. Tag="on": chosen (blue outline); Tag="main": Download. -->
+    <!-- A 52 px button under the picture (44 in a narrow window). Tag="on": chosen; Tag="main": Download. -->
     <Style x:Key="BarButton" TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource Text}"/>
         <Setter Property="Height" Value="52"/>
@@ -386,16 +390,28 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <local:SmoothBorder x:Name="B" Background="{DynamicResource PillBg}" BorderThickness="2" CornerRadius="14" Padding="{TemplateBinding Padding}">
+                    <local:SmoothBorder x:Name="B" Background="{DynamicResource PillBg}" CornerRadius="16" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </local:SmoothBorder>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource PillHover}"/></Trigger>
-                        <Trigger Property="Tag" Value="on"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
-                        <Trigger Property="Tag" Value="main">
+                        <Trigger Property="Height" Value="44"><Setter TargetName="B" Property="CornerRadius" Value="13"/></Trigger>
+                        <Trigger Property="Tag" Value="on">
                             <Setter TargetName="B" Property="Background" Value="{DynamicResource Accent}"/>
                             <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
                         </Trigger>
+                        <Trigger Property="Tag" Value="main">
+                            <Setter TargetName="B" Property="Background" Value="{DynamicResource Accent}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+                            <Setter Property="FontSize" Value="16"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Tag" Value="on"/><Condition Property="IsMouseOver" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="B" Property="Background" Value="{DynamicResource AccentHover}"/>
+                        </MultiTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="Tag" Value="main"/><Condition Property="IsMouseOver" Value="True"/>
@@ -422,7 +438,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <local:SmoothBorder x:Name="B" Background="Transparent" CornerRadius="10" Padding="16,0">
+                    <local:SmoothBorder x:Name="B" Background="Transparent" CornerRadius="12" Padding="17,0">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </local:SmoothBorder>
                     <ControlTemplate.Triggers>

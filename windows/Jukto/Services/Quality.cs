@@ -112,11 +112,10 @@ public sealed class MediaOffer
 
     public Expected? Estimate(QualityChoice c, OutputFormat container)
     {
-        var mp4 = container is OutputFormat.Mp4 or OutputFormat.Mov;
+        var mp4 = container == OutputFormat.Mp4;
         var order = mp4 ? new[] { Codec.H264, Codec.Vp8, Codec.Hevc, Codec.Vp9, Codec.Av1 } : new[] { Codec.Vp9, Codec.Hevc, Codec.H264, Codec.Vp8, Codec.Av1 };
         int Rank(MediaStream s) { var i = Array.IndexOf(order, s.Codec); return (i < 0 ? order.Length : i) * 2 + (s.Deep ? 1 : 0); }
-        var codecFirst = container == OutputFormat.Mov;
-        var v = c.Streams.OrderBy(s => codecFirst ? Rank(s) : 0).ThenByDescending(s => s.Fps).ThenBy(Rank)
+        var v = c.Streams.OrderByDescending(s => s.Fps).ThenBy(Rank)
                          .ThenByDescending(s => s.Exact).ThenByDescending(s => s.Bytes ?? 0).FirstOrDefault();
         if (v == null) return null;
         var sound = v.HasSound ? 0 : SoundBytes(mp4 ? Codec.Aac : Codec.Opus) ?? 0;

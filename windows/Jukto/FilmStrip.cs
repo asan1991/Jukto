@@ -55,7 +55,7 @@ public sealed class FilmStrip : FrameworkElement
         _board = md.Offer.Storyboard;
         _cover = cover;
         _frames = Array.Empty<BitmapSource?>();
-        _bubble = null; _bubbleTile = -1;
+        _grip = Grip.None; _bubble = null; _bubbleTile = -1;
         _ = LoadFrames();
         InvalidateVisual();
     }

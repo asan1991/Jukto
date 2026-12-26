@@ -121,6 +121,7 @@ public partial class MainWindow : Window
         ErrorLayer.Visibility = On(state == StageState.Error);
         PictureDim.Visibility = On(state != StageState.Video);
         ReadingBar.IsIndeterminate = state == StageState.Reading && SystemParameters.ClientAreaAnimation;
+        ReadingBar.Value = 1; ReadingBar.Opacity = ReadingBar.IsIndeterminate ? 1 : 0.6;       // Windows' animations are off: a still line
         if (state != StageState.Video) QualityPopup.IsOpen = MorePopup.IsOpen = false;
         RefreshLinkField();
         FitLayout();

@@ -14,7 +14,7 @@
     <SolidColorBrush x:Key="PillBg" Color="#1E273C"/>
     <SolidColorBrush x:Key="PillHover" Color="#2A3550"/>
     <SolidColorBrush x:Key="PillBorder" Color="#00FFFFFF"/>
-    <SolidColorBrush x:Key="Chosen" Color="#33415F"/>
+    <SolidColorBrush x:Key="Chosen" Color="#0B1120"/>
     <SolidColorBrush x:Key="Accent" Color="#0A6FE8"/>
     <SolidColorBrush x:Key="AccentHover" Color="#0960CB"/>
     <SolidColorBrush x:Key="AccentText" Color="#FFFFFF"/>

@@ -30,7 +30,7 @@ public partial class MainWindow
             Settings.Current.Appearance = theme;
             App.ApplyTheme(theme);
             ShowThemeIcon();
-            foreach (var scene in new[] { "main", "quality", "more", "audio", "extras", "history", "reading", "error", "empty", "tall" })
+            foreach (var scene in new[] { "main", "trim", "quality", "more", "audio", "extras", "history", "reading", "error", "empty", "tall" })
                 await Shoot(scene, 1000, 720, Path.Combine(folder, $"windows-{scene}-{theme}.png"));
         }
         Settings.Current.Appearance = "dark";
@@ -49,7 +49,7 @@ public partial class MainWindow
         DownloadManager.Shared.Items.Clear();
         History.Shared.Entries.Clear();
         DownloadsTab.IsChecked = true;
-        const string page = "https://www.example.com/watch?v=sample";
+        const string page = "https://www.youtube.com/watch?v=sample";
         UrlBox.Text = scene == "empty" ? "" : page;
         _lastUrl = page;
         if (scene != "empty") SampleRows(page);
@@ -76,14 +76,14 @@ public partial class MainWindow
         ShowMetadata(md);
         if (scene == "audio") SetKind(SaveKind.Audio);
         if (scene == "extras") SetKind(SaveKind.Extras);
-        if (scene is "main" or "quality" or "tall")
+        if (scene is "main" or "trim" or "quality" or "tall")
         {
             _trimming = true; _clipStart = 83; _clipEnd = 245;
             RefreshClip(); RefreshOptions();
         }
         if (scene == "history") HistoryTab.IsChecked = true;
         await Task.Delay(500);
-        if (scene == "main") Strip.PretendDragging();
+        if (scene == "trim") Strip.PretendDragging();
         if (scene == "quality") Quality_Click(QualityButton, new RoutedEventArgs());
         if (scene == "more") { _subs = SubtitleMode.Srt; _limit = 25; RefreshOptions(); More_Click(MoreButton, new RoutedEventArgs()); }
     }
@@ -101,7 +101,7 @@ public partial class MainWindow
         DownloadManager.Shared.Items.Add(saved);
         var i = 0;
         foreach (var (title, file) in new[] { ("Morning wave, slow motion", "surf.jpg"), ("Issyk-Kul at dawn, 8K drone film", "lake.jpg"), ("Night drive through the city", "city.jpg") })
-            History.Shared.Entries.Add(new HistoryEntry { Title = title, Platform = Platform.YouTube, Path = $@"C:\sample\{i}.mp4", Date = new DateTime(2026, 12, 26, 14, 5, 0).AddHours(-25 * i++),
+            History.Shared.Entries.Add(new HistoryEntry { Title = title, Platform = Platform.YouTube, Path = AppInfo.ExePath, Date = new DateTime(2026, 12, 26, 14, 5, 0).AddHours(-25 * i++),
                                                           Thumbnail = Sample(file), Format = "MP4", SourceUrl = page });
     }
 
@@ -126,7 +126,7 @@ public partial class MainWindow
         {
             if (!p.IsOpen || p.Child is not FrameworkElement card) continue;
             var button = (FrameworkElement)p.PlacementTarget;
-            var at = button.TranslatePoint(new Point(0, -8 - card.ActualHeight), Frame);
+            var at = button.TranslatePoint(new Point(p.HorizontalOffset, p.VerticalOffset - card.ActualHeight), Frame);
             var picture = new RenderTargetBitmap((int)(card.ActualWidth * scale), (int)(card.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
             picture.Render(card);
             var v = new DrawingVisual();

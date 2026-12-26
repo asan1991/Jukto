@@ -239,7 +239,6 @@ actor YTDLPService {
         // Last resort: any best video + audio, still in the chosen container (MP4 holds every codec YouTube uses, and
         // Jukto then converts it for QuickTime if needed), never MKV.
         let anyFormat = ["-f", "bv*+ba/b", "--merge-output-format", options.format == .webm ? "webm" : "mp4"]
-            + (options.format == .mov ? ["--remux-video", "mov"] : [])
         if metadata.platform == .youtube {
             // "Download 8K by any means": fresh extraction, then another client set,
             // then any best video+audio.
@@ -478,9 +477,11 @@ actor YTDLPService {
                 // Instagram also serves VP9/AV1, which Finder and Quick Look (space bar) can't play: H.264 first there.
                 let sort = platform == .instagram ? "vcodec:h264,\(res),fps,acodec:aac" : "\(res),fps,vcodec:h264,acodec:aac"
                 args = ["-f", sel, "-S", sort, "--merge-output-format", "mp4"]
-            case .mov:   // QuickTime needs H.264/HEVC, so codec comes first here
-                args = ["-f", sel, "-S", "vcodec:h264,\(res),fps,acodec:aac",
-                        "--merge-output-format", "mp4", "--remux-video", "mov"]
+            case .mov:
+                // The size that was chosen, and H.264 before more frames a second. A .mov can't hold VP9 / AV1, so it
+                // comes down as MP4 and FFmpegService.makePlayableIfNeeded turns it into a .mov (copied when it is
+                // H.264 / HEVC, else converted).
+                args = ["-f", sel, "-S", "\(res),vcodec:h264,fps,acodec:aac", "--merge-output-format", "mp4"]
             default:
                 args = ["-f", sel, "-S", "\(res),fps,vcodec:vp9,acodec:opus", "--merge-output-format", "webm"]
             }

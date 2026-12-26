@@ -40,7 +40,7 @@ enum DesignPreview {
     static func fill(_ state: AppState) {
         guard let scene, let page = URL(string: "https://www.youtube.com/watch?v=sample") else { return }
         let main = state.main
-        if scene != "empty" { downloads(state, page) }
+        if scene != "empty" { downloads(state, page); main.lastURL = page }
         switch scene {
         case "empty": return
         case "reading": main.urlText = page.absoluteString; main.isAnalyzing = true; return

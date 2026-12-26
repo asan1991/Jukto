@@ -37,6 +37,7 @@ jobs:
           if let r = mine.max(by: { $0.width * $0.height < $1.width * $1.height }) { print("\(Int(r.minX)),\(Int(r.minY)),\(Int(r.width)),\(Int(r.height))") }
           SWIFT
           swiftc -O win.swift -o win
+          defaults write com.apple.dock autohide -bool true; killall Dock || true     # it covered the window
           D=app.jukto.Jukto
           defaults write $D clipboardMonitoring -bool false
           defaults write $D autoDownloadUpdates -bool false

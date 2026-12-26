@@ -252,7 +252,6 @@ public static class YtDlp
                 plans.Add((new List<string> { "--load-info-json", g }, false));
             }
             var anyFormat = new List<string> { "-f", "bv*+ba/b", "--merge-output-format", o.Format == OutputFormat.Webm ? "webm" : "mp4" };
-            if (o.Format == OutputFormat.Mov) anyFormat.AddRange(new[] { "--remux-video", "mov" });
             // Subtitles / cover only: yt-dlp downloads no media, so it reports no file: find what it wrote.
             string? WrittenFile()
             {
@@ -480,13 +479,11 @@ public static class YtDlp
             var sort = o.Format switch
             {
                 OutputFormat.Webm => $"{res},fps,vcodec:vp9,acodec:opus",
-                OutputFormat.Mov => $"vcodec:h264,{res},fps,acodec:aac",
                 _ => platform == Platform.Instagram ? $"vcodec:h264,{res},fps,acodec:aac" : $"{res},fps,vcodec:h264,acodec:aac",
             };
             args.AddRange(new[] { "-f", sel, "-S", sort, "--merge-output-format", ext });
-            if (o.Format == OutputFormat.Mov) args.AddRange(new[] { "--remux-video", "mov" });
             if (allAudio) args.Add("--audio-multistreams");
-            Subtitles(embed: o.Subtitles == SubtitleMode.Embed && o.Format != OutputFormat.Mov);
+            Subtitles(embed: o.Subtitles == SubtitleMode.Embed);
         }
         switch (o.Cover)
         {

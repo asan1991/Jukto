@@ -62,7 +62,7 @@ public static class Ffmpeg
         var ext = Path.GetExtension(input).TrimStart('.').ToLowerInvariant();
         var isMp4 = ext is "mp4" or "m4v" or "mov";
         var attempts = new List<(string[] v, string[] a)>();
-        if (p != null && p.VideoCodec != null && isMp4 && format is OutputFormat.Mp4 or OutputFormat.Mov)
+        if (p != null && p.VideoCodec != null && isMp4 && format == OutputFormat.Mp4)
             attempts.AddRange(EncodeAttempts().Select(v => (v, AudioArgs(p))));
         attempts.Add((new[] { "-c", "copy" }, Array.Empty<string>()));   // last resort: cut at the nearest keyframe
         var ss = Math.Max(0, start).ToString("0.000", CultureInfo.InvariantCulture);

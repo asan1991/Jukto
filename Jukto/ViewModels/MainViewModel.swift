@@ -11,7 +11,7 @@ final class MainViewModel: ObservableObject {
     @Published var options = DownloadOptions()
     @Published var isDropTargeted = false
     @Published var captureRequest: CaptureRequest?
-    private(set) var lastURL: URL?
+    var lastURL: URL?
     /// Covers known from the address alone (YouTube): the picture is there while the page is still being read.
     @Published private(set) var earlyPictures: [URL] = []
     /// This video is already in the downloads list: a newly copied link may take its place.
@@ -130,14 +130,15 @@ final class MainViewModel: ObservableObject {
     func estimate(_ c: QualityChoice) -> MediaOffer.Estimate? {
         offer.estimate(c, container: options.format, best: c == offer.choices.first, playsAV1: MediaSupport.playsAV1)
     }
-    /// QuickTime doesn't play this codec, so Jukto converts the file after the download.
-    func converts(_ e: MediaOffer.Estimate) -> Bool {
-        guard options.format == .mp4 || options.format == .mov else { return false }
+    /// QuickTime doesn't play this codec, so Jukto converts the file after the download (not above 4K: that would
+    /// take hours, the original is kept).
+    func converts(_ c: QualityChoice, _ e: MediaOffer.Estimate) -> Bool {
+        guard options.format == .mp4 || options.format == .mov, c.short <= 2160 else { return false }
         return !(e.codec == .h264 || e.codec == .hevc || (e.codec == .av1 && MediaSupport.playsAV1))
     }
     func size(of c: QualityChoice) -> Size? {
         guard let e = estimate(c), let b = e.bytes else { return nil }
-        return Size(bytes: b * share, exact: e.exact && share == 1 && !converts(e))
+        return Size(bytes: b * share, exact: e.exact && share == 1 && !converts(c, e))
     }
     func soundSize(original: Bool) -> Size? {
         if original { return offer.soundBytes().map { Size(bytes: $0, exact: true) } }

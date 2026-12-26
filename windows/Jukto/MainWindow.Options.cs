@@ -43,7 +43,7 @@ public partial class MainWindow
     private void LoadOptions()
     {
         var s = Settings.Current;
-        _container = s.Format switch { "webm" => OutputFormat.Webm, "mov" => OutputFormat.Mov, _ => OutputFormat.Mp4 };
+        _container = s.Format switch { "webm" => OutputFormat.Webm, _ => OutputFormat.Mp4 };
         if (s.Format == "mp3") _kind = SaveKind.Audio;
         _wish = int.TryParse(s.Resolution, out var h) ? h : null;
     }
@@ -60,10 +60,10 @@ public partial class MainWindow
     private void ResetOptions()
     {
         _trimming = false; _clipStart = 0; _clipEnd = Length;
+        if (_kind == SaveKind.Extras) SetKind(SaveKind.Video);
         _audioTrack = null;
+        _subs = SubtitleMode.Off;
         _track = _metadata?.PreferredSubtitles;
-        if (_metadata?.SubtitleTracks.Count is null or 0) _subs = SubtitleMode.Off;
-        if (_kind == SaveKind.Extras) StartExtras();
         if (_metadata != null) Strip.Show(_metadata, null);
         RefreshOptions();
         RefreshClip();
@@ -142,6 +142,8 @@ public partial class MainWindow
                 Grid.SetRow(c, 0);
             }
             TrimButton.MinWidth = MoreButton.Width = MoreButton.MinWidth = h;
+            MoreGrid.Width = MoreGrid.Height = h - 4;
+            KindBox.CornerRadius = small ? 13 : 16;
             Grid.SetColumnSpan(KindBox, small ? 3 : 1);
             KindBox.HorizontalAlignment = small ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
             Grid.SetColumn(QualityButton, small ? 0 : 1);
@@ -198,6 +200,12 @@ public partial class MainWindow
         build();
         p.Child.KeyDown -= Panel_KeyDown;
         p.Child.KeyDown += Panel_KeyDown;
+        // over the middle of its button, but inside the window
+        var card = (FrameworkElement)p.Child;
+        card.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var button = (FrameworkElement)p.PlacementTarget;
+        var x = button.TranslatePoint(new Point(0, 0), Frame).X;
+        p.HorizontalOffset = Math.Max(16 - x, Math.Min((button.ActualWidth - card.DesiredSize.Width) / 2, Frame.ActualWidth - 16 - x - card.DesiredSize.Width));
         p.IsOpen = true;
         if (_preview) return;
         // the chosen line takes the keyboard, so the arrows work at once
@@ -335,11 +343,10 @@ public partial class MainWindow
             {
                 case "container":
                     var f = Row("Format");
-                    foreach (var c in new[] { OutputFormat.Mp4, OutputFormat.Mov, OutputFormat.Webm })
+                    foreach (var c in new[] { OutputFormat.Mp4, OutputFormat.Webm })
                         Pill(f, "container", c.ToString().ToUpperInvariant(), _container == c, () =>
                         {
                             _container = c;
-                            if (c == OutputFormat.Mov && _subs == SubtitleMode.Embed) _subs = SubtitleMode.Srt;     // .mov can't hold subtitles reliably
                             if (c == OutputFormat.Webm && _cover == CoverMode.Embed) _cover = CoverMode.File;       // .webm can't hold a cover
                         });
                     break;
@@ -354,7 +361,7 @@ public partial class MainWindow
                     }
                     var s = Row("Subtitles");
                     Pill(s, "subs", "Off", _subs == SubtitleMode.Off, () => _subs = SubtitleMode.Off);
-                    if (_container != OutputFormat.Mov && _kind != SaveKind.Extras) Pill(s, "subs", "Inside the video", _subs == SubtitleMode.Embed, () => _subs = SubtitleMode.Embed);
+                    if (_kind != SaveKind.Extras) Pill(s, "subs", "Inside the video", _subs == SubtitleMode.Embed, () => _subs = SubtitleMode.Embed);
                     Pill(s, "subs", "SRT file", _subs == SubtitleMode.Srt, () => _subs = SubtitleMode.Srt);
                     Pill(s, "subs", "VTT file", _subs == SubtitleMode.Vtt, () => _subs = SubtitleMode.Vtt);
                     if (_subs != SubtitleMode.Off)

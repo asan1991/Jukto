@@ -58,8 +58,8 @@ struct ShelfView: View {
         .background(Color.juktoPanel)
         .overlay(alignment: .top) { Color.juktoLine.frame(height: 1) }
         .animation(JuktoAnimation.pill, value: min(count, rows))
+        .onChange(of: downloads.items.count) { old, new in if new > old { tab = DesignPreview.scene == "history" ? .history : .downloads } }
         .onAppear { if DesignPreview.scene == "history" { tab = .history } }
-        .onChange(of: downloads.items.count) { old, new in if new > old { tab = .downloads } }
     }
 }
 
@@ -96,9 +96,10 @@ private struct ShelfRow<Middle: View, Actions: View>: View {
             } else {
                 name.frame(minWidth: 160, idealWidth: 300, maxWidth: 300, alignment: .leading)
                 middle().frame(maxWidth: .infinity)
-                details.frame(minWidth: 150, alignment: .trailing).fixedSize(horizontal: mono, vertical: false)
+                details.minimumScaleFactor(0.85).frame(width: 226, alignment: .trailing)
             }
-            HStack(spacing: 0) { actions(hovering) }
+            // the same width in every row, so the bars line up
+            HStack(spacing: 0) { actions(hovering) }.frame(width: narrow ? 68 : 102, alignment: .trailing)
         }
         .frame(height: ShelfView.rowHeight)
         .contentShape(Rectangle())
@@ -137,7 +138,7 @@ struct DownloadRow: View {
                     .buttonStyle(IconButtonStyle()).help("Cancel").accessibilityLabel("Cancel")
             case .completed:
                 Group {
-                    linkButton
+                    if !narrow { linkButton }
                     Button { downloads.remove(item) } label: { Image(systemName: "xmark") }
                         .buttonStyle(IconButtonStyle()).help("Remove from the list (the file stays)").accessibilityLabel("Remove from the list")
                 }
@@ -212,7 +213,7 @@ struct HistoryRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         } actions: { hovering in
             Group {
-                if let src = entry.sourceURL.flatMap(URL.init(string:)) {
+                if !narrow, let src = entry.sourceURL.flatMap(URL.init(string:)) {
                     Button { downloads.openSource(src) } label: { Image(systemName: "link") }
                         .buttonStyle(IconButtonStyle()).help("Open its page in the browser and copy the link").accessibilityLabel("Open its page")
                 }

@@ -57,11 +57,16 @@ enum FFmpegService {
         let audioOK = acodec == nil || ["aac", "mp3", "ac3", "eac3", "alac"].contains(acodec ?? "")
         let wrongTag = vcodec == "hevc" && pr.vtag != nil && pr.vtag != "hvc1"
         if videoOK && audioOK && !wrongTag {
-            if await MediaSupport.playsInQuickTime(input) { return input }
+            if await MediaSupport.playsInQuickTime(input) {
+                if format == .mov, input.pathExtension.lowercased() != "mov" {
+                    return try await rewrapPlays(input, format: format, handle: handle) ?? input
+                }
+                return input
+            }
             // The codec looked playable, but QuickTime can't play the file. Usually it is only the packaging (a
             // fragmented / streaming MP4): re-wrap it without touching the picture or sound — seconds, no quality
             // change. Converting the picture stays the very last resort, only if even that doesn't play.
-            if try await rewrapPlays(input, format: format, handle: handle) { return input }
+            if let file = try await rewrapPlays(input, format: format, handle: handle) { return file }
             videoOK = false
             JuktoLog.record("convert", "\(vcodec) not playable in QuickTime even re-wrapped, converting")
         }
@@ -97,18 +102,15 @@ enum FFmpegService {
                 }
             })
             if handle.isCancelled { try? FileManager.default.removeItem(at: tmp); throw CancellationError() }
-            if code == 0 {
-                _ = try FileManager.default.replaceItemAt(input, withItemAt: tmp)
-                return input
-            }
+            if code == 0 { return try place(tmp, over: input, format: format) }
             try? FileManager.default.removeItem(at: tmp)
         }
         return input     // couldn't convert: keep the original rather than failing the download
     }
 
     /// Copies every stream as it is into a fresh, plain (non-fragmented, fast-start) file; keeps it only if QuickTime
-    /// can play that. No re-encoding. Returns true when the input was replaced by the playable re-wrapped file.
-    private static func rewrapPlays(_ input: URL, format: OutputFormat, handle: ProcessHandle) async throws -> Bool {
+    /// can play that. No re-encoding. Returns the playable file that took the place of the input, or nil.
+    private static func rewrapPlays(_ input: URL, format: OutputFormat, handle: ProcessHandle) async throws -> URL? {
         try JuktoEnvironment.ensureExecutable(JuktoEnvironment.ffmpegPath)
         let tmp = input.deletingLastPathComponent().appendingPathComponent(".jukto-\(UUID().uuidString).\(format.rawValue)")
         defer { try? FileManager.default.removeItem(at: tmp) }
@@ -116,9 +118,22 @@ enum FFmpegService {
                     "-movflags", "+faststart", "-nostats", "-loglevel", "error", tmp.path]
         let code = try await runProcess(JuktoEnvironment.ffmpegPath, args, handle: handle)
         if handle.isCancelled { throw CancellationError() }
-        guard code == 0, await MediaSupport.playsInQuickTime(tmp) else { return false }
-        _ = try FileManager.default.replaceItemAt(input, withItemAt: tmp)
-        return true
+        guard code == 0, await MediaSupport.playsInQuickTime(tmp) else { return nil }
+        return try place(tmp, over: input, format: format)
+    }
+
+    /// Puts the finished `tmp` where `input` was; a .mov asked for gets its own extension.
+    private static func place(_ tmp: URL, over input: URL, format: OutputFormat) throws -> URL {
+        let fm = FileManager.default
+        guard format == .mov, input.pathExtension.lowercased() != "mov" else {
+            _ = try fm.replaceItemAt(input, withItemAt: tmp)
+            return input
+        }
+        let output = input.deletingPathExtension().appendingPathExtension("mov")
+        try? fm.removeItem(at: output)
+        try fm.moveItem(at: tmp, to: output)
+        try? fm.removeItem(at: input)
+        return output
     }
 
     /// If (and only if) the source has a variable frame rate, converts it to constant frame rate at the

@@ -55,11 +55,11 @@ extension Color {
     static let juktoInk    = pair(dark: rgb(0xf5f8ff), light: rgb(0x0f1728))
     static let juktoSub    = pair(dark: rgb(0xa7b2ca), light: rgb(0x55617a))
     /// Buttons and segmented controls.
-    static let juktoRaise  = pair(dark: rgb(0xffffff, 0.09), light: rgb(0x0f1728, 0.065))
+    static let juktoRaise  = pair(dark: rgb(0xa9bdf0, 0.12), light: rgb(0x194ba5, 0.10))
     /// The chosen segment, lying on `juktoRaise`.
     static let juktoChosen = pair(dark: rgb(0x0b1120), light: rgb(0xffffff))
     /// The downloads shelf.
-    static let juktoPanel  = pair(dark: rgb(0xffffff, 0.035), light: rgb(0x0f1728, 0.028))
+    static let juktoPanel  = pair(dark: rgb(0xa9bdf0, 0.05), light: rgb(0x0f4baf, 0.05))
     static let juktoLine   = pair(dark: rgb(0xffffff, 0.12), light: rgb(0x0f1728, 0.13))
     /// A message lying on the picture: solid, so it can be read on anything.
     static let juktoCard   = pair(dark: rgb(0x1a2337), light: rgb(0xffffff))
@@ -382,6 +382,7 @@ struct PopoverContent<Content: View>: View {
         ScaledLayout(scale: s) {
             content.font(.jukto(13)).foregroundStyle(Color.juktoInk).scaleEffect(s, anchor: .topLeading)
         }
+        .background(Color.juktoCard.padding(-60))          // past the edges: the popover's arrow gets the colour too
     }
 
     private struct ScaledLayout: Layout {

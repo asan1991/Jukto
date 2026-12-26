@@ -8,7 +8,7 @@ namespace Jukto.Services;
 public sealed class Settings
 {
     public string SaveDirectory { get; set; } = DefaultSaveDirectory();
-    public string Format { get; set; } = "mp4";           // mp4 | mov | webm | mp3
+    public string Format { get; set; } = "mp4";           // mp4 | webm | mp3
     public string Resolution { get; set; } = "best";      // best, or the largest size wanted: 2160, 1080 …
     public string Appearance { get; set; } = "dark";      // dark | light
     public int DownloadThreads { get; set; } = AppInfo.DefaultDownloadThreads;

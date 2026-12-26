@@ -77,14 +77,17 @@
                                TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="34" Visibility="Collapsed"/>
                 </Grid>
                 <TextBlock x:Name="Info" Grid.Column="3" Grid.RowSpan="2" Text="{Binding StatusText}" FontFamily="{DynamicResource MonoFont}" FontSize="12.5"
-                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" MinWidth="136" TextAlignment="Right"/>
-                <StackPanel Grid.Column="4" Grid.RowSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" Width="226" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
+                <!-- the same width in every row, so the bars line up -->
+                <Grid x:Name="Actions" Grid.Column="4" Grid.RowSpan="2" Width="108" Margin="8,0,-10,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button x:Name="Page" Style="{StaticResource RowButton}" Content="&#xE71B;" ToolTip="Open its page and copy the link" AutomationProperties.Name="Open its page" Click="RowPage_Click" Visibility="Collapsed"/>
                     <Button x:Name="Remove" Style="{StaticResource RowButton}" Content="&#xE711;" ToolTip="Remove from the list (the file stays)" AutomationProperties.Name="Remove from the list" Click="RowRemove_Click" Visibility="Collapsed"/>
                     <Button x:Name="Folder" Style="{StaticResource RowButton}" Content="&#xE838;" ToolTip="Show in folder" AutomationProperties.Name="Show in folder" Click="RowShow_Click" Visibility="Collapsed"/>
                     <Button x:Name="Retry" Style="{StaticResource RowButton}" Content="&#xE72C;" ToolTip="Try again" AutomationProperties.Name="Try again" Click="RowRetry_Click" Visibility="Collapsed"/>
                     <Button x:Name="Cancel" Style="{StaticResource RowButton}" Content="&#xE711;" ToolTip="Cancel" AutomationProperties.Name="Cancel" Click="RowCancel_Click" Visibility="Collapsed"/>
                 </StackPanel>
+                </Grid>
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsActive}" Value="True"><Setter TargetName="Cancel" Property="Visibility" Value="Visible"/></DataTrigger>
@@ -111,7 +114,8 @@
                     <Setter TargetName="Name" Property="VerticalAlignment" Value="Bottom"/>
                     <Setter TargetName="Name" Property="Margin" Value="0,0,0,3"/>
                     <Setter TargetName="Info" Property="Grid.RowSpan" Value="1"/>
-                    <Setter TargetName="Info" Property="MinWidth" Value="0"/>
+                    <Setter TargetName="Info" Property="Width" Value="Auto"/>
+                    <Setter TargetName="Actions" Property="Width" Value="72"/>
                     <Setter TargetName="Info" Property="VerticalAlignment" Value="Bottom"/>
                     <Setter TargetName="Info" Property="Margin" Value="10,0,0,3"/>
                     <Setter TargetName="Middle" Property="Grid.Column" Value="1"/>
@@ -144,12 +148,15 @@
                 <TextBlock x:Name="Middle" Grid.Column="2" Grid.RowSpan="2" Text="{Binding Details, Mode=OneWay}" FontSize="12.5" FontWeight="Medium"
                            Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                 <TextBlock x:Name="Info" Grid.Column="3" Grid.RowSpan="2" Text="{Binding When, Mode=OneWay}" FontSize="12.5" FontWeight="Medium"
-                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" MinWidth="110" TextAlignment="Right"/>
-                <StackPanel Grid.Column="4" Grid.RowSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" Width="226" TextAlignment="Right"/>
+                <!-- the same width in every row, so the bars line up -->
+                <Grid x:Name="Actions" Grid.Column="4" Grid.RowSpan="2" Width="108" Margin="8,0,-10,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button x:Name="Page" Style="{StaticResource RowButton}" Content="&#xE71B;" ToolTip="Open its page and copy the link" AutomationProperties.Name="Open its page" Click="HistoryPage_Click" Opacity="0"/>
                     <Button x:Name="Remove" Opacity="0" Style="{StaticResource RowButton}" Content="&#xE711;" ToolTip="Remove from the history (the file stays)" AutomationProperties.Name="Remove from the history" Click="HistoryRemove_Click"/>
                     <Button x:Name="Folder" Style="{StaticResource RowButton}" Content="&#xE838;" ToolTip="Show in folder" AutomationProperties.Name="Show in folder" Click="HistoryShow_Click"/>
                 </StackPanel>
+                </Grid>
             </Grid>
             <DataTemplate.Triggers>
                 <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Page" Property="Opacity" Value="1"/><Setter TargetName="Remove" Property="Opacity" Value="1"/></Trigger>
@@ -164,7 +171,8 @@
                     <Setter TargetName="Name" Property="Grid.RowSpan" Value="1"/>
                     <Setter TargetName="Name" Property="VerticalAlignment" Value="Bottom"/>
                     <Setter TargetName="Info" Property="Grid.RowSpan" Value="1"/>
-                    <Setter TargetName="Info" Property="MinWidth" Value="0"/>
+                    <Setter TargetName="Info" Property="Width" Value="Auto"/>
+                    <Setter TargetName="Actions" Property="Width" Value="72"/>
                     <Setter TargetName="Info" Property="VerticalAlignment" Value="Bottom"/>
                     <Setter TargetName="Middle" Property="Grid.Column" Value="1"/>
                     <Setter TargetName="Middle" Property="Grid.ColumnSpan" Value="3"/>
@@ -312,7 +320,7 @@
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <local:SmoothBorder x:Name="KindBox" Background="{DynamicResource PillBg}" CornerRadius="14" Padding="4" Height="52" Margin="0,0,10,0">
+                <local:SmoothBorder x:Name="KindBox" Background="{DynamicResource PillBg}" CornerRadius="16" Padding="4" Height="52" Margin="0,0,10,0">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="KindVideo" Style="{StaticResource Segment}" GroupName="kind" Content="Video" IsChecked="True" Click="Kind_Click"/>
                         <RadioButton x:Name="KindAudio" Style="{StaticResource Segment}" GroupName="kind" Content="Audio" Click="Kind_Click" ToolTip="Only the sound"/>
@@ -334,25 +342,25 @@
                 </Button>
                 <Button x:Name="MoreButton" Grid.Column="3" Style="{StaticResource BarButton}" Padding="0" Width="52" Margin="0,0,10,0" ToolTip="Format, subtitles, language, cover, size limit"
                         AutomationProperties.Name="More options" Click="More_Click">
-                    <Grid Width="48" Height="44">
+                    <Grid x:Name="MoreGrid" Width="48" Height="44">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE712;" FontSize="16" HorizontalAlignment="Center"/>
                         <Ellipse x:Name="MoreDot" Width="8" Height="8" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,5,0" Visibility="Collapsed"/>
                     </Grid>
                 </Button>
-                <Button x:Name="DownloadButton" Grid.Column="5" Style="{StaticResource BarButton}" Tag="main" Padding="24,0" IsDefault="True" Click="Download_Click">
+                <Button x:Name="DownloadButton" Grid.Column="5" Style="{StaticResource BarButton}" Tag="main" Padding="22,0" IsDefault="True" Click="Download_Click">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="DownloadIcon" Style="{StaticResource Icon}" Text="&#xE896;" FontSize="16" Margin="0,0,10,0"/>
                         <TextBlock x:Name="DownloadText" Text="Download"/>
-                        <TextBlock x:Name="DownloadSize" FontFamily="{DynamicResource MonoFont}" FontWeight="Medium" Opacity="0.92" Margin="10,0,0,0"/>
+                        <TextBlock x:Name="DownloadSize" FontFamily="{DynamicResource MonoFont}" FontSize="14" FontWeight="Medium" Opacity="0.92" Margin="10,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
             </Grid>
-            <Popup x:Name="QualityPopup" PlacementTarget="{Binding ElementName=QualityButton}" Placement="Top" VerticalOffset="-8" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Closed="Popup_Closed">
+            <Popup x:Name="QualityPopup" PlacementTarget="{Binding ElementName=QualityButton}" Placement="Top" VerticalOffset="-10" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Closed="Popup_Closed">
                 <local:SmoothBorder x:Name="QualityCard" Background="{DynamicResource PopupBg}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="18" TextElement.Foreground="{DynamicResource Text}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="420"><StackPanel x:Name="QualityPanel"/></ScrollViewer>
                 </local:SmoothBorder>
             </Popup>
-            <Popup x:Name="MorePopup" PlacementTarget="{Binding ElementName=MoreButton}" Placement="Top" VerticalOffset="-8" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Closed="Popup_Closed">
+            <Popup x:Name="MorePopup" PlacementTarget="{Binding ElementName=MoreButton}" Placement="Top" VerticalOffset="-10" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Closed="Popup_Closed">
                 <local:SmoothBorder x:Name="MoreCard" Background="{DynamicResource PopupBg}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="18" Padding="18,18,18,6" TextElement.Foreground="{DynamicResource Text}">
                     <StackPanel x:Name="MorePanel"/>
                 </local:SmoothBorder>
