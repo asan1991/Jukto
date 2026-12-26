@@ -32,6 +32,12 @@ public partial class App : Application
             Shutdown(code);
             return;
         }
+        if (e.Args.Length >= 3 && e.Args[0] == "--test-options")
+        {
+            var code = Task.Run(() => SelfTest.OptionsAsync(e.Args)).GetAwaiter().GetResult();
+            Shutdown(code);
+            return;
+        }
         var preview = Array.IndexOf(e.Args, "--design-preview") >= 0;
         // After a patch the old Jukto is still quitting: wait for it, then take over.
         var wait = 0;

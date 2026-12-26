@@ -3,6 +3,29 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.8.0]
+
+### Added
+- **A new window, on the Mac and on Windows.** The video's picture fills the window, with the title and a play button on it. Below it is one line: **Video / Audio / Extras**, the quality, **Trim**, "…" with everything else, and **Download** with the size of the file. Dark and light, wide and narrow; vertical videos too.
+- **The real choices, with sizes.** The quality list shows what the site really has for this video (8K, 5K, 4K, 1440p, 1080p…), with the codec, the frame rate and the size of the file. On the Mac it also says when a file will be converted for QuickTime.
+- **Trim on a filmstrip.** Frames of the video lie under the two handles; while you drag one, the frame at that point is shown above it. The start and the end can also be typed.
+- **History.** Everything you saved, beside the running downloads: show the file in its folder, or load the link again.
+- **Unfinished downloads continue.** If Jukto was closed (or the computer restarted) during a download, it goes on from where it stopped. Settings → *Continue unfinished downloads*. A failed download has a *Try again* button.
+- **Audio → Original.** The site's own sound track, taken out without converting it (.m4a or .opus), beside MP3.
+- **Windows: what only the Mac had.** Size limit (*Fit into… MB*), subtitles as .vtt, only the subtitles or the cover, the choice of the audio language, all languages in one file.
+
+### Changed
+- **Links are read about twice as fast.** Jukto keeps one yt-dlp started and waiting for the next link, so nothing is lost on starting it (about a second for every link and every download); it does nothing and uses no network while it waits. YouTube pages are read in a quicker way first: about 2.5 seconds instead of 5.
+- **A video that plays in Chrome gets Jukto ready.** The extension (1.2.1) tells the running Jukto that a video is playing, so a click on *Download* starts at once.
+
+### Fixed
+- **MOV at the size you chose (Mac).** A 4K video saved as MOV could come down as 1080p. A .mov now has the chosen size, and is converted only when its codec doesn't fit into MOV.
+- **Subtitles inside the video leave no extra file** beside it.
+- Windows: the unpacked parts of yt-dlp no longer pile up in the temporary folder.
+
+### Good to know
+- With the quicker way of reading YouTube, the few videos that have 5.1 surround sound are saved with stereo sound.
+
 ## [1.7.0]
 
 ### Added

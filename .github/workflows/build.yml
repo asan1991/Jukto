@@ -30,3 +30,30 @@ jobs:
           xcodebuild -project Jukto.xcodeproj -scheme Jukto -configuration Release \
             -derivedDataPath build ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY="-" build | tail -40
+
+  # What release.yml will do with the tag: both disk images and the small updates. The bundled tools must come out
+  # exactly as in the latest release, or the small update can't be used and everybody downloads the whole app.
+  release-files:
+    if: github.event_name == 'pull_request'
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    env:
+      GH_TOKEN: ${{ github.token }}
+      YTDLP_VERSION: ${{ vars.YTDLP_VERSION }}
+      FFMPEG_TAG: ${{ vars.FFMPEG_TAG }}
+      DENO_VERSION: ${{ vars.DENO_VERSION }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build disk images and small updates
+        run: OUT_DIR=dist NO_LAUNCH=1 ./scripts/make-release.sh
+      - name: Compare the bundled tools with the latest release
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*-bin.sha256' --dir last
+          for kind in AppleSilicon Intel; do
+            echo "--- $kind"
+            diff <(sort last/Jukto-*-"$kind"-bin.sha256) <(sort dist/Jukto-*-"$kind"-bin.sha256) && echo "same tools: the small update works" \
+              || echo "::warning::$kind: bundled tools differ from the latest release, so the update will be a full download"
+          done
+          ls -lh dist

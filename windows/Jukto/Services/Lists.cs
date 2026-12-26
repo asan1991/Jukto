@@ -61,8 +61,10 @@ public static class Pending
     private static readonly List<PendingJob> Jobs = JsonFile.Load<List<PendingJob>>("pending.json") ?? new();
     public static IReadOnlyList<PendingJob> All => Jobs.ToList();
 
+    /// (Not for a stream the browser saw the page play: its address is only good for a while.)
     public static void Add(DownloadItem i)
     {
+        if (i.Metadata.Sniffed) return;
         Jobs.RemoveAll(j => j.Stamp == i.Stamp && j.Metadata.OriginalUrl == i.Metadata.OriginalUrl);
         Jobs.Add(new PendingJob { Metadata = i.Metadata, Options = i.Options, Directory = i.Directory, Stamp = i.Stamp });
         Save();

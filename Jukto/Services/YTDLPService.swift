@@ -244,7 +244,7 @@ actor YTDLPService {
             // then any best video+audio.
             plans.append((Self.youtubeArgs() + plain, false))
             plans.append((Self.youtubeArgs(clients: "web_embedded,android_vr") + plain, false))
-            if !options.format.isAudio { plans.append((Self.youtubeArgs() + anyFormat + plain, false)) }
+            if !options.format.isAudio, !options.isExtrasOnly { plans.append((Self.youtubeArgs() + anyFormat + plain, false)) }
         } else {
             plans.append((plain, false))
             if !options.format.isAudio, !options.isExtrasOnly {
@@ -425,9 +425,9 @@ actor YTDLPService {
 
         var args: [String]
         if o.isExtrasOnly {
-            // No video: the original sound track as it is (m4a / webm, nothing converted) and/or subtitle and cover files.
+            // No video: the original sound track as it is (taken out of the file, not converted) and/or subtitle and cover files.
             if o.wantsExtraAudio {
-                args = ["-f", lang.map { "ba[language^=\($0)]/ba/b" } ?? "ba/b"]
+                args = ["-f", lang.map { "ba[language^=\($0)]/ba/b" } ?? "ba/b", "-x", "--audio-format", "best"]
             } else {
                 args = ["--skip-download"]
             }
@@ -488,10 +488,12 @@ actor YTDLPService {
             if allAudio { args += ["--audio-multistreams"] }
 
             if o.subtitleMode != .off, let code = o.subtitleCode.flatMap(Self.safeCode) {
-                args += ["--write-subs"]
+                // Inside the video only: without --write-subs yt-dlp removes the subtitle file once it is in the video.
+                let inside = o.subtitleMode == .embed && o.format != .mov
+                if !inside { args += ["--write-subs"] }
                 if o.subtitleIsAuto { args += ["--write-auto-subs"] }
                 args += ["--sub-langs", code]
-                if o.subtitleMode == .embed && o.format != .mov {
+                if inside {
                     args += ["--embed-subs", "--sub-format", "srt/vtt/best"]
                 } else {                                    // separate .srt / .vtt next to the video
                     args += ["--convert-subs", o.subtitleMode == .vtt ? "vtt" : "srt"]

@@ -6,7 +6,7 @@
 
 <p align="center">
   A small, fast, native video downloader for macOS and Windows. A clean front-end for <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>.<br>
-  No tracking · small updates, installed in the background.
+  No tracking · no ads · small updates with one click.
 </p>
 
 <p align="center">
@@ -27,20 +27,23 @@
 
 ## Features
 
-- **Paste a link, press Download.** Jukto reads the clipboard (can be turned off) and analyzes links automatically.
-- **Up to the maximum resolution** the site offers, including 4K and 8K. MP4, MOV, WebM or MP3.
-- **Frame-accurate trimming.** Download only the part you need; the clip is cut cleanly with no blank tail.
+- **Paste a link, press Download.** Jukto reads the clipboard (can be turned off) and analyzes links automatically. The video's picture fills the window; everything else is one line under it.
+- **Up to the maximum resolution** the site offers, including 4K and 8K. The list shows the codec, the frame rate and the size of the file before you download. MP4, MOV (Mac), WebM or MP3.
+- **Trim on a filmstrip.** Drag two handles over frames of the video, or type the times. Only that part is saved, cut cleanly with no blank tail.
+- **Quick.** One yt-dlp always waits, already started, for the next link; YouTube videos come in up to 30 parallel pieces.
+- **Nothing is lost.** Unfinished downloads continue the next time Jukto opens, and History keeps everything you saved.
 - **Plays in Finder as it is.** Jukto picks formats your Mac plays natively (H.264 / HEVC, and AV1 on M3 and newer) and merges them without re-encoding, so nothing is converted.
 - **Light on the Mac.** Downloads run at background priority, so the Mac stays smooth.
 - **Subtitles, extra audio tracks and cover art** (embedded or as separate files).
-- **Only the sound, subtitles or cover.** Press the selected format again to un-choose it, then pick the original audio track, subtitles and/or the cover and save just those.
+- **Only the sound, subtitles or cover.** *Audio* saves an MP3 or the site's own sound track, unconverted; *Extras* saves just the subtitles (.srt / .vtt) and the cover.
+- **Fit into a size.** Give a limit in megabytes and Jukto compresses the video or MP3 to fit.
 - **Capture browser** for sites yt-dlp can't read on its own. DRM-protected streams are detected and refused.
 - **Chrome extension.** A Jukto tag above any video or audio that plays in Chrome, on any site (also players inside web components, and posts in Instagram, X, Facebook, TikTok, Reddit or BBC feeds): download in max quality, MP3, or open Jukto with every option. Clicks go straight to the running Jukto (no "Open Jukto?" prompt, no new window), and Jukto starts reading the page as soon as the pointer is on the tag. See [browser-extension](browser-extension/README.md).
 - **Menu-bar status** with progress, a completion sound and a notification.
-- **Two themes.** Dark (deep-navy glass) and Light (frosted glass), in Settings → Appearance, plus a day/night switch in the window corner.
+- **Two themes.** Dark and Light, in Settings → Appearance, plus a day/night switch in the window corner.
 - **Pages without a particular video** open in the page browser straight away, so you can pick the video.
 - **Report a Problem.** If Jukto ever quits unexpectedly, it offers to send the crash report to the developer, with an optional comment (also in Help → Report a Problem…, About Jukto and Settings). Your user name and home folder are removed from it.
-- **Private.** Jukto collects nothing and sends nothing about you; the only automatic request is the update check to GitHub (can be turned off). A problem report goes to the developer only when you send it yourself, after you have seen exactly what it contains. Site sign-ins (Instagram stories, private videos) are kept encrypted in your Keychain and unlocked with Touch ID; your password only ever goes to the site itself.
+- **Private.** Jukto collects nothing and sends nothing about you, and makes no connection of its own: it asks GitHub for a newer version only when you click its version (or if you turn on background updates). A problem report goes to the developer only when you send it yourself, after you have seen exactly what it contains. Site sign-ins (Instagram stories, private videos) are kept encrypted in your Keychain and unlocked with Touch ID; your password only ever goes to the site itself.
 - **Universal.** Separate builds for Apple Silicon and Intel Macs; macOS 14 or newer.
 
 ## Install
@@ -49,7 +52,7 @@
 
 1. Download **Jukto-Windows-Setup.exe** with the button above (or `Jukto-<version>-Windows-Setup.exe` from [Releases](../../releases)).
 2. Run it. It installs for your user only — no administrator rights — and opens Jukto. The installer isn't signed yet, so Windows SmartScreen may say "Windows protected your PC": press **More info → Run anyway**.
-3. Updates: click **Jukto v…** at the bottom of the window. Jukto downloads only the files that changed (usually about a megabyte), checks each against the release's SHA-256 list and restarts.
+3. Updates: click Jukto's version at the bottom of the window. Jukto downloads only the files that changed (usually about a megabyte), checks each against the release's SHA-256 list and restarts.
 
 <p align="center">
   <img src="docs/screenshots/windows-dark.png" width="49%" alt="Jukto for Windows, dark theme">
@@ -71,8 +74,8 @@ Not sure which Mac you have? Apple menu → **About This Mac**: "Chip: Apple M�
 
 ## Updates
 
-- **Jukto itself, in the background:** shortly after Jukto starts (and twice a day) it asks this repository's Releases page for a newer version. If there is one, it downloads it quietly — usually only a small update, without the unchanged yt-dlp, ffmpeg and deno — checks it (SHA-256, app id, version, signature) and installs it: the new version opens next time, or press **Restart Now**. Turn it off in **Settings → Updates**.
-- **Jukto itself, by hand:** click **Jukto v…** in the footer (or **About Jukto → Check for Updates**). If this repository's [Releases](../../releases) page has a newer version, press **Update**: the new version downloads in the background (with progress), is checked against the release's SHA-256 and its signature, and replaces Jukto by itself — press **Restart Now**, or it installs when you quit Jukto. Nothing to drag. (If Jukto runs from a place it can't write to, the disk image opens instead.)
+- **Jukto itself:** click its version (**Jukto 1.8.0**) at the bottom of the window (or **About Jukto → Check for Updates**). If this repository's [Releases](../../releases) page has a newer version, press **Update**: usually only a small update is downloaded, without the unchanged yt-dlp, ffmpeg and deno. It is checked against the release's SHA-256 and its signature, and replaces Jukto by itself — press **Restart Now**, or it installs when you quit Jukto. Nothing to drag. (If Jukto runs from a place it can't write to, the disk image opens instead.)
+- **In the background (off by default):** turn it on in **Settings → Updates**. Jukto then looks for a new version after it starts and twice a day.
 - **yt-dlp / ffmpeg** (sites change often): click **yt-dlp** in the footer or use **Settings → Check for Updates**. Downloads go over HTTPS, are verified against the publisher's SHA-256 and self-tested before use.
 
 ## Build from source

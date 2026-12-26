@@ -64,7 +64,7 @@ final class DownloadViewModel: ObservableObject {
             observers[item.id] = item.objectWillChange.sink { [weak self] _ in
                 DispatchQueue.main.async { self?.refreshOverall() }
             }
-            if !auto { item.status = .failed("Interrupted — press Retry to continue.") }
+            if !auto { item.status = .failed("Interrupted. Press Try again to continue.") }
         }
         refreshOverall()
         startNextQueued()
@@ -161,7 +161,7 @@ final class DownloadViewModel: ObservableObject {
                 self?.history.add(HistoryEntry(
                     id: item.id, title: item.metadata.title, platform: item.metadata.platform,
                     path: file.path, date: Date(),
-                    thumbnail: item.metadata.thumbnail?.absoluteString, format: item.options.format.rawValue,
+                    thumbnail: item.metadata.thumbnail?.absoluteString, format: file.pathExtension.isEmpty ? item.options.format.rawValue : file.pathExtension.lowercased(),
                     sourceURL: item.metadata.originalURL.absoluteString))
                 self?.pending.remove(item.id)
                 self?.onItemCompleted?(item)

@@ -449,7 +449,8 @@ public static class YtDlp
         void Subtitles(bool embed)
         {
             if (o.Subtitles == SubtitleMode.Off || o.SubtitleTrack is not { } t || SafeCode(t.Code) is not { } code) return;
-            args.Add("--write-subs");
+            // Inside the video only: without --write-subs yt-dlp removes the subtitle file once it is in the video.
+            if (!embed) args.Add("--write-subs");
             if (t.IsAuto) args.Add("--write-auto-subs");
             args.Add("--sub-langs"); args.Add(code);
             if (embed) args.AddRange(new[] { "--embed-subs", "--sub-format", "srt/vtt/best" });
@@ -458,9 +459,9 @@ public static class YtDlp
 
         if (o.ExtrasOnly)
         {
-            // No video: the original sound track as it is (nothing converted), or subtitle and cover files.
+            // No video: the original sound track as it is (taken out of the file, not converted), or subtitle and cover files.
             if (o.FilesOnly) { args.Add("--skip-download"); Subtitles(embed: false); }
-            else { args.Add("-f"); args.Add(sound); }
+            else args.AddRange(new[] { "-f", sound, "-x", "--audio-format", "best" });
             if (o.Cover != CoverMode.Off) args.AddRange(new[] { "--write-thumbnail", "--convert-thumbnails", "jpg" });
             return args;
         }
