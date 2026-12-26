@@ -213,8 +213,10 @@ final class MainViewModel: ObservableObject {
                 guard let self, !Task.isCancelled else { return }
                 self.show(md)
             } catch {
+                // Superseded by a newer link (or cleared): that one now says what the window shows.
+                if Task.isCancelled { return }
                 if error is CancellationError {
-                    // superseded by a newer analyze
+                    // stopped from elsewhere: nothing to say
                 } else if case JuktoError.authRequired(let p, _) = error {
                     self?.errorMessage = "Sign in to \(p.displayName) to continue."
                     AppState.shared.auth.requestLogin(p)

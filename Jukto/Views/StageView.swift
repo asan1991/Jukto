@@ -195,6 +195,7 @@ struct StagePicture: View {
                 withAnimation(image == nil ? JuktoAnimation.pill : nil) { image = found }
                 return
             }
+            if !Task.isCancelled { image = nil }        // none of them exists: not the last video's picture either
         }
     }
 }
