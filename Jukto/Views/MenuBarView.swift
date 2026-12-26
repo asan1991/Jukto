@@ -82,18 +82,18 @@ struct MenuBarView: View {
                 }
                 Spacer(minLength: 0)
             }
-            FormatPickerView(options: $vm.options, duration: md.duration, maxHeight: md.maxHeight,
-                             subtitleTracks: md.subtitleTracks, audioLanguages: md.audioLanguages,
-                             showClip: false, compact: true)
+            OptionRows(parts: [.kind, .resolution, .container, .language, .subtitles, .cover, .limit], narrow: true)
+                .environmentObject(vm)
             HStack {
                 Button("Back") { vm.reset() }.buttonStyle(PillButtonStyle())
                 Spacer()
                 Button {
                     downloads.enqueue(md, options: vm.options, directory: vm.saveDirectory)
                     vm.reset()
-                } label: { Label("Download", systemImage: "arrow.down.circle.fill") }
+                } label: { Label(["Download", vm.downloadSize].compactMap { $0 }.joined(separator: "  "), systemImage: "arrow.down.to.line") }
                 .buttonStyle(PillButtonStyle(prominent: true))
                 .keyboardShortcut(.defaultAction)
+                .disabled(vm.options.kind == .extras && !vm.options.hasExtras)
             }
         }
     }
@@ -111,7 +111,7 @@ private struct MiniRow: View {
                     Text(item.status == .queued ? "Queued" : String(format: "%.0f%%", item.progress * 100))
                         .font(.juktoMono(11)).foregroundStyle(.secondary)
                 }
-                GlassProgressBar(value: item.progress, tint: item.status == .compressing ? .juktoLavender : .accentColor, height: 4)
+                GlassProgressBar(value: item.progress, height: 4)
             }
             // Cancel this download right from the menu bar.
             Button { downloads.cancel(item) } label: {

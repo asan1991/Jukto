@@ -11,60 +11,81 @@ using Jukto.Views;
 
 namespace Jukto;
 
+/// The main window: the picture ("stage") with the link above it, and what goes on around it.
+/// MainWindow.Options.cs: the options line. MainWindow.Shelf.cs: downloads, history, the last line.
+/// MainWindow.Preview.cs: photographs for the README and CI.
 public partial class MainWindow : Window
 {
+    public static readonly DependencyProperty NarrowProperty = DependencyProperty.Register(nameof(Narrow), typeof(bool), typeof(MainWindow));
+    /// The window is too narrow for one line of everything.
+    public bool Narrow { get => (bool)GetValue(NarrowProperty); private set => SetValue(NarrowProperty, value); }
+
     private readonly bool _preview;
+    private readonly bool _ready;
     private VideoMetadata? _metadata;
     private CancellationTokenSource? _analyzeCts;
-    private string? _lastClipboard;
+    private string? _lastClipboard, _lastUrl;
     private bool _updating;
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(12) };
-
-    private OutputFormat _format;
-    private int? _height;
-    private SubtitleMode _subs = SubtitleMode.Off;
-    private CoverMode _cover = CoverMode.Off;
-    /// Trim: on/off and the chosen part in seconds (as on the Mac: a toggle, then start / end and a range bar).
-    private bool _clipOn;
-    private double _clipStart, _clipEnd;
-
-    private static readonly (string label, int? h)[] Heights =
-        { ("Max", null), ("8K", 4320), ("4K", 2160), ("1440p", 1440), ("1080p", 1080), ("720p", 720), ("480p", 480), ("360p", 360) };
 
     public MainWindow(bool preview = false)
     {
         _preview = preview;
         InitializeComponent();
+        _ready = true;
         var s = Settings.Current;
         Width = Math.Max(MinWidth, s.WindowWidth);
         Height = Math.Max(MinHeight, s.WindowHeight);
-        _format = s.Format switch { "webm" => OutputFormat.Webm, "mp3" => OutputFormat.Mp3, _ => OutputFormat.Mp4 };
-        _height = int.TryParse(s.Resolution, out var h) ? h : null;
+        LoadOptions();
 
         Native.StyleWindow(this);
         StateChanged += (_, _) => FitFrame();
         SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
-        VersionText.Text = $"Jukto v{AppInfo.Version}";
-        ThemeButton.Content = App.IsDark ? "\uE708" : "\uE706";
+        Frame.SizeChanged += (_, _) => FitLayout();
+        VersionText.Text = $"Jukto {AppInfo.Version}";
+        ShowThemeIcon();
         DownloadList.ItemsSource = DownloadManager.Shared.Items;
-        DownloadManager.Shared.Items.CollectionChanged += (_, _) => RefreshStatus();
-        DownloadManager.Shared.Finished += OnFinished;
+        HistoryList.ItemsSource = History.Shared.Entries;
+        DownloadManager.Shared.Items.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add) DownloadsTab.IsChecked = true;
+            RefreshShelf();
+        };
+        History.Shared.Entries.CollectionChanged += (_, _) => RefreshShelf();
+        DownloadManager.Shared.Finished += _ => RefreshShelf();
+        Strip.RangeChanged += Strip_Changed;
         UpdateFolderText();
-        BuildPills();
+        ShowStage(StageState.Empty);
+        RefreshOptions();
+        RefreshShelf();
 
         Drop += OnDrop;
-        DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent(DataFormats.Text) || e.Data.GetDataPresent("UniformResourceLocatorW") ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
+        DragOver += (_, e) =>
+        {
+            var link = e.Data.GetDataPresent(DataFormats.Text) || e.Data.GetDataPresent("UniformResourceLocatorW");
+            e.Effects = link ? DragDropEffects.Copy : DragDropEffects.None;
+            DropMark.Visibility = link ? Visibility.Visible : Visibility.Collapsed;
+            e.Handled = true;
+        };
+        DragLeave += (_, _) => DropMark.Visibility = Visibility.Collapsed;
         Activated += (_, _) => CheckClipboard();
-        Closing += (_, _) => { if (_preview) return; s.WindowWidth = RestoreBounds.Width is > 0 and var rw ? rw : ActualWidth; s.WindowHeight = RestoreBounds.Height is > 0 and var rh ? rh : ActualHeight; s.Save(); };
-        Closed += (_, _) => { foreach (var i in DownloadManager.Shared.Items.Where(i => i.IsActive).ToList()) i.Handle.Cancel(); };
+        Closing += (_, _) =>
+        {
+            if (_preview) return;
+            s.WindowWidth = RestoreBounds.Width is > 0 and var rw ? rw : ActualWidth;
+            s.WindowHeight = RestoreBounds.Height is > 0 and var rh ? rh : ActualHeight;
+            s.Save();
+        };
+        Closed += (_, _) => DownloadManager.Shared.PrepareForQuit();
 
-        if (preview) { Width = 944; Loaded += (_, _) => ShowDesignPreview(); return; }
+        if (preview) { Loaded += (_, _) => ShowDesignPreview(); return; }
 
         Loaded += async (_, _) =>
         {
             _ = Task.Run(() => YtDlp.RemoveStaleLeftovers(Settings.Current.SaveDirectory));
-            var v = await YtDlp.VersionAsync();
-            ToolText.Text = v != null ? $"yt-dlp {v}" : "yt-dlp missing";
+            DownloadManager.Shared.ResumePending();
+            await Task.Delay(2500);      // the one kept ready for the first link starts before this
+            await RefreshToolVersion();
             if (Reporter.TakeLastCrash() is { } crash)
             {
                 var ask = Dialog.Ask(this, "Jukto quit unexpectedly last time",
@@ -81,86 +102,170 @@ public partial class MainWindow : Window
         _updateTimer.Start();
     }
 
-    // MARK: pills
-    private void BuildPills()
+    // MARK: the stage
+    private enum StageState { Empty, Reading, Video, Error }
+    private StageState _stage;
+    private static readonly ResourceDictionary OnPicture = new() { Source = new Uri("Themes/OnPicture.xaml", UriKind.Relative) };
+
+    private void ShowStage(StageState state)
     {
-        Pills(FormatPills, "fmt", new[] { ("MP4", (object)OutputFormat.Mp4), ("WEBM", OutputFormat.Webm), ("MP3", OutputFormat.Mp3) }, _format, v =>
-        {
-            _format = (OutputFormat)v;
-            Settings.Current.Format = _format.ToString().ToLowerInvariant(); Settings.Current.Save();
-            RefreshOptions();
-        });
-        Pills(SubtitlePills, "subs", new[] { ("Off", (object)SubtitleMode.Off), ("Embed", SubtitleMode.Embed), (".srt file", SubtitleMode.Srt) }, _subs, v =>
-        {
-            _subs = (SubtitleMode)v; RefreshOptions();
-        });
-        Pills(CoverPills, "cover", new[] { ("Off", (object)CoverMode.Off), ("File (.jpg)", CoverMode.File), ("Embed", CoverMode.Embed) }, _cover, v => _cover = (CoverMode)v);
-        RefreshOptions();
+        _stage = state;
+        static Visibility On(bool b) => b ? Visibility.Visible : Visibility.Collapsed;
+        // Everything but the empty stage lies on a picture (or its dark backing), in both themes.
+        Stage.Resources.MergedDictionaries.Clear();
+        if (state != StageState.Empty) Stage.Resources.MergedDictionaries.Add(OnPicture);
+        EmptyLayer.Visibility = On(state == StageState.Empty);
+        PictureLayer.Visibility = On(state != StageState.Empty);
+        WordsLayer.Visibility = Work.Visibility = On(state == StageState.Video);
+        ReadingLayer.Visibility = On(state == StageState.Reading);
+        ErrorLayer.Visibility = On(state == StageState.Error);
+        PictureDim.Visibility = On(state != StageState.Video);
+        ReadingBar.IsIndeterminate = state == StageState.Reading && SystemParameters.ClientAreaAnimation;
+        ReadingBar.Value = 1; ReadingBar.Opacity = ReadingBar.IsIndeterminate ? 1 : 0.6;       // Windows' animations are off: a still line
+        if (state != StageState.Video) QualityPopup.IsOpen = MorePopup.IsOpen = false;
+        RefreshLinkField();
+        FitLayout();
     }
 
-    private static void Pills(Panel panel, string group, (string label, object value)[] items, object selected, Action<object> onChange)
+    private int _pictureLoad;
+    /// The first of the candidates that exists, filling the stage. A picture taller than it is wide (Shorts, Reels,
+    /// stories) stands whole in the middle, over a soft enlarged copy of itself.
+    private async void ShowPicture(List<string> candidates, bool keep)
     {
-        panel.Children.Clear();
-        foreach (var (label, value) in items)
-        {
-            var rb = new RadioButton { Content = label, GroupName = group, Tag = value, Style = (Style)Application.Current.FindResource("Pill"), IsChecked = Equals(value, selected) };
-            rb.Checked += (_, _) => onChange(value);
-            panel.Children.Add(rb);
-        }
+        var mine = ++_pictureLoad;
+        if (!keep) { Picture.Source = SoftPicture.Source = null; }
+        var found = await Pictures.FirstAsync(candidates, 1920);
+        if (mine != _pictureLoad || found == null) return;
+        var tall = found.PixelWidth < found.PixelHeight * 1.2;
+        var soft = tall ? await Task.Run(() => Pictures.Soft(found)) : null;
+        if (mine != _pictureLoad) return;
+        Picture.Stretch = tall ? Stretch.Uniform : Stretch.UniformToFill;
+        SoftPicture.Source = soft;
+        var first = Picture.Source == null;
+        Picture.Source = found;
+        if (first && SystemParameters.ClientAreaAnimation && !_preview)
+            Picture.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
+        if (await Pictures.FirstAsync(candidates, 360) is { } small && mine == _pictureLoad) Strip.SetCover(small);
     }
 
-    private void RefreshOptions()
+    private void ShowMetadata(VideoMetadata md)
     {
-        var audio = _format == OutputFormat.Mp3;
-        ResolutionLabel.Visibility = ResolutionPills.Visibility = audio ? Visibility.Collapsed : Visibility.Visible;
-        SubsLabel.Visibility = SubsRow.Visibility = audio ? Visibility.Collapsed : Visibility.Visible;
+        _metadata = md;
+        TitleText.Text = md.Title;
+        var facts = new List<string> { md.Platform.DisplayName() };
+        if (!string.IsNullOrEmpty(md.Uploader)) facts.Add(md.Uploader);
+        if (md.Duration is > 0) facts.Add(Format.Timecode(md.Duration.Value));
+        if (md.Offer.Choices.FirstOrDefault() is { } top)
+            facts.Add("up to " + top.Label + (top.Streams.Max(x => x.Fps) is > 30 and var fps ? $", {fps} fps" : ""));
+        else if (md.MaxHeight is { } h) facts.Add("up to " + Format.HeightName(h));
+        FactsText.Text = string.Join("  ·  ", facts);
+        PlayButton.ToolTip = md.Platform is Platform.Web ? "Play on its page" : "Play on " + md.Platform.DisplayName();
+        ShowStage(StageState.Video);
+        ShowPicture(Pictures.Covers(md.Thumbnail, md.OriginalUrl), keep: true);
+        ResetOptions();
+    }
 
-        // resolutions above what the video has are greyed out
-        var max = _metadata?.MaxHeight;
-        if (_height is { } want && max is { } m && want > m) _height = null;
-        ResolutionPills.Children.Clear();
-        foreach (var (label, h) in Heights)
-        {
-            var rb = new RadioButton { Content = label, GroupName = "res", Style = (Style)FindResource("Pill"), IsChecked = h == _height };
-            if (h is { } hh && max is { } mm && hh > mm) rb.IsEnabled = false;
-            if (h is 4320 && max is null) rb.Visibility = Visibility.Visible;
-            var value = h;
-            rb.Checked += (_, _) => { _height = value; Settings.Current.Resolution = value?.ToString() ?? "best"; Settings.Current.Save(); };
-            ResolutionPills.Children.Add(rb);
-        }
+    private void Play_Click(object sender, RoutedEventArgs e) { if (_metadata != null) Ui.OpenUrl(_metadata.OriginalUrl); }
 
-        var tracks = _metadata?.SubtitleTracks ?? new List<SubtitleTrack>();
-        foreach (RadioButton rb in SubtitlePills.Children)
-            rb.IsEnabled = (SubtitleMode)rb.Tag == SubtitleMode.Off || tracks.Count > 0 || _metadata == null;
-        if (_metadata != null && tracks.Count == 0 && _subs != SubtitleMode.Off)
+    // MARK: sizes
+    /// Everything that depends on the size of the window.
+    private void FitLayout()
+    {
+        if (!_ready || Frame.ActualWidth <= 0) return;
+        double w = Frame.ActualWidth, h = Frame.ActualHeight;
+        var narrow = w < 760;
+        Narrow = narrow;
+        double side = narrow ? 16 : 24;
+        WordsLayer.Margin = ReadingLayer.Margin = ErrorLayer.Margin = new Thickness(side, 0, side, narrow ? 14 : 22);
+        BottomShade.Height = narrow ? 170 : 230;
+        EmptyTitle.FontSize = narrow ? 22 : 30;
+        ReadingTitle.FontSize = ErrorTitle.FontSize = narrow ? 20 : 26;
+        var length = TitleText.Text.Length;
+        TitleText.FontSize = narrow ? (length > 60 ? 18 : 22) : length > 90 ? 22 : length > 50 ? 28 : 34;
+        TitleText.LineHeight = Math.Round(TitleText.FontSize * 1.24);
+        TitleText.MaxHeight = TitleText.LineHeight * 2 + 2;
+        FactsText.FontSize = narrow ? 13 : 14;
+        Work.Margin = narrow ? new Thickness(16, 12, 16, 12) : new Thickness(24, 16, 24, 16);
+        TrimRow.Margin = new Thickness(0, 0, 0, narrow ? 12 : 16);
+        Strip.Margin = new Thickness(narrow ? 10 : 18, 0, narrow ? 10 : 18, 0);
+        Shelf.Margin = Footer.Margin = new Thickness(side, 0, side, 0);
+        ChromeText.Visibility = AuthorButton.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        FolderText.MaxWidth = narrow ? 150 : 260;
+
+        // Rows of the list that fit without taking the picture's place.
+        var free = h - (_stage == StageState.Video ? 560 : 420);
+        var rows = Math.Max(h < 480 ? 0 : 1, (int)(free / 52));
+        DownloadList.MaxHeight = HistoryList.MaxHeight = rows * 52;
+        DrawViewfinder(w, narrow);
+        FitBar();
+    }
+
+    /// Four corner marks, like in a camera's viewfinder.
+    private void DrawViewfinder(double width, bool narrow)
+    {
+        if (_stage != StageState.Empty) return;
+        Dispatcher.BeginInvoke(() =>
         {
-            _subs = SubtitleMode.Off;
-            foreach (RadioButton rb in SubtitlePills.Children) rb.IsChecked = (SubtitleMode)rb.Tag == SubtitleMode.Off;
-        }
-        if (!ReferenceEquals(SubLang.ItemsSource, tracks))
-        {
-            SubLang.ItemsSource = tracks;
-            var ui = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-            SubLang.SelectedItem = tracks.FirstOrDefault(t => !t.IsAuto && t.Code.StartsWith(ui)) ?? tracks.FirstOrDefault(t => !t.IsAuto) ?? tracks.FirstOrDefault();
-        }
-        SubLang.Visibility = _subs != SubtitleMode.Off && tracks.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            const double arm = 26, r = 12;
+            double x0 = narrow ? 18 : 28, y0 = 68 + (narrow ? 4 : 12), x1 = width - x0, y1 = Stage.ActualHeight - x0;
+            if (y1 - y0 < 3 * arm) { Viewfinder.Data = null; return; }
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+                foreach (var (x, y, dx, dy) in new[] { (x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1) })
+                {
+                    c.BeginFigure(new Point(x, y + dy * arm), false, false);
+                    c.LineTo(new Point(x, y + dy * r), true, true);
+                    c.QuadraticBezierTo(new Point(x, y), new Point(x + dx * r, y), true, true);
+                    c.LineTo(new Point(x + dx * arm, y), true, true);
+                }
+            g.Freeze();
+            Viewfinder.Data = g;
+        }, DispatcherPriority.Loaded);
     }
 
     // MARK: link
-    private void UrlBox_KeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) Analyze(); }
-    private void UrlBox_TextChanged(object sender, TextChangedEventArgs e) { }
-    private void Analyze_Click(object sender, RoutedEventArgs e) => Analyze();
+    private string Typed => UrlBox.Text.Trim();
+    /// Something typed that hasn't been read yet: the button in the field reads it. Otherwise it pastes.
+    private bool HasNewLink => Typed.Length > 0 && (Typed != _lastUrl || _stage == StageState.Empty);
 
-    private void Paste_Click(object sender, RoutedEventArgs e)
+    private void RefreshLinkField()
+    {
+        var reading = _stage == StageState.Reading;
+        PasteButton.Tag = HasNewLink && !reading ? "main" : null;
+        PasteButton.Content = reading ? "Reading" : HasNewLink ? "Analyze" : "Paste";
+        PasteButton.IsEnabled = !reading;
+        ClearButton.Visibility = UrlBox.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        LinkFrame.SetResourceReference(SmoothBorder.BorderBrushProperty, UrlBox.IsKeyboardFocused ? "Accent" : "FieldBorder");
+        LinkFrame.BorderThickness = UrlBox.IsKeyboardFocused ? 2 : 1;
+    }
+
+    private void UrlBox_KeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) { e.Handled = true; Analyze(); } }
+    private void UrlBox_TextChanged(object sender, TextChangedEventArgs e) { if (_ready) RefreshLinkField(); }
+    private void UrlBox_Focus(object sender, KeyboardFocusChangedEventArgs e) => RefreshLinkField();
+    private void LinkFrame_Down(object sender, MouseButtonEventArgs e) { UrlBox.Focus(); UrlBox.SelectAll(); e.Handled = true; }
+    private void Analyze_Click(object sender, RoutedEventArgs e) => Analyze();
+    private void PasteOrAnalyze_Click(object sender, RoutedEventArgs e) { if (HasNewLink) Analyze(); else Paste(); }
+    private void Paste_Click(object sender, RoutedEventArgs e) => Paste();
+
+    private void Clear_Click(object sender, RoutedEventArgs e)
+    {
+        _analyzeCts?.Cancel();
+        _pictureLoad++;
+        _metadata = null; _lastUrl = null;
+        Picture.Source = SoftPicture.Source = null;
+        UrlBox.Text = "";
+        ShowStage(StageState.Empty);
+        UrlBox.Focus();
+    }
+
+    private void Paste()
     {
         try
         {
-            if (Clipboard.ContainsText())
-            {
-                UrlBox.Text = Clipboard.GetText().Trim();
-                _lastClipboard = UrlBox.Text;
-                Analyze();
-            }
+            if (!Clipboard.ContainsText()) { Say("Copy a video's link first, then press Paste."); return; }
+            UrlBox.Text = Clipboard.GetText().Trim();
+            _lastClipboard = UrlBox.Text;
+            Analyze();
         }
         catch { }
     }
@@ -175,7 +280,7 @@ public partial class MainWindow : Window
             if (t == _lastClipboard) return;
             _lastClipboard = t;
             if (t.Length < 2000 && Uri.TryCreate(t, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https")
-                && t != UrlBox.Text.Trim() && DownloadManager.Shared.Items.All(i => i.Metadata.OriginalUrl != t))
+                && t != Typed && DownloadManager.Shared.Items.All(i => i.Metadata.OriginalUrl != t))
             {
                 UrlBox.Text = t;
                 Analyze();
@@ -186,6 +291,7 @@ public partial class MainWindow : Window
 
     private void OnDrop(object sender, DragEventArgs e)
     {
+        DropMark.Visibility = Visibility.Collapsed;
         var text = e.Data.GetData(DataFormats.UnicodeText) as string ?? e.Data.GetData(DataFormats.Text) as string;
         if (string.IsNullOrWhiteSpace(text)) return;
         UrlBox.Text = text.Trim().Split('\n')[0].Trim();
@@ -194,235 +300,50 @@ public partial class MainWindow : Window
 
     public async void Analyze(VideoMetadata? fallback = null)
     {
-        var url = UrlBox.Text.Trim();
+        var url = Typed;
         if (url.Length == 0) return;
+        _lastUrl = url;
         if (!url.Contains("://")) url = "https://" + url;
         _analyzeCts?.Cancel();
         var cts = _analyzeCts = new CancellationTokenSource();
         _metadata = null;
-        PreviewCard.Visibility = OptionsCard.Visibility = ClipCard.Visibility = ActionRow.Visibility = Visibility.Collapsed;
-        DownloadButton.IsEnabled = false;
-        AnalyzeButton.IsEnabled = false;
-        ShowMessage(null);
-        SetStatus("Reading the page…", busy: true);
+        ShowStage(StageState.Reading);
+        // YouTube's covers are known from the address alone: something to look at while the page is being read
+        ShowPicture(Pictures.Covers(null, url), keep: false);
         try
         {
             var md = await Task.Run(() => YtDlp.FetchMetadataAsync(url, cts.Token));
             if (cts.IsCancellationRequested) return;
             ShowMetadata(md);
-            SetStatus("Ready");
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) { if (_analyzeCts == cts && _stage == StageState.Reading) ShowStage(StageState.Empty); }
         catch (Exception ex)
         {
             if (cts.IsCancellationRequested) return;
-            if (fallback != null) { ShowMetadata(fallback); SetStatus("Ready"); return; }
-            ShowMessage(ex.Message, error: true);
-            SetStatus("Couldn't read this link", error: true);
+            if (fallback != null) { ShowMetadata(fallback); return; }
+            ShowError(ex.Message);
             Log.Record("analyze", $"{PlatformInfo.Detect(url).DisplayName()}: {ex.Message}");
         }
-        finally { if (_analyzeCts == cts) AnalyzeButton.IsEnabled = true; }
     }
 
-    private void ShowMetadata(VideoMetadata md)
+    private void ShowError(string message)
     {
-        _metadata = md;
-        TitleText.Text = md.Title;
-        UploaderText.Text = md.Uploader ?? "";
-        QualityText.Text = md.QualityText;
-        DurationText.Text = md.DurationText;
-        DurationBadge.Visibility = md.Duration is > 0 ? Visibility.Visible : Visibility.Collapsed;
-        PlatformText.Text = md.Platform.DisplayName();
-        var tint = (Color)ColorConverter.ConvertFromString(md.Platform.Tint());
-        PlatformText.Foreground = new SolidColorBrush(tint);
-        PlatformPill.Background = new SolidColorBrush(Color.FromArgb(0x2E, tint.R, tint.G, tint.B));
-        Thumb.ImageSource = null;
-        if (md.Thumbnail is { } th && Uri.TryCreate(th, UriKind.Absolute, out var tu) && tu.Scheme == "https")
-        {
-            try
-            {
-                var bmp = new BitmapImage();
-                bmp.BeginInit(); bmp.UriSource = tu; bmp.DecodePixelWidth = 352; bmp.CacheOption = BitmapCacheOption.OnLoad; bmp.EndInit();
-                Thumb.ImageSource = bmp;
-            }
-            catch { }
-        }
-        PreviewCard.Visibility = OptionsCard.Visibility = ActionRow.Visibility = Visibility.Visible;
-        DownloadButton.IsEnabled = true;
-        // a new video starts untrimmed; Trim needs the video's length
-        _clipOn = false;
-        TrimToggle.IsChecked = false;
-        TrimToggle.IsEnabled = md.Duration is > 1;
-        TrimToggle.ToolTip = md.Duration is > 1 ? "Download only a part of the video" : "This video's length is unknown, so it can't be trimmed";
-        ClipCard.Visibility = Visibility.Collapsed;
-        _clipStart = 0; _clipEnd = md.Duration ?? 0;
-        RefreshOptions();
+        ErrorText.Text = message;
+        ErrorText.ToolTip = message;
+        ShowStage(StageState.Error);
     }
 
-    // MARK: trim
-    private void Trim_Click(object sender, RoutedEventArgs e)
+    // MARK: a passing word
+    private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(6) };
+    private void Say(string text)
     {
-        if (!(_metadata?.Duration > 1)) { TrimToggle.IsChecked = false; return; }
-        _clipOn = TrimToggle.IsChecked == true;
-        if (_clipOn && _clipEnd <= _clipStart) { _clipStart = 0; _clipEnd = _metadata!.Duration ?? 0; }
-        ClipCard.Visibility = _clipOn ? Visibility.Visible : Visibility.Collapsed;
-        RefreshClip();
+        ToastText.Text = text;
+        Toast.Visibility = Visibility.Visible;
+        _toastTimer.Stop();
+        _toastTimer.Tick -= HideToast; _toastTimer.Tick += HideToast;
+        _toastTimer.Start();
     }
-
-    private void RefreshClip()
-    {
-        var d = _metadata?.Duration ?? 0;
-        ClipBar.Duration = Math.Max(1, d);
-        ClipBar.Start = _clipStart;
-        ClipBar.End = _clipEnd;
-        if (!ClipStartBox.IsKeyboardFocused) ClipStartBox.Text = Format.Timecode(_clipStart);
-        if (!ClipEndBox.IsKeyboardFocused) ClipEndBox.Text = Format.Timecode(_clipEnd);
-        ClipLengthText.Text = Format.Timecode(Math.Max(0, _clipEnd - _clipStart));
-    }
-
-    private void ClipBar_Changed(object sender, RoutedEventArgs e)
-    {
-        _clipStart = ClipBar.Start; _clipEnd = ClipBar.End;
-        Keyboard.ClearFocus();
-        RefreshClip();
-    }
-
-    private void ClipBox_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter) return;
-        CommitClipBox((TextBox)sender);
-        Keyboard.ClearFocus();
-        e.Handled = true;
-    }
-
-    private void ClipBox_Commit(object sender, KeyboardFocusChangedEventArgs e) => CommitClipBox((TextBox)sender);
-
-    /// A typed time ("1:23", "0:01:23", "83"): kept inside the video and at least a second away from the other end.
-    private void CommitClipBox(TextBox box)
-    {
-        var d = _metadata?.Duration ?? 0;
-        if (Format.ParseTime(box.Text) is { } t && d > 0)
-        {
-            if (box == ClipStartBox) _clipStart = Math.Clamp(t, 0, Math.Max(0, _clipEnd - 1));
-            else _clipEnd = Math.Clamp(t, Math.Min(d, _clipStart + 1), d);
-        }
-        box.Text = Format.Timecode(box == ClipStartBox ? _clipStart : _clipEnd);
-        RefreshClip();
-    }
-
-    // MARK: download
-    private DownloadOptions CurrentOptions()
-    {
-        var o = new DownloadOptions
-        {
-            Format = _format,
-            Height = _format == OutputFormat.Mp3 ? null : _height,
-            Subtitles = _format == OutputFormat.Mp3 ? SubtitleMode.Off : _subs,
-            SubtitleTrack = SubLang.SelectedItem as SubtitleTrack,
-            Cover = _cover,
-        };
-        var d = _metadata?.Duration ?? 0;
-        if (_clipOn && d > 0 && (_clipStart > 0.5 || _clipEnd < d - 0.5))
-        {
-            o.ClipStart = _clipStart;
-            o.ClipEnd = _clipEnd >= d - 0.5 ? null : _clipEnd;   // to the end: no end time
-        }
-        return o;
-    }
-
-    private void Download_Click(object sender, RoutedEventArgs e)
-    {
-        if (_metadata == null) return;
-        if (ClipStartBox.IsKeyboardFocused) CommitClipBox(ClipStartBox);
-        if (ClipEndBox.IsKeyboardFocused) CommitClipBox(ClipEndBox);
-        var o = CurrentOptions();
-        if (o.ClipStart is { } a && o.ClipEnd is { } b && b - a < 1)
-        {
-            ShowMessage("Trim: the end must be at least a second after the start.", error: true);
-            return;
-        }
-        var dir = Settings.Current.SaveDirectory;
-        try { Directory.CreateDirectory(dir); }
-        catch { ShowMessage("The save folder can't be used. Choose another one.", error: true); return; }
-        DownloadManager.Shared.Enqueue(_metadata, o, dir);
-        ShowMessage(null);
-        RefreshStatus();
-    }
-
-    private void OnFinished(DownloadItem item)
-    {
-        RefreshStatus();
-    }
-
-    private void RefreshStatus()
-    {
-        var items = DownloadManager.Shared.Items;
-        DownloadsHeader.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        var active = items.Count(i => i.IsActive);
-        if (active > 0) SetStatus(active == 1 ? "Downloading 1 video…" : $"Downloading {active} videos…", busy: true);
-        else if (StatusText.Text.StartsWith("Downloading")) SetStatus("Ready");
-        if (active > 0 && !_taskbarTimer.IsEnabled) { _taskbarTimer.Tick -= TaskbarTick; _taskbarTimer.Tick += TaskbarTick; _taskbarTimer.Start(); }
-        TaskbarTick(null, EventArgs.Empty);
-    }
-
-    /// Downloads started from the browser don't bring the window up, so their progress shows on Jukto's taskbar button.
-    private readonly DispatcherTimer _taskbarTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
-    private void TaskbarTick(object? sender, EventArgs e)
-    {
-        var active = DownloadManager.Shared.Items.Where(i => i.IsActive).ToList();
-        if (active.Count == 0)
-        {
-            _taskbarTimer.Stop();
-            Taskbar.ProgressState = System.Windows.Shell.TaskbarItemProgressState.None;
-            return;
-        }
-        var known = active.Where(i => !i.Indeterminate).ToList();
-        if (known.Count == 0) { Taskbar.ProgressState = System.Windows.Shell.TaskbarItemProgressState.Indeterminate; return; }
-        Taskbar.ProgressState = System.Windows.Shell.TaskbarItemProgressState.Normal;
-        Taskbar.ProgressValue = known.Average(i => i.Progress);
-    }
-
-    private static DownloadItem? Row(object sender) => (sender as FrameworkElement)?.DataContext as DownloadItem;
-    private void RowOpen_Click(object sender, RoutedEventArgs e) { if (Row(sender)?.FilePath is { } p) DownloadManager.Open(p); }
-    private void RowShow_Click(object sender, RoutedEventArgs e) { if (Row(sender)?.FilePath is { } p) DownloadManager.ShowInExplorer(p); }
-    private void RowCancel_Click(object sender, RoutedEventArgs e) { if (Row(sender) is { } r) DownloadManager.Shared.Cancel(r); }
-    private void RowRemove_Click(object sender, RoutedEventArgs e) { if (Row(sender) is { } r) DownloadManager.Shared.Remove(r); }
-    private void RowRetry_Click(object sender, RoutedEventArgs e)
-    {
-        if (Row(sender) is not { } r) return;
-        DownloadManager.Shared.Remove(r);
-        DownloadManager.Shared.Enqueue(r.Metadata, r.Options, r.Directory);
-    }
-    private void ClearFinished_Click(object sender, RoutedEventArgs e) { DownloadManager.Shared.ClearFinished(); RefreshStatus(); }
-
-    // MARK: folder
-    private void UpdateFolderText()
-    {
-        var d = Settings.Current.SaveDirectory;
-        FolderText.Text = Path.GetFileName(d.TrimEnd('\\')) is { Length: > 0 } n ? n : d;
-        FolderButton.ToolTip = d;
-    }
-
-    private void Folder_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Save downloads to", InitialDirectory = Settings.Current.SaveDirectory };
-        if (dlg.ShowDialog(this) == true)
-        {
-            Settings.Current.SaveDirectory = dlg.FolderName;
-            Settings.Current.Save();
-            UpdateFolderText();
-        }
-    }
-
-    // MARK: header
-    private void Theme_Click(object sender, RoutedEventArgs e)
-    {
-        Settings.Current.Appearance = App.IsDark ? "light" : "dark";
-        Settings.Current.Save();
-        App.ApplyTheme(Settings.Current.Appearance);
-        ThemeButton.Content = App.IsDark ? "\uE708" : "\uE706";
-        ClipBar.InvalidateVisual();
-    }
+    private void HideToast(object? sender, EventArgs e) { _toastTimer.Stop(); Toast.Visibility = Visibility.Collapsed; }
 
     // MARK: window frame (own title-bar buttons; continuous corners except when maximized)
     private void Min_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
@@ -446,61 +367,37 @@ public partial class MainWindow : Window
         return IntPtr.Zero;
     }
 
-    private void Settings_Click(object sender, RoutedEventArgs e)
+    // MARK: updates — click on "Jukto …"
+    private void ShowVersion(string? text = null, bool important = false)
     {
-        new SettingsWindow { Owner = this }.ShowDialog();
-        UpdateFolderText();
-        ThemeButton.Content = App.IsDark ? "\uE708" : "\uE706";
-        _ = RefreshToolVersion();
+        VersionText.Text = text ?? $"Jukto {AppInfo.Version}";
+        if (important) VersionText.SetResourceReference(TextBlock.ForegroundProperty, "Link"); else VersionText.ClearValue(TextBlock.ForegroundProperty);
     }
 
-    private async Task RefreshToolVersion()
-    {
-        var v = await YtDlp.VersionAsync();
-        ToolText.Text = v != null ? $"yt-dlp {v}" : "yt-dlp missing";
-    }
-
-    private void About_Click(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
-    private void Report_Click(object sender, RoutedEventArgs e) => new ReportWindow(null) { Owner = this }.ShowDialog();
-
-    private void AddToChrome_Click(object sender, RoutedEventArgs e)
-    {
-        var text = ChromeExtension.Install();
-        Dialog.Info(this, "Jukto for Chrome", text);
-    }
-
-    // MARK: updates — click on "Jukto v…"
     private async void Version_Click(object sender, RoutedEventArgs e)
     {
         if (_updating) return;
         _updating = true;
-        SetStatus("Checking for updates…", busy: true);
+        ShowVersion("Checking…");
         try
         {
             var plan = await Updater.CheckAsync();
-            if (plan == null) { SetStatus("Ready"); Dialog.Info(this, "Jukto is up to date", $"You have the latest version, {AppInfo.Version}."); return; }
+            ShowVersion();
+            if (plan == null) { Dialog.Info(this, "Jukto is up to date", $"You have the latest version, {AppInfo.Version}."); return; }
             await OfferUpdate(plan);
         }
         catch (Exception ex)
         {
-            SetStatus("Ready");
+            ShowVersion();
             Dialog.Info(this, "Couldn't check for updates", ex.Message);
         }
-        finally { _updating = false; if (StatusText.Text.StartsWith("Checking")) SetStatus("Ready"); }
+        finally { _updating = false; }
     }
 
     private async Task BackgroundUpdateCheck()
     {
         if (_updating) return;
-        try
-        {
-            var plan = await Updater.CheckAsync();
-            if (plan != null)
-            {
-                VersionText.Text = $"Update to v{plan.Version}";
-                VersionText.Foreground = (Brush)FindResource("Accent");
-            }
-        }
+        try { if (await Updater.CheckAsync() is { } plan) ShowVersion($"Update to {plan.Version}", important: true); }
         catch { }
     }
 
@@ -510,41 +407,26 @@ public partial class MainWindow : Window
         var how = plan.UsePatch
             ? $"Only the changed files are downloaded ({size}); Jukto restarts by itself."
             : $"The full installer is downloaded ({size}); Jukto closes and reopens by itself.";
-        var active = DownloadManager.Shared.Items.Count(i => i.IsActive);
-        var warn = active > 0 ? $"\n\n{active} download(s) still running will be stopped (they continue from where they were when you start them again)." : "";
+        var active = DownloadManager.Shared.ActiveCount;
+        var warn = active == 0 ? "" : Settings.Current.ResumeOnLaunch
+            ? $"\n\n{active} download(s) still running will pause and continue in the new version."
+            : $"\n\n{active} download(s) still running will be stopped (press Try again in the new version to continue them).";
         if (!Dialog.Ask(this, $"Jukto {plan.Version} is available", $"You have {AppInfo.Version}. {how}{warn}", "Update now", "Later"))
-        { SetStatus("Ready"); return; }
+        { ShowVersion($"Update to {plan.Version}", important: true); return; }
 
-        SetStatus("Downloading the update… 0%", busy: true);
-        var progress = new Progress<double>(p => SetStatus($"Downloading the update… {p * 100:0}%", busy: true));
+        ShowVersion("Updating 0%", important: true);
+        var progress = new Progress<double>(p => ShowVersion($"Updating {p * 100:0}%", important: true));
         try
         {
             await Updater.InstallAsync(plan, progress);
-            foreach (var i in DownloadManager.Shared.Items.Where(i => i.IsActive).ToList()) i.Handle.Cancel();
+            DownloadManager.Shared.PrepareForQuit();
             Application.Current.Shutdown();
         }
         catch (Exception ex)
         {
-            SetStatus("Update failed", error: true);
+            ShowVersion($"Update to {plan.Version}", important: true);
             Dialog.Info(this, "The update didn't finish", ex.Message + "\n\nYou can always download Jukto from GitHub.");
         }
-    }
-
-    // MARK: status
-    private void SetStatus(string text, bool busy = false, bool error = false)
-    {
-        StatusText.Text = text;
-        StatusDot.Fill = (Brush)FindResource(error ? "Danger" : busy ? "Accent" : "Success");
-    }
-
-    private void ShowMessage(string? text, bool error = false)
-    {
-        if (string.IsNullOrEmpty(text)) { MessageBar.Visibility = Visibility.Collapsed; return; }
-        MessageText.Text = text;
-        MessageIcon.Text = error ? "\uE783" : "\uE946";
-        MessageIcon.Foreground = (Brush)FindResource(error ? "Danger" : "Accent");
-        MessageText.Foreground = (Brush)FindResource("Text");
-        MessageBar.Visibility = Visibility.Visible;
     }
 
     // MARK: links from the browser extension / second start
@@ -586,11 +468,10 @@ public partial class MainWindow : Window
             if (!_preview) BringToFront();
             return;
         }
-        var o = new DownloadOptions { Format = r.Mode == "mp3" ? OutputFormat.Mp3 : (_format == OutputFormat.Mp3 ? OutputFormat.Mp4 : _format) };
+        var o = r.Mode == "mp3" ? new DownloadOptions { Format = OutputFormat.Mp3, Kind = SaveKind.Audio } : new DownloadOptions { Format = _container };
         var dir = Settings.Current.SaveDirectory;
         var shown = new VideoMetadata { Title = r.Title ?? new Uri(r.Page).Host, Platform = PlatformInfo.Detect(r.Page), OriginalUrl = r.Page, DownloadUrl = r.Page };
-        var row = DownloadManager.Shared.ShowPreparing(shown, o, dir, "Reading the page…");
-        RefreshStatus();
+        var row = DownloadManager.Shared.ShowPreparing(shown, o, dir, "Reading the page");
         try
         {
             // the page is often already being read: the pointer rested on the Jukto tag before the click
@@ -609,70 +490,12 @@ public partial class MainWindow : Window
             else
             {
                 UrlBox.Text = r.Page;
-                ShowMessage(ex.Message, error: true);
+                _lastUrl = r.Page;
+                _metadata = null;
+                ShowPicture(Pictures.Covers(null, r.Page), keep: false);
+                ShowError(ex.Message);
                 BringToFront();
             }
         }
-        RefreshStatus();
-    }
-
-    // MARK: design preview (CI screenshots, no network)
-    private async void ShowDesignPreview()
-    {
-        UrlBox.Text = "https://www.youtube.com/watch?v=4FS0R2_Oq1w";
-        var md = new VideoMetadata
-        {
-            Title = "Sample video — design preview", Uploader = "Jukto", Duration = 754, Platform = Platform.YouTube,
-            OriginalUrl = UrlBox.Text, DownloadUrl = UrlBox.Text, MaxHeight = 4320,
-            SubtitleTracks = new() { new("en", "English", false), new("ru", "Russian", false) },
-        };
-        ShowMetadata(md);
-        TrimToggle.IsChecked = true;
-        Trim_Click(TrimToggle, new RoutedEventArgs());
-        _clipStart = 83; _clipEnd = 245;
-        RefreshClip();
-        ToolText.Text = "yt-dlp 2026.12.12";
-        var done = new DownloadItem(md, new DownloadOptions { Height = 2160 }, Settings.DefaultSaveDirectory())
-        { FilePath = @"C:\Users\you\Downloads\Sample video_Jukto_12-00-00_17-12-2026.mp4" };
-        done.State = DownloadState.Done;
-        var running = new DownloadItem(new VideoMetadata { Title = "Another clip from Instagram", Platform = Platform.Instagram }, new DownloadOptions(), "");
-        running.State = DownloadState.Downloading;
-        running.Apply(new ProgressUpdate(0.62, "18.4 MB/s", "0:07", "212.6 MB"));
-        DownloadManager.Shared.Items.Add(running);
-        DownloadManager.Shared.Items.Add(done);
-        RefreshStatus();
-
-        var args = App.StartArgs;
-        var i = Array.IndexOf(args, "--screenshot");
-        if (i >= 0 && i + 1 < args.Length)
-        {
-            await Task.Delay(1500);
-            await SaveScreenshot(args[i + 1]);
-            Application.Current.Shutdown();
-        }
-    }
-
-    /// Renders the window (its rounded frame and shadow on a transparent background) with the content at 920×1010,
-    /// whatever the screen size (CI runners have a 1024×768 screen): the window itself is made that big first
-    /// (WM_GETMINMAXINFO lets a preview window grow past the screen), so the layout is the real one.
-    private async Task SaveScreenshot(string path)
-    {
-        const double W = 920, H = 1010, M = 12, scale = 2.0;
-        double fw = W + 2 * M, fh = H + 2 * M;
-        WindowState = WindowState.Normal;
-        Frame.IsHitTestVisible = false;    // the runner's mouse pointer must not leave a button in its hover look
-        Left = 0; Top = 0; Width = fw; Height = fh;
-        await Dispatcher.InvokeAsync(UpdateLayout, DispatcherPriority.Render);
-        await Task.Delay(400);
-        UpdateLayout();
-        if (Math.Abs(Frame.ActualWidth - W) > 1 || Math.Abs(Frame.ActualHeight - H) > 1)
-            throw new InvalidOperationException($"Screenshot: the window is {Frame.ActualWidth}×{Frame.ActualHeight}, not {W}×{H}");
-        var rtb = new RenderTargetBitmap((int)(fw * scale), (int)(fh * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-        rtb.Render(Frame);    // at its 12 px margin: the shadow fits around it
-        var enc = new PngBitmapEncoder();
-        enc.Frames.Add(BitmapFrame.Create(rtb));
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        using var fs = File.Create(path);
-        enc.Save(fs);
     }
 }

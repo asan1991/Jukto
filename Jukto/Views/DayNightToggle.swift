@@ -11,7 +11,7 @@ struct DayNightToggle: View {
     var body: some View {
         Button { mode = isDark ? "light" : "dark" } label: {
             ZStack(alignment: isDark ? .trailing : .leading) {
-                GlassBody(shape: Capsule(style: .continuous))
+                Capsule(style: .continuous).fill(Color.juktoRaise)
                 // the knob: a small glass bead
                 Circle()
                     .fill(RadialGradient(colors: [Color.white.opacity(isDark ? 0.55 : 1), Color.white.opacity(isDark ? 0.22 : 0.85)],
@@ -29,7 +29,7 @@ struct DayNightToggle: View {
             .frame(width: 48, height: 24)
             .animation(JuktoMotion.enabled ? .easeInOut(duration: 0.18) : nil, value: isDark)
             .contentShape(Capsule())
-            .glassRim()
+            .glassRim(Capsule(style: .continuous))
         }
         .buttonStyle(.plain)
         .help(isDark ? "Switch to light theme" : "Switch to dark theme")

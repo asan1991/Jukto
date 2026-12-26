@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Media.Imaging;
 
 namespace Jukto.Services;
 
@@ -25,24 +26,42 @@ public sealed class DownloadItem : Observable
     public VideoMetadata Metadata { get; }
     public DownloadOptions Options { get; }
     public string Directory { get; }
-    public string Stamp { get; } = YtDlp.MakeStamp();
-    public ProcessHandle Handle { get; } = new();
+    /// Fixed per download, so a retry or a restart continues the same partial file.
+    public string Stamp { get; }
+    public ProcessHandle Handle { get; private set; } = new();
 
-    public DownloadItem(VideoMetadata m, DownloadOptions o, string dir) { Metadata = m; Options = o; Directory = dir; }
+    public DownloadItem(VideoMetadata m, DownloadOptions o, string dir, string? stamp = null) { Metadata = m; Options = o; Directory = dir; Stamp = stamp ?? YtDlp.MakeStamp(); }
 
     public string Title => Metadata.Title;
-    public string Subtitle => Metadata.Platform.DisplayName() + " · " + Options.Summary;
-    public string PlatformTint => Metadata.Platform.Tint();
+
+    private BitmapSource? _cover;
+    private bool _coverAsked;
+    /// The small cover in the list, loaded when the row is first shown.
+    public BitmapSource? Cover
+    {
+        get { if (!_coverAsked) { _coverAsked = true; _ = LoadCover(); } return _cover; }
+    }
+    private async Task LoadCover() { _cover = await Pictures.FirstAsync(Pictures.Covers(Metadata.Thumbnail, Metadata.OriginalUrl), 160); Raise(nameof(Cover)); }
+
+    public void ResetForRetry()
+    {
+        Handle = new ProcessHandle();
+        _hasFraction = false; Progress = 0; Detail = ""; Error = null; FilePath = null; SavedBytes = null;
+        State = DownloadState.Queued;
+    }
 
     private DownloadState _state = DownloadState.Queued;
     public DownloadState State
     {
         get => _state;
-        set { if (Set(ref _state, value)) { Raise(nameof(IsActive)); Raise(nameof(IsDone)); Raise(nameof(IsFailed)); Raise(nameof(StatusText)); Raise(nameof(Indeterminate)); } }
+        set { if (Set(ref _state, value)) { Raise(nameof(IsActive)); Raise(nameof(IsDone)); Raise(nameof(IsFailed)); Raise(nameof(IsStopped)); Raise(nameof(StatusText)); Raise(nameof(Problem)); Raise(nameof(Indeterminate)); } }
     }
     public bool IsActive => State is DownloadState.Preparing or DownloadState.Queued or DownloadState.Downloading;
     public bool IsDone => State == DownloadState.Done;
     public bool IsFailed => State is DownloadState.Failed;
+    /// Failed or cancelled: it can be tried again.
+    public bool IsStopped => State is DownloadState.Failed or DownloadState.Cancelled;
+    public string Problem => State == DownloadState.Failed ? (Error ?? "Failed").Split('\n')[0] : "";
 
     private double _progress;
     public double Progress { get => _progress; set { if (Set(ref _progress, value)) Raise(nameof(Indeterminate)); } }
@@ -54,23 +73,25 @@ public sealed class DownloadItem : Observable
 
     public string? FilePath { get; set; }
     public string? Error { get; set; }
+    public long? SavedBytes { get; set; }
 
     public string StatusText => State switch
     {
-        DownloadState.Preparing => string.IsNullOrEmpty(Detail) ? "Reading the page…" : Detail,
-        DownloadState.Queued => "Waiting…",
-        DownloadState.Downloading => string.IsNullOrEmpty(Detail) ? "Starting…" : Detail,
-        DownloadState.Done => "Saved" + (FilePath != null ? " · " + Path.GetFileName(FilePath) : ""),
-        DownloadState.Failed => Error ?? "Failed",
+        DownloadState.Preparing => string.IsNullOrEmpty(Detail) ? "Reading the page" : Detail,
+        DownloadState.Queued => "Waiting",
+        DownloadState.Downloading => string.IsNullOrEmpty(Detail) ? "Starting" : Detail,
+        DownloadState.Done => "Saved" + (SavedBytes is { } b ? " · " + Format.Size(b) : ""),
+        DownloadState.Failed => "Failed",
         _ => "Cancelled",
     };
 
     public void Apply(ProgressUpdate u)
     {
         if (u.Fraction is { } f) { _hasFraction = true; Progress = f; }
-        var parts = new[] { u.Phase, u.Fraction is { } p ? $"{p * 100:0}%" : null, u.Size, u.Speed, string.IsNullOrEmpty(u.Eta) ? null : u.Eta + " left" }
+        // percent (or, when the total is unknown, the size so far) · speed · time left: always something to show
+        var parts = new[] { u.Phase, u.Fraction is { } p ? $"{p * 100:0}%" : u.Size, u.Speed, string.IsNullOrEmpty(u.Eta) ? null : u.Eta + " left" }
             .Where(s => !string.IsNullOrEmpty(s));
-        Detail = string.Join("  ·  ", parts);
+        if (string.Join(" · ", parts) is { Length: > 0 } text) Detail = text;
         Raise(nameof(Indeterminate));
     }
 }
@@ -91,8 +112,37 @@ public sealed class DownloadManager : Observable
     {
         var item = new DownloadItem(m, o, dir);
         Items.Insert(0, item);
+        Pending.Add(item);
         Pump();
         return item;
+    }
+
+    public void Retry(DownloadItem item)
+    {
+        item.ResetForRetry();
+        Pending.Add(item);
+        Pump();
+    }
+
+    /// On launch: continue what was not finished last time (yt-dlp carries on from the partial file), or list it
+    /// as interrupted when that is turned off in Settings.
+    public void ResumePending()
+    {
+        foreach (var j in Pending.All)
+        {
+            var item = new DownloadItem(j.Metadata, j.Options, j.Directory, j.Stamp);
+            Items.Insert(0, item);
+            if (!Settings.Current.ResumeOnLaunch) { item.Error = "Interrupted. Press Try again to continue."; item.State = DownloadState.Failed; }
+        }
+        Pump();
+    }
+
+    /// Jukto closes: running downloads stop, but stay on the list for the next start.
+    public bool Closing { get; private set; }
+    public void PrepareForQuit()
+    {
+        Closing = true;
+        foreach (var i in Items.Where(i => i.IsActive).ToList()) i.Handle.Cancel();
     }
 
     /// A row shown at once while the browser extension's page is still being read.
@@ -103,18 +153,19 @@ public sealed class DownloadManager : Observable
         return item;
     }
 
-    public void Remove(DownloadItem item) { Items.Remove(item); Raise(nameof(ActiveCount)); }
+    public void Remove(DownloadItem item) { Items.Remove(item); Pending.Remove(item); Raise(nameof(ActiveCount)); }
 
     public void Cancel(DownloadItem item)
     {
         item.Handle.Cancel();
         if (item.State is DownloadState.Queued or DownloadState.Preparing) item.State = DownloadState.Cancelled;
+        Pending.Remove(item);
         Pump();
     }
 
     public void ClearFinished()
     {
-        foreach (var i in Items.Where(i => !i.IsActive).ToList()) Items.Remove(i);
+        foreach (var i in Items.Where(i => !i.IsActive).ToList()) { Items.Remove(i); Pending.Remove(i); }
     }
 
     private void Pump()
@@ -138,14 +189,22 @@ public sealed class DownloadManager : Observable
             var path = await Task.Run(() => YtDlp.DownloadAsync(item.Metadata, item.Options, item.Directory, item.Stamp, item.Handle,
                 u => ui.BeginInvoke(() => item.Apply(u))));
             item.FilePath = path;
+            try { item.SavedBytes = new FileInfo(path).Length; } catch { }
             item.Progress = 1;
             item.State = DownloadState.Done;
+            Pending.Remove(item);
+            History.Shared.Add(new HistoryEntry
+            {
+                Title = item.Title, Platform = item.Metadata.Platform, Path = path, Date = DateTime.Now, Thumbnail = item.Metadata.Thumbnail,
+                Format = Path.GetExtension(path).TrimStart('.').ToUpperInvariant(), SourceUrl = item.Metadata.OriginalUrl,
+            });
             Log.Record("download", $"done: {item.Metadata.Platform.DisplayName()} {item.Options.Summary}");
             if (Settings.Current.OpenFolderWhenDone) ShowInExplorer(path);
         }
         catch (OperationCanceledException) { item.State = DownloadState.Cancelled; }
         catch (Exception e)
         {
+            if (Closing) return;
             if (item.Handle.IsCancelled) item.State = DownloadState.Cancelled;
             else
             {

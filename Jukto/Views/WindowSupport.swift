@@ -10,6 +10,15 @@ final class WindowCloseInterceptor: NSObject, NSWindowDelegate {
     }
 }
 
+/// What the header needs to know about the window.
+@MainActor
+final class WindowState: ObservableObject {
+    static let shared = WindowState()
+    @Published var fullScreen = false
+    /// Room the red, yellow and green buttons take.
+    static var lightsWidth: CGFloat = 92
+}
+
 /// Tags the window, gives it the chosen theme and installs the close interceptor.
 /// Monochrome: plain 95% alpha, no blur (costs no GPU time). Liquid Glass: the desktop shows through frosted glass
 /// (macOS 26 Liquid Glass where available, the system's behind-window blur on macOS 14 and 15).
@@ -45,6 +54,7 @@ final class WindowTaggingView: NSView {
     deinit {
         if let o = observer { NotificationCenter.default.removeObserver(o) }
         if let o = a11yObserver { NSWorkspace.shared.notificationCenter.removeObserver(o) }
+        frameObservers.forEach { NotificationCenter.default.removeObserver($0) }
     }
     private var a11yObserver: NSObjectProtocol?
 
@@ -128,19 +138,53 @@ final class WindowTaggingView: NSView {
         return e
     }
 
-    /// 1.4.0 lays the window out wide, so every option fits on one line. A window kept narrow from an
-    /// earlier version is widened once (centred on its old position, kept on screen); later sizes are the user's.
+    /// The 1.8 layout wants a little more width than the earlier ones: a window kept from before is widened once
+    /// (centred on its old position, kept on screen); later sizes are the person's own.
     private static func widenOnce(_ w: NSWindow) {
-        let key = "widenedForWideLayout"
+        let key = "widenedForFrameLayout"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)
-        guard w.frame.width < 900, let visible = (w.screen ?? NSScreen.main)?.visibleFrame else { return }
+        guard w.frame.width < 960, let visible = (w.screen ?? NSScreen.main)?.visibleFrame else { return }
         var f = w.frame
-        let width = min(920, visible.width), height = min(max(f.height, 680), visible.height)
+        let width = min(1000, visible.width), height = min(max(f.height, 700), visible.height)
         f.origin.x = min(max(visible.minX, f.midX - width / 2), visible.maxX - width)
         f.origin.y = min(max(visible.minY, f.maxY - height), visible.maxY - height)
         f.size = CGSize(width: width, height: height)
         DispatchQueue.main.async { w.setFrame(f, display: true, animate: false) }
+    }
+
+    // MARK: the red, yellow and green buttons
+    /// In the middle of the header line, not in the corner above it. The system puts them back whenever it lays the
+    /// title bar out again, so this follows every size change.
+    private var frameObservers: [NSObjectProtocol] = []
+    private func followFrame(of w: NSWindow) {
+        guard frameObservers.isEmpty else { return }
+        for name in [NSWindow.didResizeNotification, NSWindow.didEndLiveResizeNotification, NSWindow.didBecomeKeyNotification,
+                     NSWindow.didResignKeyNotification, NSWindow.didEnterFullScreenNotification,
+                     NSWindow.willExitFullScreenNotification, NSWindow.didExitFullScreenNotification] {
+            frameObservers.append(NotificationCenter.default.addObserver(forName: name, object: w, queue: .main) { [weak self] note in
+                MainActor.assumeIsolated {
+                    if note.name == NSWindow.didEnterFullScreenNotification { WindowState.shared.fullScreen = true }
+                    if note.name == NSWindow.willExitFullScreenNotification { WindowState.shared.fullScreen = false }
+                    self?.placeLights()
+                }
+            })
+        }
+    }
+
+    private func placeLights() {
+        guard isMain, let w = window, !w.styleMask.contains(.fullScreen),
+              let close = w.standardWindowButton(.closeButton), let mini = w.standardWindowButton(.miniaturizeButton),
+              let zoom = w.standardWindowButton(.zoomButton), let bar = close.superview, let holder = bar.superview else { return }
+        let height = JuktoBar.header * JuktoZoom.scale
+        let frame = NSRect(x: 0, y: w.frame.height - height, width: w.frame.width, height: height)
+        if holder.frame != frame { holder.frame = frame }
+        if bar.frame.size != frame.size { bar.frame = NSRect(origin: .zero, size: frame.size) }
+        let step = max(20, mini.frame.minX - close.frame.minX)
+        for (i, b) in [close, mini, zoom].enumerated() {
+            b.setFrameOrigin(NSPoint(x: 20 + CGFloat(i) * step, y: ((height - b.frame.height) / 2).rounded()))
+        }
+        WindowState.lightsWidth = 20 + step * 2 + zoom.frame.width + 16
     }
 
     private func configure() {
@@ -150,6 +194,9 @@ final class WindowTaggingView: NSView {
             w.delegate = WindowCloseInterceptor.shared
             EdgeSnapper.attach(to: w)        // drag to a screen edge: half screen / full screen, like Finder
             Self.widenOnce(w)
+            followFrame(of: w)
+            DispatchQueue.main.async { [weak self] in self?.placeLights() }
+            DesignPreview.arrange(w)
         }
         let transparent = JuktoMotion.transparent
         w.isOpaque = !transparent
@@ -166,13 +213,13 @@ final class WindowTaggingView: NSView {
         defer { installGlow(dark: dark) }
         if !transparent {
             // Settings → Appearance → Turn off transparency (or the macOS accessibility setting): a solid window.
-            w.backgroundColor = dark ? NSColor(srgbRed: 16/255, green: 22/255, blue: 36/255, alpha: 1)
-                                     : NSColor(srgbRed: 0.955, green: 0.962, blue: 0.975, alpha: 1)
+            w.backgroundColor = dark ? NSColor(srgbRed: 13/255, green: 19/255, blue: 34/255, alpha: 1)
+                                     : NSColor.white
         } else if isGlass {
             w.backgroundColor = .clear
             glassTint?.layer?.backgroundColor = dark
-                ? NSColor(srgbRed: 16/255, green: 22/255, blue: 36/255, alpha: 0.80).cgColor
-                : NSColor(white: 1, alpha: 0.78).cgColor
+                ? NSColor(srgbRed: 13/255, green: 19/255, blue: 34/255, alpha: 0.86).cgColor
+                : NSColor(white: 1, alpha: 0.84).cgColor
         } else if dark {
             // Dark theme: pure black at 95%, so the desktop shows through a little.
             w.backgroundColor = NSColor.black.withAlphaComponent(JuktoConstants.darkWindowAlpha)

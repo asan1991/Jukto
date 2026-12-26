@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- The header and the words over a picture are light on dark in both themes. -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Dark.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+    <SolidColorBrush x:Key="FieldBg" Color="#9E0D1322"/>
+    <SolidColorBrush x:Key="FieldBorder" Color="#33FFFFFF"/>
+    <SolidColorBrush x:Key="FieldButtonBg" Color="#2EFFFFFF"/>
+    <SolidColorBrush x:Key="PillHover" Color="#33FFFFFF"/>
+</ResourceDictionary>

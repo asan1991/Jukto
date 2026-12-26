@@ -92,9 +92,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let state = AppState.shared
             StatusBarController.shared.install(state: state)
             state.downloads.resumePending()          // continue what was not finished last time
+            DesignPreview.fill(state)                // does nothing unless Jukto was started for a photograph
             AppInstaller.rearmLeftover()             // an update downloaded last time but not yet installed
             ChromeExtension.refreshIfInstalled()     // a newer extension came with this Jukto
             BrowserBridge.start()                    // clicks in the browser reach Jukto directly (127.0.0.1)
+            WarmYTDLP.shared.prepare(.analyze, after: 0.5)   // the first link won't wait for yt-dlp to start
             let saveDir = state.main.saveDirectory
             DispatchQueue.global(qos: .utility).async { YTDLPService.removeStaleLeftovers(in: saveDir) }
             // ⌘= (the unshifted "+" key) also enlarges; ⌘+ / ⌘− / ⌘0 are in the View menu.
@@ -108,7 +110,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) { WarmYTDLP.shared.appBecameActive() }
+    func applicationDidResignActive(_ notification: Notification) { WarmYTDLP.shared.appResignedActive() }
+
     func applicationWillTerminate(_ notification: Notification) {
+        WarmYTDLP.shared.close()
         MainActor.assumeIsolated { AppState.shared.downloads.prepareForQuit() }
         AppInstaller.runIfArmed()          // a downloaded update replaces the app now that it quits
     }
@@ -139,10 +145,11 @@ struct JuktoApp: App {
                     .environmentObject(state)
                     .font(.jukto(13))
             }
+            .ignoresSafeArea()                  // the picture goes up to the window's edge, under the title bar
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
-        .defaultSize(width: 920, height: 720)   // wide by default: every option fits on one line
+        .defaultSize(width: 1000, height: 720)  // wide by default: every option fits on one line
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Jukto") { AboutWindow.show() }

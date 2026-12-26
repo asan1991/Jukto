@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using Jukto.Services;
@@ -9,6 +10,8 @@ public partial class App : Application
 {
     private SingleInstance? _single;
     public static string[] StartArgs { get; private set; } = Array.Empty<string>();
+    /// Started by CI for a photograph: nothing is saved.
+    public static bool IsPreview => Array.IndexOf(StartArgs, "--design-preview") >= 0;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -26,6 +29,12 @@ public partial class App : Application
         if (e.Args.Length >= 5 && e.Args[0] == "--test-download")
         {
             var code = Task.Run(() => SelfTest.DownloadAsync(e.Args)).GetAwaiter().GetResult();
+            Shutdown(code);
+            return;
+        }
+        if (e.Args.Length >= 3 && e.Args[0] == "--test-options")
+        {
+            var code = Task.Run(() => SelfTest.OptionsAsync(e.Args)).GetAwaiter().GetResult();
             Shutdown(code);
             return;
         }
@@ -55,6 +64,16 @@ public partial class App : Application
         if (!preview)
         {
             Updater.CleanupOldFiles();
+            YtDlp.ClearTemp();
+            if (Settings.Current.LastVersion != AppInfo.Version)
+            {
+                try { File.Delete(Path.Combine(AppInfo.UpdatedBin, "yt-dlp.exe")); } catch { }
+                Settings.Current.LastVersion = AppInfo.Version; Settings.Current.Save();
+            }
+            WarmYtDlp.Open();
+            WarmYtDlp.Prepare(WarmYtDlp.Role.Analyze);      // the first link won't wait for yt-dlp to start
+            Activated += (_, _) => WarmYtDlp.AppActivated();
+            Deactivated += (_, _) => WarmYtDlp.AppDeactivated();
             BrowserLink.Register();
             ChromeExtension.RefreshIfInstalled();
         }
@@ -81,6 +100,7 @@ public partial class App : Application
     {
         _single?.Dispose();
         Bridge.Stop();
+        WarmYtDlp.Close();
         base.OnExit(e);
     }
 
@@ -94,7 +114,7 @@ public partial class App : Application
             Shutdown(3);
             return;
         }
-        MessageBox.Show("Something went wrong: " + e.Exception.Message + "\n\nYou can send a report from the ⚑ button.",
+        MessageBox.Show("Something went wrong: " + e.Exception.Message + "\n\nYou can send a report from Settings.",
                         "Jukto", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 

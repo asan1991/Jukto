@@ -19,8 +19,8 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-15
-    timeout-minutes: 60
+    runs-on: macos-15-intel        # builds both kinds; the Apple Silicon runners often have none free for hours
+    timeout-minutes: 75
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}

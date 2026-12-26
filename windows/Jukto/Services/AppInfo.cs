@@ -45,6 +45,10 @@ public static class AppInfo
         }
     }
 
+    /// Short-lived files (saved analyses, options) and, in run\, where the tools unpack themselves.
+    public static string TempDir { get { var d = Path.Combine(DataDir, "tmp"); Directory.CreateDirectory(d); return d; } }
+    public static string RunDir { get { var d = Path.Combine(TempDir, "run"); Directory.CreateDirectory(d); return d; } }
+
     /// yt-dlp updated from Settings goes here, not into the install folder: the bundled tools stay byte-for-byte
     /// the released ones, which is what lets an app update be a small patch.
     public static string UpdatedBin

@@ -10,30 +10,30 @@ struct UpdateBannerView: View {
 
     var body: some View {
         if visible {
-            GlassCard(radius: JuktoConstants.smallRadius, padding: 10) {
-                HStack(spacing: 10) {
-                    Image(systemName: icon).foregroundStyle(tint)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(.jukto(13))
-                        if let d = detail { Text(d).font(.jukto(11)).foregroundStyle(.secondary) }
+            HStack(spacing: 10) {
+                Image(systemName: icon).foregroundStyle(tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.jukto(13, .semibold)).foregroundStyle(Color.juktoInk)
+                    if let d = detail { Text(d).font(.jukto(12)).foregroundStyle(Color.juktoSub) }
+                }
+                Spacer()
+                if updates.isUpdating, let p = updates.appDownloadProgress {
+                    HStack(spacing: 6) {
+                        ProgressView(value: p).frame(width: 90)
+                        Text("\(Int((p * 100).rounded()))%").font(.juktoMono(11)).foregroundStyle(.secondary)
                     }
-                    Spacer()
-                    if updates.isUpdating, let p = updates.appDownloadProgress {
-                        HStack(spacing: 6) {
-                            ProgressView(value: p).frame(width: 90)
-                            Text("\(Int((p * 100).rounded()))%").font(.juktoMono(11)).foregroundStyle(.secondary)
-                        }
-                    } else if updates.isUpdating {
-                        ProgressView().controlSize(.small)
-                    } else if updates.stagedAppVersion != nil {
-                        Button("Restart Now") { updates.restartToUpdate() }
-                            .buttonStyle(PillButtonStyle(prominent: true, tint: .juktoLavender))
-                    } else if updates.updateAvailable {
-                        Button("Update") { Task { await updates.updateAll() } }
-                            .buttonStyle(PillButtonStyle(prominent: true, tint: .juktoLavender))
-                    }
+                } else if updates.isUpdating {
+                    ProgressView().controlSize(.small)
+                } else if updates.stagedAppVersion != nil {
+                    Button("Restart Now") { updates.restartToUpdate() }
+                        .buttonStyle(PillButtonStyle(prominent: true))
+                } else if updates.updateAvailable {
+                    Button("Update") { Task { await updates.updateAll() } }
+                        .buttonStyle(PillButtonStyle(prominent: true))
                 }
             }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.juktoCard))
             .transition(.opacity.combined(with: .move(edge: .top)))
         }
     }
@@ -46,7 +46,7 @@ struct UpdateBannerView: View {
     }
     private var tint: Color {
         if updates.errorMessage != nil { return .juktoCoral }
-        if updates.updateAvailable || updates.isUpdating || updates.stagedAppVersion != nil { return .juktoLavender }
+        if updates.updateAvailable || updates.isUpdating || updates.stagedAppVersion != nil { return .juktoBlue }
         return .juktoSuccess
     }
     private var title: String {

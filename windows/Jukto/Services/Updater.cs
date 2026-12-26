@@ -274,12 +274,16 @@ public static class Updater
         var expected = line?.Split(' ', '\t').FirstOrDefault(t => t.Length == 64) ?? throw new JuktoException("No published checksum for yt-dlp — update skipped.");
         var tmp = Path.Combine(AppInfo.UpdatedBin, "yt-dlp.exe.download");
         await DownloadAsync(baseUrl + "yt-dlp.exe", tmp, expected, progress);
-        File.Move(tmp, Path.Combine(AppInfo.UpdatedBin, "yt-dlp.exe"), true);
+        WarmYtDlp.Close();        // the one kept ready would hold the file
+        try { File.Move(tmp, Path.Combine(AppInfo.UpdatedBin, "yt-dlp.exe"), true); }
+        finally { WarmYtDlp.Open(); WarmYtDlp.Prepare(WarmYtDlp.Role.Analyze); }
         return $"yt-dlp updated to {tag}.";
     }
 
     public static void ResetYtDlp()
     {
+        WarmYtDlp.Close();
         try { File.Delete(Path.Combine(AppInfo.UpdatedBin, "yt-dlp.exe")); } catch { }
+        WarmYtDlp.Open(); WarmYtDlp.Prepare(WarmYtDlp.Role.Analyze);
     }
 }

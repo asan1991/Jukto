@@ -15,6 +15,7 @@ struct PendingJob: Codable, Identifiable {
     var originalURL: String
     var downloadURL: String
     var maxHeight: Int?
+    var maxShort: Int?
     var impersonate: Bool
     var browser: String?
 }
@@ -35,7 +36,7 @@ final class PendingStore {
                              title: m.title, uploader: m.uploader, duration: m.duration,
                              thumbnail: m.thumbnail?.absoluteString, platform: m.platform,
                              originalURL: m.originalURL.absoluteString, downloadURL: m.downloadURL.absoluteString,
-                             maxHeight: m.maxHeight, impersonate: m.impersonate, browser: m.browser)
+                             maxHeight: m.maxHeight, maxShort: m.maxShort, impersonate: m.impersonate, browser: m.browser)
         if let i = jobs.firstIndex(where: { $0.id == job.id }) { jobs[i] = job } else { jobs.append(job) }
         save()
     }
@@ -51,6 +52,7 @@ final class PendingStore {
         var md = VideoMetadata(title: job.title, uploader: job.uploader, duration: job.duration,
                                thumbnail: job.thumbnail.flatMap(URL.init(string:)), platform: job.platform,
                                originalURL: o, downloadURL: d, maxHeight: job.maxHeight)
+        md.maxShort = job.maxShort
         md.impersonate = job.impersonate; md.browser = job.browser
         return md
     }

@@ -6,7 +6,7 @@ import AppKit
 /// corner, snap it to a screen edge, or use the Window menu.
 enum JuktoZoom {
     static let minScale = 0.8, maxScale = 2.0, step = 0.1
-    static let minWidth: CGFloat = 460, minHeight: CGFloat = 420
+    static let minWidth: CGFloat = 460, minHeight: CGFloat = 460
 
     static func clamp(_ v: Double) -> Double { v <= 0 ? 1 : min(max(v, minScale), maxScale) }
     static var scale: Double { clamp(UserDefaults.standard.double(forKey: JuktoConstants.Keys.textScale)) }
@@ -68,6 +68,7 @@ struct ZoomContainer<Content: View>: View {
                 .scaleEffect(s, anchor: .topLeading)
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
-        .frame(minWidth: JuktoZoom.minWidth * s, minHeight: JuktoZoom.minHeight * s)
+        // Large text on a small screen: the window must still fit on it.
+        .frame(minWidth: JuktoZoom.minWidth * s, minHeight: min(JuktoZoom.minHeight * s, 640))
     }
 }

@@ -4,9 +4,6 @@ import AppKit
 actor YTDLPService {
     static let shared = YTDLPService()
 
-    /// --ignore-config / --no-plugin-dirs: never load config files or plugins from the user's home folder.
-    private static let baseArgs = ["--ignore-config", "--no-plugin-dirs", "--no-warnings"]
-
     func version() async -> String? {
         let out = LockedLines()
         guard let code = try? await runProcess(JuktoEnvironment.ytdlpPath, ["--version"], onOut: { out.append($0) }),
@@ -23,6 +20,18 @@ actor YTDLPService {
         let platform = Platform.detect(url)
 
         if platform == .reddit, let resolved = try? await RedditResolver.resolve(url) { return resolved }
+
+        // 0. YouTube without a sign-in: ask as the Vision Pro app only. It lists every size up to 8K, and unlike the
+        //    usual set needs no JavaScript puzzle solved first, so the answer comes in half the time. It can't read
+        //    a few kinds of video (made for kids, age-restricted): those go on to the normal way.
+        if platform == .youtube, !CookieVault.hasLogin(.youtube) {
+            do {
+                return try await infoAttempt(url: url, platform: platform, extra: [], browser: nil, clients: "visionos")
+            } catch let e as JuktoError {
+                if Self.isFinalError(e.localizedDescription) { throw e }
+            }
+            if Task.isCancelled { throw CancellationError() }
+        }
 
         // 1. the normal way (with the sign-in saved in Jukto, if any — unlocked with Touch ID)
         let first: JuktoError
@@ -75,28 +84,27 @@ actor YTDLPService {
         return (installed.filter { $0.1 == defaultApp } + installed.filter { $0.1 != defaultApp }).map(\.0)
     }
 
-    /// Extra arguments that make YouTube hand over EVERY format, 8K included: the default clients plus android_vr
-    /// (which lists 4K/8K without needing a token), and no translated auto-captions (hundreds of them: slow to list).
-    /// `dashy`: YouTube's single-file (https) streams are listed as 10 MB pieces, so they download over many connections.
-    private static func youtubeArgs(clients: String = "default,android_vr", dashy: Bool = false) -> [String] {
-        ["--extractor-args", "youtube:player_client=\(clients);skip=translated_subs" + (dashy ? ";formats=dashy" : "")]
+    /// yt-dlp's own choice of YouTube clients lists EVERY format, 8K included (android_vr, which used to be needed for
+    /// that, is refused by YouTube since August 2026). No translated auto-captions: hundreds of them, slow to list.
+    private static func youtubeArgs(clients: String = "default") -> [String] {
+        ["--extractor-args", "youtube:player_client=\(clients);skip=translated_subs"]
     }
 
-    private func infoAttempt(url: URL, platform: Platform, extra: [String], browser: String?) async throws -> VideoMetadata {
+    private func infoAttempt(url: URL, platform: Platform, extra: [String], browser: String?,
+                             clients: String = "default") async throws -> VideoMetadata {
         var cookies: TempCookieFile?
         if browser == nil { cookies = try await TempCookieFile.forSavedLogin(platform) }
         defer { cookies?.finish(saveBackTo: platform) }
 
-        var args = Self.baseArgs + ["-J", "--no-playlist", "--skip-download", "--socket-timeout", "20"] + extra
+        var args = ["-J", "--no-playlist", "--skip-download", "--socket-timeout", "20"] + extra
         if cookies != nil { args += Self.sessionArgs(platform) }
-        if platform == .youtube { args += Self.youtubeArgs() }
+        if platform == .youtube { args += Self.youtubeArgs(clients: clients) }
         if let b = browser { args += ["--cookies-from-browser", b] }
         if let c = cookies { args += ["--cookies", c.url.path] }
         args += ["--", url.absoluteString]
 
         let out = LockedLines(), err = LockedLines()
-        let code = try await runProcess(JuktoEnvironment.ytdlpPath, args,
-                                        onOut: { out.append($0) }, onErr: { err.append($0) })
+        let code = try await WarmYTDLP.run(args, role: .analyze, onOut: { out.append($0) }, onErr: { err.append($0) })
         guard code == 0 else { throw Self.classify(err, platform: platform, hadCookies: cookies != nil, code: code) }
         guard let json = out.lines.last(where: { $0.hasPrefix("{") })?.data(using: .utf8) else {
             throw JuktoError.message("Couldn't read video information.")
@@ -123,7 +131,7 @@ actor YTDLPService {
         }
         defer { if savedLogin { cookies?.finish(saveBackTo: metadata.platform) } else { cookies?.cleanup() } }
 
-        var args: [String] = Self.baseArgs + [
+        var args: [String] = [
             "--no-playlist", "--newline", "--progress", "--no-mtime",
             // speed: parallel piece connections (-N, Settings → Speed, added per attempt below), big read buffer.
             // No --throttled-rate: on a slow connection it made yt-dlp re-extract the video (and re-run YouTube's
@@ -148,7 +156,7 @@ actor YTDLPService {
         }
         // The file name is fixed per download, so a retry or a restart continues the same partial file (yt-dlp resumes it).
         args += ["-o", outputTemplate(for: metadata, stamp: stamp)]
-        args += formatArgs(options, platform: metadata.platform, maxHeight: metadata.maxHeight)
+        args += formatArgs(options, platform: metadata.platform, maxHeight: metadata.maxShort ?? metadata.maxHeight)
         if metadata.platform == .youtube { args += ["--http-chunk-size", "10M"] }
         if let r = options.clipRange, !Self.usesLocalCut(metadata, options) {
             // Stream-copy cut: no re-encoding, so it is fast and light. It starts at the nearest keyframe.
@@ -180,7 +188,7 @@ actor YTDLPService {
             let bailed = OutputPathHolder()
             let throttle = ProgressThrottle()
             let meter = SpeedMeter()
-            let code = try await runProcess(JuktoEnvironment.ytdlpPath, finalArgs + ["-N", String(threads)] + tail, handle: handle, qos: .utility, onOut: { raw in
+            let code = try await WarmYTDLP.run(finalArgs + ["-N", String(threads)] + tail, role: .download, handle: handle, onOut: { raw in
                 let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
                 if line.hasPrefix("CLIPPATH ") {
                     holder.path = String(line.dropFirst("CLIPPATH ".count))
@@ -231,13 +239,12 @@ actor YTDLPService {
         // Last resort: any best video + audio, still in the chosen container (MP4 holds every codec YouTube uses, and
         // Jukto then converts it for QuickTime if needed), never MKV.
         let anyFormat = ["-f", "bv*+ba/b", "--merge-output-format", options.format == .webm ? "webm" : "mp4"]
-            + (options.format == .mov ? ["--remux-video", "mov"] : [])
         if metadata.platform == .youtube {
-            // "Download 8K by any means": fresh extraction with the extra clients, then another client set,
+            // "Download 8K by any means": fresh extraction, then another client set,
             // then any best video+audio.
             plans.append((Self.youtubeArgs() + plain, false))
-            plans.append((Self.youtubeArgs(clients: "android_vr,tv") + plain, false))
-            if !options.format.isAudio { plans.append((Self.youtubeArgs() + anyFormat + plain, false)) }
+            plans.append((Self.youtubeArgs(clients: "web_embedded,android_vr") + plain, false))
+            if !options.format.isAudio, !options.isExtrasOnly { plans.append((Self.youtubeArgs() + anyFormat + plain, false)) }
         } else {
             plans.append((plain, false))
             if !options.format.isAudio, !options.isExtrasOnly {
@@ -316,7 +323,7 @@ actor YTDLPService {
     nonisolated static func usesLocalCut(_ m: VideoMetadata, _ o: DownloadOptions) -> Bool {
         guard let r = o.clipRange, let d = m.duration, d > 0, !m.sniffed else { return false }
         let share = (r.upperBound - r.lowerBound) / d
-        let tall = (o.resolution == .best ? (m.maxHeight ?? 1080) : o.resolution.rawValue) > 1080
+        let tall = (o.resolution == .best ? (m.maxHeight ?? 1080) : (o.exactShort ?? o.resolution.rawValue)) > 1080
         let limit: Double = o.format.isAudio ? 3_600 : (tall ? 240 : 900)   // seconds of video worth fetching whole
         return share >= 0.5 || d <= limit
     }
@@ -410,15 +417,17 @@ actor YTDLPService {
 
     /// "Max" sorts by highest resolution (8K when the site offers it), then frame rate.
     private func formatArgs(_ o: DownloadOptions, platform: Platform, maxHeight: Int? = nil) -> [String] {
-        let res = o.resolution == .best ? "res" : "res:\(o.resolution.rawValue)"
+        // yt-dlp's "res" is the shorter side of the picture, so a vertical 1080 × 1920 video counts as 1080.
+        let target: Int? = o.resolution == .best ? nil : (o.exactShort ?? o.resolution.rawValue)
+        let res = target.map { "res:\($0)" } ?? "res"
         let lang = o.audioTrack.flatMap { $0 == "*" ? nil : Self.safeCode($0) }
         let allAudio = o.audioTrack == "*" && !o.format.isAudio
 
         var args: [String]
         if o.isExtrasOnly {
-            // No video: the original sound track as it is (m4a / webm, nothing converted) and/or subtitle and cover files.
+            // No video: the original sound track as it is (taken out of the file, not converted) and/or subtitle and cover files.
             if o.wantsExtraAudio {
-                args = ["-f", lang.map { "ba[language^=\($0)]/ba/b" } ?? "ba/b"]
+                args = ["-f", lang.map { "ba[language^=\($0)]/ba/b" } ?? "ba/b", "-x", "--audio-format", "best"]
             } else {
                 args = ["--skip-download"]
             }
@@ -438,8 +447,7 @@ actor YTDLPService {
             // One file at the chosen height: take a ready-made single stream when the site has one at exactly that
             // height; otherwise download video + audio in parallel and merge losslessly into ONE file.
             let ext = o.format == .webm ? "webm" : "mp4"
-            let single = (o.resolution != .best && !allAudio && lang == nil)
-                ? "b[height=\(o.resolution.rawValue)][ext=\(ext)]/" : ""
+            let single = target.flatMap { !allAudio && lang == nil ? "b[height=\($0)][ext=\(ext)]/" : nil } ?? ""
             let merged = allAudio ? "bv*+mergeall[vcodec=none]/bv*+ba/b"
                 : (lang.map { "bv*+ba[language^=\($0)]/bv*+ba/b" } ?? "bv*+ba/b")
             // Finder / QuickTime-playable first (H.264 / HEVC video + AAC sound): such a file needs NO conversion at all.
@@ -450,7 +458,7 @@ actor YTDLPService {
             // an explicit 1440p+ then takes the original streams and is converted (the one case that still needs it).
             let av1 = MediaSupport.playsAV1
             let wantNative = (o.format == .mp4 || o.format == .mov) && lang == nil && !allAudio
-                && (av1 || o.resolution == .best || o.resolution.rawValue <= 1080)
+                && (av1 || (target ?? 0) <= 1080)
             // Instagram: H.264 / HEVC only and at whatever height it has, because Instagram's AV1 / VP9 files often
             // don't play in Finder even on Macs that decode AV1, and saving a file that plays as it is beats converting.
             let instagram = platform == .instagram
@@ -458,8 +466,8 @@ actor YTDLPService {
             // The playable streams are preferred only when they reach the height asked for (for "Max": the highest the
             // video has). Many YouTube videos have 4K only as VP9: without this, "Max" quietly fell back to the
             // H.264 / AV1 1080p, so the 4K never came down.
-            let wanted: Int? = o.resolution == .best ? maxHeight : maxHeight.map { min($0, o.resolution.rawValue) } ?? o.resolution.rawValue
-            let reach = instagram ? "" : (wanted.map { "[height>=\($0)]" } ?? "")
+            let wanted = target.map { min($0, maxHeight ?? $0) } ?? maxHeight
+            let reach = instagram ? "" : (wanted.map { "[height>=\($0)][width>=?\($0)]" } ?? "")
             let native = wantNative ? "\(nativeV)\(reach)+ba[acodec~='^(mp4a|aac)']/\(nativeV)\(reach)+ba/" : ""
             let sel = single + native + merged
             switch o.format {
@@ -469,19 +477,23 @@ actor YTDLPService {
                 // Instagram also serves VP9/AV1, which Finder and Quick Look (space bar) can't play: H.264 first there.
                 let sort = platform == .instagram ? "vcodec:h264,\(res),fps,acodec:aac" : "\(res),fps,vcodec:h264,acodec:aac"
                 args = ["-f", sel, "-S", sort, "--merge-output-format", "mp4"]
-            case .mov:   // QuickTime needs H.264/HEVC, so codec comes first here
-                args = ["-f", sel, "-S", "vcodec:h264,\(res),fps,acodec:aac",
-                        "--merge-output-format", "mp4", "--remux-video", "mov"]
+            case .mov:
+                // The size that was chosen, and H.264 before more frames a second. A .mov can't hold VP9 / AV1, so it
+                // comes down as MP4 and FFmpegService.makePlayableIfNeeded turns it into a .mov (copied when it is
+                // H.264 / HEVC, else converted).
+                args = ["-f", sel, "-S", "\(res),vcodec:h264,fps,acodec:aac", "--merge-output-format", "mp4"]
             default:
                 args = ["-f", sel, "-S", "\(res),fps,vcodec:vp9,acodec:opus", "--merge-output-format", "webm"]
             }
             if allAudio { args += ["--audio-multistreams"] }
 
             if o.subtitleMode != .off, let code = o.subtitleCode.flatMap(Self.safeCode) {
-                args += ["--write-subs"]
+                // Inside the video only: without --write-subs yt-dlp removes the subtitle file once it is in the video.
+                let inside = o.subtitleMode == .embed && o.format != .mov
+                if !inside { args += ["--write-subs"] }
                 if o.subtitleIsAuto { args += ["--write-auto-subs"] }
                 args += ["--sub-langs", code]
-                if o.subtitleMode == .embed && o.format != .mov {
+                if inside {
                     args += ["--embed-subs", "--sub-format", "srt/vtt/best"]
                 } else {                                    // separate .srt / .vtt next to the video
                     args += ["--convert-subs", o.subtitleMode == .vtt ? "vtt" : "srt"]

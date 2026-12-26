@@ -29,7 +29,9 @@ enum CoverMode: String, Codable, CaseIterable { case off, file, embed }
 
 struct DownloadOptions: Codable, Equatable {
     var format: OutputFormat = .mp4
-    var resolution: Resolution = .best
+    var resolution: Resolution = .best { didSet { exactShort = nil } }
+    /// The chosen line of the quality list: the picture's real shorter side (1070 for "1440p" of a wide film).
+    var exactShort: Int? = nil
     var targetSizeMB: Int? = nil
     var clipEnabled = false
     var clipStart: Double = 0
@@ -47,6 +49,16 @@ struct DownloadOptions: Codable, Equatable {
     var extraAudio: Bool? = nil
 
     var isExtrasOnly: Bool { extrasOnly ?? false }
+
+    /// The three things the window lets one choose between.
+    enum Kind: String, CaseIterable, Identifiable {
+        case video = "Video", audio = "Audio", extras = "Extras"
+        var id: String { rawValue }
+    }
+    var kind: Kind {
+        if isExtrasOnly { return wantsExtraAudio ? .audio : .extras }
+        return format.isAudio ? .audio : .video
+    }
     var wantsExtraAudio: Bool { isExtrasOnly && (extraAudio ?? false) }
     /// Something to save at all when no container is chosen.
     var hasExtras: Bool { wantsExtraAudio || subtitleMode != .off || coverMode != .off }
@@ -55,6 +67,7 @@ struct DownloadOptions: Codable, Equatable {
     var forDownload: DownloadOptions {
         guard isExtrasOnly else { return self }
         var o = self
+        if o.kind == .audio { o.subtitleMode = .off }
         o.clipEnabled = false; o.targetSizeMB = nil
         if o.subtitleMode == .embed { o.subtitleMode = .srt }
         if o.coverMode == .embed { o.coverMode = .file }
@@ -106,6 +119,8 @@ final class DownloadItem: ObservableObject, Identifiable {
     @Published var eta = ""
     @Published var sizeText = ""
     @Published var outputURL: URL?
+    /// How large the finished file is.
+    @Published var savedBytes: Double?
     @Published var phaseNote: String?
 
     init(metadata: VideoMetadata, options: DownloadOptions, directory: URL,
@@ -124,7 +139,7 @@ final class DownloadItem: ObservableObject, Identifiable {
     }
 
     func resetForRetry() {
-        status = .queued; progress = 0; speed = ""; eta = ""; sizeText = ""; outputURL = nil; phaseNote = nil
+        status = .queued; progress = 0; speed = ""; eta = ""; sizeText = ""; outputURL = nil; savedBytes = nil; phaseNote = nil
         authPlatform = nil
         handle = ProcessHandle()
     }

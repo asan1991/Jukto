@@ -36,18 +36,14 @@ jobs:
         run: |
           V="$(sed -n 's/.*MARKETING_VERSION: *"\([^"]*\)".*/\1/p' project.yml | head -1)"
           dotnet publish windows/Jukto/Jukto.csproj -c Release -r win-x64 --self-contained true -p:Version="$V" -o out
-      - name: Photograph the window (dark and light)
+      - name: Photograph the window (every state, dark and light)
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force shots | Out-Null
-          foreach ($t in 'dark', 'light') {
-            $a = @('--design-preview', '--screenshot', "$PWD\shots\windows-$t.png")
-            if ($t -eq 'light') { $a += '--light' }
-            $p = Start-Process -FilePath out\Jukto.exe -ArgumentList $a -PassThru
-            $crash = "$env:LOCALAPPDATA\Jukto\last-crash.txt"
-            if (-not $p.WaitForExit(60000)) { $p.Kill(); if (Test-Path $crash) { Get-Content $crash }; throw "Jukto didn't finish the $t screenshot" }
-            if ($p.ExitCode) { if (Test-Path $crash) { Get-Content $crash }; throw "Jukto failed on the $t screenshot ($($p.ExitCode))" }
-          }
+          $a = @('--design-preview', '--shots', "$PWD\shots", '--pictures', "$PWD\docs\preview")
+          $p = Start-Process -FilePath out\Jukto.exe -ArgumentList $a -PassThru
+          $crash = "$env:LOCALAPPDATA\Jukto\last-crash.txt"
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); if (Test-Path $crash) { Get-Content $crash }; throw "Jukto didn't finish the pictures" }
+          if ($p.ExitCode) { if (Test-Path $crash) { Get-Content $crash }; throw "Jukto failed on the pictures ($($p.ExitCode))" }
           Get-ChildItem shots
       - uses: actions/upload-artifact@v4
         with:
@@ -125,6 +121,17 @@ jobs:
             Get-Content "$dir\test-download.txt"
             if ($p.ExitCode) { $failed += "trim $($way[0])" }
           }
+
+          # 2b. every other way to save, from a page that has a cover and subtitles
+          Copy-Item docs\preview\lake.jpg e2e\site\cover.jpg
+          "WEBVTT`n`n00:00:01.000 --> 00:00:04.000`nHello`n`n00:00:05.000 --> 00:00:08.000`nSecond line`n" | Set-Content e2e\site\s.vtt -Encoding utf8
+          '<!doctype html><title>Test page</title><video poster="cover.jpg" controls><source src="test.mp4" type="video/mp4"><track kind="subtitles" srclang="en" src="s.vtt"></video>' |
+            Set-Content e2e\site\page.html -Encoding utf8
+          $p = Start-Process -FilePath "$app\Jukto.exe" -ArgumentList '--test-options', 'http://127.0.0.1:8765/page.html', "$PWD\e2e\options" -PassThru
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'options test timed out' }
+          Write-Host "--- every way to save (exit $($p.ExitCode))"
+          Get-Content "$PWD\e2e\options\test-options.txt"
+          if ($p.ExitCode) { $failed += 'ways to save' }
 
           # 3. the browser extension's way in: Jukto running, requests to 127.0.0.1:47130
           $token = 'c' * 48
