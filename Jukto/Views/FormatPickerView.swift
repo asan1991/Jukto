@@ -1,206 +1,168 @@
 import SwiftUI
 
-/// A pill that opens a menu (language lists etc.).
+/// A small option that opens a menu (language lists).
 struct MenuPill<Content: View>: View {
     let title: String
     var isSelected: Bool
     let content: Content
-    @Environment(\.colorScheme) private var scheme
 
     init(title: String, isSelected: Bool, @ViewBuilder content: () -> Content) {
         self.title = title; self.isSelected = isSelected; self.content = content()
     }
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
         Menu { content } label: {
             HStack(spacing: 5) {
                 Text(title).lineLimit(1)
-                Image(systemName: "chevron.up.chevron.down").font(.jukto(8, .semibold))
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold))
             }
-            .font(.jukto(12, .medium))
-            .padding(.horizontal, 14).padding(.vertical, 5)
-            .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.85))
-            .background(GlassBody(shape: Capsule(style: .continuous), prominent: isSelected))
-            .shadow(color: isSelected ? JuktoGlass.accentGlow : .clear, radius: 4, y: 2)
-            .glassRim()
+            .font(.jukto(12, .semibold))
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .foregroundStyle(isSelected ? Color.white : Color.juktoInk)
+            .background(GlassBody(shape: shape, prominent: isSelected))
+            .glassRim(shape)
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button).buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
     }
 }
 
-struct FormatPickerView: View {
-    @Binding var options: DownloadOptions
-    private var extras: Bool { options.isExtrasOnly }
-    var duration: Double? = nil
-    var maxHeight: Int? = nil
-    var subtitleTracks: [SubtitleTrack] = []
-    var audioLanguages: [String] = []
-    var showClip = true
-    var compact = false
+/// The options as labelled rows of small buttons, for the panels and the menu bar window. Rows that make no sense
+/// for the video (one language, no subtitles) are left out.
+struct OptionRows: View {
+    enum Part { case kind, container, resolution, subtitles, language, cover, limit }
+
+    @EnvironmentObject var main: MainViewModel
+    var parts: [Part]
+    var narrow = false
+
+    private var o: DownloadOptions { main.options }
+    private var extras: Bool { o.kind == .extras }
+    private var tracks: [SubtitleTrack] { main.metadata?.subtitleTracks ?? [] }
+    private var languages: [String] { main.metadata?.audioLanguages ?? [] }
 
     var body: some View {
-        GlassCard(padding: compact ? 10 : 16) {
-            VStack(alignment: .leading, spacing: compact ? 6 : 8) {
-                row("Format") {
-                    ForEach(OutputFormat.allCases) { f in
-                        // Pressing the chosen format again un-chooses it: then only sound, subtitles or cover are saved.
-                        ChoicePill(title: f.label, isSelected: !extras && options.format == f) {
-                            if !extras && options.format == f { options.extrasOnly = true }
-                            else { options.format = f; options.extrasOnly = nil }
-                        }
-                    }
-                }
-                if extras {
-                    Text("No video: choose what to save on its own — the sound track, subtitles or the cover. Press a format to download the video again.")
-                        .font(.jukto(11)).foregroundStyle(.secondary).padding(.leading, compact ? 0 : 108)
-                    row("Sound") {
-                        ChoicePill(title: "Off", isSelected: !(options.extraAudio ?? false)) { options.extraAudio = nil }
-                        ChoicePill(title: "Original track", symbol: "waveform", isSelected: options.extraAudio ?? false) { options.extraAudio = true }
-                        if options.extraAudio ?? false, audioLanguages.count > 1 {
-                            MenuPill(title: audioTitle, isSelected: options.audioTrack != nil) {
-                                Button("Default") { options.audioTrack = nil }
-                                ForEach(audioLanguages, id: \.self) { code in
-                                    Button(languageName(code)) { options.audioTrack = code }
-                                }
-                            }
-                        }
-                    }
-                    if !subtitleTracks.isEmpty { row("Subtitles") { subtitleControls } }
-                    row("Cover art") { coverControls }
-                } else {
-                if !options.format.isAudio {
-                    row("Resolution") {
-                        ForEach(Resolution.allCases) { r in
-                            ChoicePill(title: r.label, isSelected: options.resolution == r,
-                                       isDimmed: r != .best && (maxHeight.map { r.rawValue > $0 } ?? false)) { options.resolution = r }
-                        }
-                    }
-                }
-                if showClip, let d = duration, d > 0 {
-                    row("Trim") {
-                        ChoicePill(title: "Trim", symbol: "scissors", isSelected: options.clipEnabled) {
-                            options.clipEnabled.toggle()
-                            if options.clipEnabled, options.clipEnd <= options.clipStart { options.clipEnd = d }
-                        }
-                    }
-                }
-                if audioLanguages.count > 1 { row("Audio") { audioControls } }
-                if !options.format.isAudio, !subtitleTracks.isEmpty { row("Subtitles") { subtitleControls } }
-                row("Cover art") { coverControls }
-                row("Target size") { sizeControls }
-                }
-            }
+        VStack(alignment: .leading, spacing: narrow ? 8 : 12) {
+            ForEach(parts, id: \.self) { part in row(part) }
         }
-        .animation(JuktoAnimation.pill, value: options)
-        .onChange(of: options.extrasOnly) { _, on in
-            guard on ?? false else { return }
-            if options.subtitleMode == .embed { options.subtitleMode = .srt }
-            if options.coverMode == .embed { options.coverMode = .file }
-            options.clipEnabled = false
-        }
-        .onChange(of: options.format) { _, new in
-            if new == .mov, options.subtitleMode == .embed { options.subtitleMode = .srt }   // .mov can't hold embedded subs reliably
-            if new == .webm, options.coverMode == .embed { options.coverMode = .file }       // .webm can't hold cover art
+        .animation(JuktoAnimation.pill, value: main.options)
+        .onChange(of: main.options.format) { _, new in
+            if new == .mov, main.options.subtitleMode == .embed { main.options.subtitleMode = .srt }   // .mov can't hold embedded subs reliably
+            if new == .webm, main.options.coverMode == .embed { main.options.coverMode = .file }       // .webm can't hold cover art
         }
     }
 
-    // MARK: audio
-    @ViewBuilder private var audioControls: some View {
-        ChoicePill(title: "Default", isSelected: options.audioTrack == nil) { options.audioTrack = nil }
-        MenuPill(title: audioTitle, isSelected: options.audioTrack != nil && options.audioTrack != "*") {
-            ForEach(audioLanguages, id: \.self) { code in
-                Button(languageName(code)) { options.audioTrack = code }
+    @ViewBuilder private func row(_ part: Part) -> some View {
+        switch part {
+        case .kind:
+            line("Save") {
+                ForEach(DownloadOptions.Kind.allCases) { k in
+                    ChoicePill(title: k.rawValue, isSelected: o.kind == k) { main.kind = k }
+                }
             }
+        case .container:
+            if o.kind == .video {
+                line("Format") {
+                    ForEach(OutputFormat.allCases.filter { !$0.isAudio }) { f in
+                        ChoicePill(title: f.label, isSelected: o.format == f) { main.options.format = f }
+                    }
+                }
+            }
+        case .resolution:
+            if o.kind == .video, !main.offer.choices.isEmpty {
+                line("Quality") {
+                    ForEach(main.offer.choices) { c in
+                        ChoicePill(title: c.label, isSelected: c == main.choice) { main.pick(c) }
+                    }
+                }
+            }
+        case .subtitles:
+            if o.kind != .audio { subtitles }
+        case .language:
+            if languages.count > 1, !extras { language }
+        case .cover:
+            line("Cover") {
+                ChoicePill(title: "Off", isSelected: o.coverMode == .off) { main.options.coverMode = .off }
+                ChoicePill(title: "JPG file", isSelected: o.coverMode == .file) { main.options.coverMode = .file }
+                if o.format != .webm, !o.isExtrasOnly {
+                    ChoicePill(title: "Inside the file", isSelected: o.coverMode == .embed) { main.options.coverMode = .embed }
+                }
+            }
+        case .limit:
+            if !o.isExtrasOnly { limit }
         }
-        if !options.format.isAudio {
-            ChoicePill(title: "All tracks", isSelected: options.audioTrack == "*") { options.audioTrack = "*" }
-        }
-    }
-    private var audioTitle: String {
-        if let a = options.audioTrack, a != "*" { return languageName(a) }
-        return "Language"
     }
 
-    // MARK: subtitles
-    @ViewBuilder private var subtitleControls: some View {
-        ChoicePill(title: "Off", isSelected: options.subtitleMode == .off) { options.subtitleMode = .off }
-        if options.format != .mov, !extras {
-            ChoicePill(title: "Embed", isSelected: options.subtitleMode == .embed) { setSubtitles(.embed) }
-        }
-        ChoicePill(title: ".srt file", isSelected: options.subtitleMode == .srt) { setSubtitles(.srt) }
-        ChoicePill(title: ".vtt file", isSelected: options.subtitleMode == .vtt) { setSubtitles(.vtt) }
-        if options.subtitleMode != .off {
-            MenuPill(title: subtitleTitle, isSelected: true) {
-                ForEach(subtitleTracks) { t in
-                    Button(t.name) { options.subtitleCode = t.code; options.subtitleIsAuto = t.isAuto }
+    // MARK: rows
+    @ViewBuilder private var subtitles: some View {
+        if tracks.isEmpty {
+            if extras { line("Subtitles") { Text("This video has none").font(.jukto(12, .medium)).foregroundStyle(Color.juktoSub).padding(.vertical, 6) } }
+        } else {
+            line("Subtitles") {
+                ChoicePill(title: "Off", isSelected: o.subtitleMode == .off) { main.options.subtitleMode = .off }
+                if o.format != .mov, !extras { ChoicePill(title: "Inside the video", isSelected: o.subtitleMode == .embed) { set(.embed) } }
+                ChoicePill(title: "SRT file", isSelected: o.subtitleMode == .srt) { set(.srt) }
+                ChoicePill(title: "VTT file", isSelected: o.subtitleMode == .vtt) { set(.vtt) }
+            }
+            if o.subtitleMode != .off {
+                line("") {
+                    MenuPill(title: chosenTrack ?? "Choose the language", isSelected: false) {
+                        ForEach(tracks) { t in
+                            Button(t.name) { main.options.subtitleCode = t.code; main.options.subtitleIsAuto = t.isAuto }
+                        }
+                    }
                 }
             }
         }
     }
-    private func setSubtitles(_ mode: SubtitleMode) {
-        options.subtitleMode = mode
-        if options.subtitleCode == nil, let t = defaultTrack {
-            options.subtitleCode = t.code; options.subtitleIsAuto = t.isAuto
-        }
+    private func set(_ mode: SubtitleMode) {
+        var new = main.options
+        new.subtitleMode = mode
+        if new.subtitleCode == nil, let t = main.metadata?.preferredSubtitles { new.subtitleCode = t.code; new.subtitleIsAuto = t.isAuto }
+        main.options = new
     }
-    private var defaultTrack: SubtitleTrack? {
-        let sys = Locale.current.language.languageCode?.identifier
-        return subtitleTracks.first { !$0.isAuto && $0.code.hasPrefix(sys ?? "\u{0}") }
-            ?? subtitleTracks.first { !$0.isAuto } ?? subtitleTracks.first
-    }
-    private var subtitleTitle: String {
-        subtitleTracks.first { $0.code == options.subtitleCode && $0.isAuto == options.subtitleIsAuto }?.name ?? "Choose language"
-    }
-    private func languageName(_ code: String) -> String {
-        Locale.current.localizedString(forIdentifier: code) ?? code
-    }
+    private var chosenTrack: String? { tracks.first { $0.code == o.subtitleCode && $0.isAuto == o.subtitleIsAuto }?.name }
 
-    // MARK: cover art
-    @ViewBuilder private var coverControls: some View {
-        ChoicePill(title: "Off", isSelected: options.coverMode == .off) { options.coverMode = .off }
-        ChoicePill(title: "File (.jpg)", isSelected: options.coverMode == .file) { options.coverMode = .file }
-        if options.format != .webm, !extras {
-            ChoicePill(title: "Embed", isSelected: options.coverMode == .embed) { options.coverMode = .embed }
-        }
-    }
-
-    // MARK: size
-    @ViewBuilder private var sizeControls: some View {
-        ChoicePill(title: "Original", isSelected: options.targetSizeMB == nil) { options.targetSizeMB = nil }
-        ChoicePill(title: "Custom", isSelected: options.targetSizeMB != nil) {
-            if options.targetSizeMB == nil { options.targetSizeMB = 25 }
-        }
-        if options.targetSizeMB != nil {
-            HStack(spacing: 4) {
-                TextField("MB", value: Binding(get: { options.targetSizeMB ?? 25 },
-                                               set: { options.targetSizeMB = max(1, $0) }),
-                          format: .number)
-                    .textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 44)
-                Text("MB").foregroundStyle(.secondary)
+    private var language: some View {
+        line("Language") {
+            ChoicePill(title: "Default", isSelected: o.audioTrack == nil) { main.options.audioTrack = nil }
+            MenuPill(title: o.audioTrack.flatMap { $0 == "*" ? nil : name($0) } ?? "Choose", isSelected: o.audioTrack != nil && o.audioTrack != "*") {
+                ForEach(languages, id: \.self) { code in Button(name(code)) { main.options.audioTrack = code } }
             }
-            .font(.jukto(12, .medium).monospacedDigit())
-            .padding(.horizontal, 14).padding(.vertical, 5)
-            .background(GlassBody(shape: Capsule(style: .continuous)))
-            .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
+            if o.kind == .video { ChoicePill(title: "All of them", isSelected: o.audioTrack == "*") { main.options.audioTrack = "*" } }
+        }
+    }
+    private func name(_ code: String) -> String { Locale.current.localizedString(forIdentifier: code) ?? code }
+
+    private var limit: some View {
+        line("Size limit") {
+            ChoicePill(title: "None", isSelected: o.targetSizeMB == nil) { main.options.targetSizeMB = nil }
+            ChoicePill(title: "Fit into…", isSelected: o.targetSizeMB != nil) { if o.targetSizeMB == nil { main.options.targetSizeMB = 25 } }
+            if o.targetSizeMB != nil {
+                HStack(spacing: 4) {
+                    TextField("MB", value: Binding(get: { main.options.targetSizeMB ?? 25 }, set: { main.options.targetSizeMB = max(1, $0) }), format: .number)
+                        .textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 46)
+                    Text("MB").foregroundStyle(Color.juktoSub)
+                }
+                .font(.juktoMono(12, .medium))
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(GlassBody(shape: RoundedRectangle(cornerRadius: 9, style: .continuous)))
+            }
         }
     }
 
-    @ViewBuilder
-    private func row<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
-        let pills = ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) { content() }.padding(.vertical, 5).padding(.horizontal, 2)
-        }
-        if compact {
+    @ViewBuilder private func line<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
+        if narrow {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.jukto(11)).foregroundStyle(.secondary)
-                pills
+                if !title.isEmpty { Text(title).font(.jukto(11, .medium)).foregroundStyle(Color.juktoSub) }
+                ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) { content() }.padding(1) }
             }
         } else {
-            HStack(spacing: 12) {
-                Text(title).font(.jukto(12)).foregroundStyle(.secondary).frame(width: 96, alignment: .leading)
-                pills
+            HStack(spacing: 6) {
+                Text(title).font(.jukto(13, .medium)).foregroundStyle(Color.juktoSub).frame(width: 84, alignment: .leading)
+                content()
             }
         }
     }

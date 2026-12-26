@@ -9,47 +9,31 @@ struct ContentView: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: 14) {
-                    header
-                    UpdateBannerView()
-                    URLInputView()
-
-                    if let md = main.metadata {
-                        VideoPreviewView(metadata: md)
-                        FormatPickerView(options: $main.options, duration: md.duration, maxHeight: md.maxHeight,
-                                         subtitleTracks: md.subtitleTracks, audioLanguages: md.audioLanguages)
-                        if main.options.clipEnabled, let d = md.duration, d > 0 {
-                            ClipRangeView(start: $main.options.clipStart, end: $main.options.clipEnd, duration: d)
-                                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+        GeometryReader { geo in
+            let narrow = geo.size.width < 760
+            VStack(spacing: 0) {
+                StageView(narrow: narrow)
+                if let md = main.metadata {
+                    VStack(spacing: narrow ? 12 : 16) {
+                        if main.isTrimming, let d = md.duration {
+                            TrimStrip(metadata: md, duration: d, narrow: narrow)
+                                .transition(.opacity)
+                                .zIndex(1)
                         }
-                        DownloadSection()
-                    } else if let err = main.errorMessage {
-                        GlassCard(radius: JuktoConstants.smallRadius) {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Label(err, systemImage: "exclamationmark.triangle.fill")
-                                    .font(.jukto(13)).foregroundStyle(Color.juktoCoral)
-                                    .textSelection(.enabled)
-                                if main.canCapture, let u = main.lastURL {
-                                    Button { main.captureRequest = CaptureRequest(url: u) } label: {
-                                        Label("Find the video on the page…", systemImage: "scope")
-                                    }
-                                    .buttonStyle(PillButtonStyle(prominent: true))
-                                }
-                            }
-                        }
+                        OptionsBar()
                     }
-
-                    DownloadListView()
+                    .padding(.horizontal, narrow ? 16 : 24).padding(.vertical, narrow ? 12 : 16)
+                    .transition(.opacity)
+                    .zIndex(1)                     // the frame above a dragged handle lies on the picture
                 }
-                .padding(.horizontal, 20).padding(.top, 34).padding(.bottom, 16)
-                .animation(JuktoAnimation.pill, value: main.metadata)
-                .animation(JuktoAnimation.pill, value: main.options.clipEnabled)
+                ShelfView(rows: rows(geo.size.height), narrow: narrow)
+                FooterView(narrow: narrow)
             }
-            StatusBarView()
+            .animation(JuktoAnimation.pill, value: main.metadata)
+            .animation(JuktoAnimation.pill, value: main.isTrimming)
         }
-        .frame(minWidth: JuktoZoom.minWidth, minHeight: JuktoZoom.minHeight)
+        .foregroundStyle(Color.juktoInk)
+        .tint(Color.juktoBlue)
         .background { TranslucentWindowBackground().ignoresSafeArea() }
         .sheet(item: $auth.request) { platform in
             LoginSheet(platform: platform)
@@ -71,13 +55,9 @@ struct ContentView: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 10) {
-            // The app's own logo (kept as it is).
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 28, height: 28)
-            Text("Jukto").font(.jukto(18, .bold)).tracking(-0.3)
-            Spacer()
-            DayNightToggle()
-        }
+    /// Rows of the downloads list that fit without taking the picture's place.
+    private func rows(_ height: CGFloat) -> Int {
+        let free = height - (main.metadata == nil ? 420 : 560)
+        return max(height < 480 ? 0 : 1, Int(free / ShelfView.rowHeight))
     }
 }

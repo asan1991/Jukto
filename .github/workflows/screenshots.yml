@@ -1,6 +1,6 @@
 name: Screenshots
 
-# Design branches: build Jukto and photograph the main window in each of the four themes (no network, sample video).
+# Design branches: build Jukto and photograph its window in every state, dark and light (no network, sample video from docs/preview).
 on:
   push:
     branches: ["design-*", "claude/project-thread-2a3z95"]
@@ -22,26 +22,56 @@ jobs:
           set -o pipefail
           xcodebuild -project Jukto.xcodeproj -scheme Jukto -configuration Release -derivedDataPath build \
             CODE_SIGN_IDENTITY="-" build | tail -5
-      - name: Photograph the four themes
+      - name: Photograph the window
         run: |
           APP="$PWD/build/Build/Products/Release/Jukto.app"
+          export JUKTO_PREVIEW="$PWD/docs/preview"
           mkdir -p shots
+          cat > win.swift <<'SWIFT'
+          import AppKit
+          // The main window's place on the screen: x,y,w,h (the largest window of the process)
+          let pid = Int32(CommandLine.arguments[1])!
+          let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
+          let mine = all.filter { ($0[kCGWindowOwnerPID as String] as? Int32) == pid && ($0[kCGWindowLayer as String] as? Int) == 0 }
+              .compactMap { CGRect(dictionaryRepresentation: $0[kCGWindowBounds as String] as! CFDictionary) }
+          if let r = mine.max(by: { $0.width * $0.height < $1.width * $1.height }) { print("\(Int(r.minX)),\(Int(r.minY)),\(Int(r.width)),\(Int(r.height))") }
+          SWIFT
+          swiftc -O win.swift -o win
           D=app.jukto.Jukto
           defaults write $D clipboardMonitoring -bool false
           defaults write $D autoDownloadUpdates -bool false
           defaults write $D dontOfferCrashReports -bool true
-          for t in glass:dark glass:light; do
-            style="${t%%:*}"; mode="${t##*:}"
-            defaults write $D themeStyle "$style"; defaults write $D appearance "$mode"
-            "$APP/Contents/MacOS/Jukto" -JuktoDesignPreview >/dev/null 2>&1 &
+          defaults write $D widenedForFrameLayout -bool true
+          shot() {   # file, scene, appearance, window size, text size
+            rm -f "$HOME/Library/Application Support/Jukto/history.json"
+            defaults delete $D "NSWindow Frame main" 2>/dev/null || true
+            defaults write $D appearance "$3"; defaults write $D textScale -float "${5:-1}"
+            JUKTO_SIZE="$4" "$APP/Contents/MacOS/Jukto" -JuktoDesignPreview "$2" > "shots/$1.log" 2>&1 &
             PID=$!
-            sleep 8
+            sleep 6
             osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '"$PID"') to true' || true
             sleep 2
-            screencapture -x "shots/$style-$mode.png"
-            kill $PID; sleep 2
-          done
+            R=$(./win $PID); echo "$1 $R"
+            [ -n "$R" ] && screencapture -x -R "$R" "shots/$1.png" || screencapture -x "shots/$1.png"
+            kill $PID; sleep 1
+          }
+          shot main-dark main dark 1000x720
+          shot main-light main light 1000x720
+          shot quality-dark quality dark 1000x720
+          shot more-light more light 1000x720
+          shot audio-dark audio dark 1000x720
+          shot extras-light extras light 1000x720
+          shot history-dark history dark 1000x720
+          shot reading-dark reading dark 1000x720
+          shot error-light error light 1000x720
+          shot empty-dark empty dark 1000x720
+          shot empty-light empty light 1000x720
+          shot tall-dark tall dark 1000x720
+          shot narrow-dark main dark 480x640
+          shot half-light main light 720x800
+          shot large-dark main dark 1300x900 1.3
           ls -la shots
+          cat shots/*.log | sort | uniq -c | head -40
       - name: Publish the pictures on the design-shots branch
         run: |
           cd shots

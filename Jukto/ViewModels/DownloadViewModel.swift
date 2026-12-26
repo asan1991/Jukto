@@ -155,6 +155,7 @@ final class DownloadViewModel: ObservableObject {
                 }
 
                 item.outputURL = file
+                item.savedBytes = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize.map(Double.init)
                 item.progress = 1
                 item.status = .completed
                 self?.history.add(HistoryEntry(

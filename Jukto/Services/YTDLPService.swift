@@ -324,7 +324,7 @@ actor YTDLPService {
     nonisolated static func usesLocalCut(_ m: VideoMetadata, _ o: DownloadOptions) -> Bool {
         guard let r = o.clipRange, let d = m.duration, d > 0, !m.sniffed else { return false }
         let share = (r.upperBound - r.lowerBound) / d
-        let tall = (o.resolution == .best ? (m.maxHeight ?? 1080) : o.resolution.rawValue) > 1080
+        let tall = (o.resolution == .best ? (m.maxHeight ?? 1080) : (o.exactShort ?? o.resolution.rawValue)) > 1080
         let limit: Double = o.format.isAudio ? 3_600 : (tall ? 240 : 900)   // seconds of video worth fetching whole
         return share >= 0.5 || d <= limit
     }

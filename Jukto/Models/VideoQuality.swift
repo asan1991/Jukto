@@ -110,7 +110,7 @@ struct MediaOffer: Equatable, Sendable {
     }
 
     // MARK: what will come down (the same preferences as YTDLPService.formatArgs)
-    struct Estimate: Equatable { var codec: MediaStream.Codec; var fps: Int; var bytes: Double? }
+    struct Estimate: Equatable { var codec: MediaStream.Codec; var fps: Int; var bytes: Double?; var exact: Bool }
 
     func estimate(_ c: QualityChoice, container: OutputFormat, best: Bool, playsAV1: Bool) -> Estimate? {
         var list = c.streams
@@ -130,7 +130,7 @@ struct MediaOffer: Equatable, Sendable {
             return (a.bytes ?? 0) > (b.bytes ?? 0)
         }) else { return nil }
         let sound = v.hasSound ? 0 : (soundBytes(mp4 ? .aac : .opus) ?? 0)
-        return Estimate(codec: v.codec, fps: v.fps, bytes: v.bytes.map { $0 + sound })
+        return Estimate(codec: v.codec, fps: v.fps, bytes: v.bytes.map { $0 + sound }, exact: v.exact)
     }
 
     /// The size of the best sound track, of the given kind when there is one.

@@ -41,6 +41,33 @@ extension Color {
     static let juktoSuccess  = Color("JuktoSuccess")
 }
 
+/// The flat surfaces of the "Frame" design (1.8): the picture carries the colour, everything around it stays quiet.
+/// Each one follows the light / dark look by itself.
+extension Color {
+    private static func rgb(_ hex: Int, _ alpha: CGFloat = 1) -> NSColor {
+        NSColor(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: alpha)
+    }
+    private static func pair(dark: NSColor, light: NSColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light })
+    }
+    /// The app's own blue, whatever accent colour is chosen in System Settings: white text stays readable on it.
+    static let juktoBlue   = Color("AccentColor")
+    static let juktoInk    = pair(dark: rgb(0xf5f8ff), light: rgb(0x0f1728))
+    static let juktoSub    = pair(dark: rgb(0xa7b2ca), light: rgb(0x55617a))
+    /// Buttons and segmented controls.
+    static let juktoRaise  = pair(dark: rgb(0xffffff, 0.09), light: rgb(0x0f1728, 0.065))
+    /// The chosen segment, lying on `juktoRaise`.
+    static let juktoChosen = pair(dark: rgb(0x0b1120), light: rgb(0xffffff))
+    /// The downloads shelf.
+    static let juktoPanel  = pair(dark: rgb(0xffffff, 0.035), light: rgb(0x0f1728, 0.028))
+    static let juktoLine   = pair(dark: rgb(0xffffff, 0.12), light: rgb(0x0f1728, 0.13))
+    /// A message lying on the picture: solid, so it can be read on anything.
+    static let juktoCard   = pair(dark: rgb(0x1a2337), light: rgb(0xffffff))
+    /// Behind the video before there is a picture, and at its edges.
+    static let juktoStage  = rgbColor(0x0b1424)
+    private static func rgbColor(_ hex: Int) -> Color { Color(nsColor: rgb(hex)) }
+}
+
 // MARK: - Themes
 /// Two looks, after the design: Dark (deep-navy glass: the desktop shows through, blurred) and Light (frosted glass).
 /// Stored in the light / dark "appearance" key, which the day-night switch flips too.
@@ -83,23 +110,9 @@ enum JuktoMotion {
     static let press = Animation.easeOut(duration: 0.12)
 }
 
-// MARK: - Matte glass tokens
-/// Corner radii follow the macOS 26/27 guidance: controls are capsules or circles, cards are rounded rectangles
-/// concentric with the window, and elements inside a card use the card radius minus their inset.
+// MARK: - Surfaces
+/// Corners are continuous (G2) everywhere, and elements inside another use its radius minus their inset.
 enum JuktoGlass {
-    static let slate = Color(red: 15/255, green: 23/255, blue: 42/255)
-    /// Matte, slightly convex glass: lighter at the top, a touch darker at the bottom.
-    static func fill(_ scheme: ColorScheme) -> LinearGradient {
-        scheme == .dark
-            ? LinearGradient(colors: [Color.white.opacity(0.13), Color.white.opacity(0.05)], startPoint: .top, endPoint: .bottom)
-            : LinearGradient(colors: [Color.white.opacity(0.85), Color.white.opacity(0.50)], startPoint: .top, endPoint: .bottom)
-    }
-    /// Blue glass for the chosen options and the main buttons.
-    static let blueFill = LinearGradient(colors: [Color(red: 0.36, green: 0.65, blue: 1.0), Color.accentColor],
-                                         startPoint: .top, endPoint: .bottom)
-    static func border(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.white.opacity(0.12) : slate.opacity(0.10)
-    }
     /// The rim of a glass object: a bright edge at the top fading out, a faint dark edge at the bottom.
     static func rim(_ scheme: ColorScheme, strong: Bool = false) -> LinearGradient {
         LinearGradient(stops: [
@@ -108,23 +121,13 @@ enum JuktoGlass {
             .init(color: Color.black.opacity(scheme == .dark ? 0.25 : 0.06), location: 1)
         ], startPoint: .top, endPoint: .bottom)
     }
-    static func quiet(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.white.opacity(0.08) : slate.opacity(0.06)
-    }
-    static func highlight(_ scheme: ColorScheme) -> LinearGradient { rim(scheme) }
-    static let accentGlow = Color.accentColor.opacity(0.30)
 }
 
-/// The glass body of a control, in any shape: matte fill, rim light, and blue glass when prominent.
+/// The body of a control, in any shape: a flat, quiet surface, or the accent blue when prominent.
 struct GlassBody<S: InsettableShape>: View {
     let shape: S
     var prominent = false
-    @Environment(\.colorScheme) private var scheme
-    var body: some View {
-        shape.fill(prominent ? AnyShapeStyle(JuktoGlass.blueFill) : AnyShapeStyle(JuktoGlass.fill(scheme)))
-            .overlay(shape.strokeBorder(prominent ? Color.white.opacity(0.0) : JuktoGlass.border(scheme), lineWidth: 1))
-            .overlay(shape.strokeBorder(JuktoGlass.rim(scheme, strong: prominent), lineWidth: 1))
-    }
+    var body: some View { shape.fill(prominent ? Color.juktoBlue : Color.juktoRaise) }
 }
 
 // MARK: - Hover: a glass rim catching the light
@@ -183,52 +186,18 @@ extension View {
     func glassRim() -> some View { modifier(GlassRim(shape: Capsule(style: .continuous))) }
 }
 
-// MARK: - Glass card
-/// Inner glass card, concentric with the window: a matte layer with a thin rim, no shadow (cheap to draw).
-struct GlassCard<Content: View>: View {
-    var radius: CGFloat
-    var padding: CGFloat
-    let content: Content
-
-    init(radius: CGFloat = JuktoConstants.cardRadius, padding: CGFloat = 14,
-         @ViewBuilder content: () -> Content) {
-        self.radius = radius; self.padding = padding; self.content = content()
-    }
-
-    var body: some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background { GlassSurface(radius: radius) }
-    }
-}
-
-struct GlassSurface: View {
-    var radius: CGFloat
-    @Environment(\.colorScheme) private var scheme
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        shape
-            .fill(scheme == .dark ? Color.white.opacity(0.06) : Color.white.opacity(0.55))
-            .overlay(shape.strokeBorder(JuktoGlass.border(scheme), lineWidth: 1))
-            .overlay(shape.strokeBorder(JuktoGlass.rim(scheme), lineWidth: 1))
-    }
-}
-
 // MARK: - Progress
 struct GlassProgressBar: View {
     var value: Double
-    var tint: Color = .accentColor
+    var tint: Color = .juktoBlue
     var height: CGFloat = 6
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
+                Capsule(style: .continuous).fill(Color.juktoLine)
                 Capsule(style: .continuous)
-                    .fill(scheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
-                Capsule(style: .continuous)
-                    .fill(tint.gradient)
+                    .fill(tint)
                     .frame(width: max(height, geo.size.width * CGFloat(min(max(value, 0), 1))))
                     .opacity(value > 0 ? 1 : 0)
             }
@@ -239,57 +208,93 @@ struct GlassProgressBar: View {
 }
 
 // MARK: - Buttons
+/// Text buttons of the sheets, panels and small windows.
 struct PillButtonStyle: ButtonStyle {
     var prominent = false
-    var tint: Color = .accentColor
-    /// The main call to action (Download): a little larger, with a soft blue glow.
-    var large = false
-    /// Rounded rectangle concentric with its card (card radius 18 − inset 8 = 10) instead of a capsule:
-    /// the Paste / Analyze buttons beside the link field.
-    var squared = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: squared ? 10 : 100, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         return configuration.label
-            .font(.jukto(13, large ? .semibold : .medium))
-            .padding(.horizontal, large ? 20 : 14).padding(.vertical, large ? 9 : 7)
-            .foregroundStyle(prominent ? Color.white : Color.primary)
+            .font(.jukto(13, .semibold))
+            .padding(.horizontal, 14).padding(.vertical, 7)
+            .foregroundStyle(prominent ? Color.white : Color.juktoInk)
             .background(GlassBody(shape: shape, prominent: prominent))
-            .shadow(color: prominent && isEnabled ? tint.opacity(large ? 0.32 : 0.22) : .clear, radius: large ? 7 : 4, y: 2)
             .glassRim(shape)
             .pressDip(configuration.isPressed)
             .opacity(isEnabled ? 1 : 0.45)
     }
 }
 
-/// Round 28 pt glass buttons (copy link, show file, delete).
-struct IconButtonStyle: ButtonStyle {
-    var tint: Color = .secondary
+/// The controls under the picture: 52 pt high (44 in tight windows), 16 pt continuous corners.
+struct BarButtonStyle: ButtonStyle {
+    enum Look { case quiet, on, main }
+    var look: Look = .quiet
+    /// Square, for a lone symbol.
+    var square = false
+    var height: CGFloat = JuktoBar.height
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.jukto(12, .medium))
-            .foregroundStyle(tint)
-            .frame(width: 28, height: 28)
-            .background(GlassBody(shape: Circle()))
-            .glassRim(Circle())
+        let shape = RoundedRectangle(cornerRadius: height >= 50 ? 16 : 13, style: .continuous)
+        return configuration.label
+            .font(.jukto(look == .main ? 16 : 14, look == .main ? .bold : .semibold))
+            .lineLimit(1)
+            .padding(.horizontal, square ? 0 : (look == .main ? 22 : 16))
+            .frame(width: square ? height : nil, height: height)
+            .foregroundStyle(look == .quiet ? Color.juktoInk : Color.white)
+            .background(shape.fill(look == .quiet ? Color.juktoRaise : Color.juktoBlue))
+            .contentShape(shape)
+            .glassRim(shape)
             .pressDip(configuration.isPressed)
+            .opacity(isEnabled ? 1 : 0.4)
     }
 }
 
-/// Option pills: matte glass capsules; the chosen one blue glass with a soft glow; options above the source's
-/// resolution at 35%.
+/// Measures of the main window.
+enum JuktoBar {
+    static let height: CGFloat = 52
+    static let smallHeight: CGFloat = 44
+    static let header: CGFloat = 68
+}
+
+/// Symbols without a body (the downloads shelf): a quiet square appears under the pointer.
+struct IconButtonStyle: ButtonStyle {
+    var tint: Color = .juktoSub
+    var size: CGFloat = 34
+    func makeBody(configuration: Configuration) -> some View { Square(configuration: configuration, tint: tint, size: size) }
+
+    private struct Square: View {
+        let configuration: Configuration
+        let tint: Color
+        let size: CGFloat
+        @State private var hovering = false
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+            configuration.label
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(hovering ? Color.juktoInk : tint)
+                .frame(width: size, height: size)
+                .background(shape.fill(hovering ? Color.juktoRaise : .clear))
+                .contentShape(shape)
+                .pressDip(configuration.isPressed)
+                .onHover { hovering = $0 }
+        }
+    }
+}
+
+/// Small options inside the panels: quiet, the chosen one blue; options the source doesn't reach at 35%.
 struct ChoicePillStyle: ButtonStyle {
     var isSelected: Bool
     var isDimmed: Bool
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.jukto(12, .medium))
-            .padding(.horizontal, 14).padding(.vertical, 5)
-            .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.88))
-            .background(GlassBody(shape: Capsule(style: .continuous), prominent: isSelected))
-            .shadow(color: isSelected ? JuktoGlass.accentGlow : .clear, radius: 4, y: 2)
-            .glassRim()
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        return configuration.label
+            .font(.jukto(12, .semibold))
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .foregroundStyle(isSelected ? Color.white : Color.juktoInk)
+            .background(GlassBody(shape: shape, prominent: isSelected))
+            .glassRim(shape)
             .opacity(isDimmed ? 0.35 : 1)
             .pressDip(configuration.isPressed)
     }
@@ -330,33 +335,63 @@ struct ChoicePill: View {
     }
 }
 
-// MARK: - Segmented glass tabs
-struct GlassTabs: View {
-    let titles: [String]
-    @Binding var selection: Int
+// MARK: - Segments
+/// Video | Audio | Extras.
+struct Segments<Value: Hashable>: View {
+    let values: [Value]
+    let title: (Value) -> String
+    @Binding var selection: Value
+    var height: CGFloat = JuktoBar.height
     @Namespace private var ns
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let inner = RoundedRectangle(cornerRadius: height >= 50 ? 12 : 10, style: .continuous)
         HStack(spacing: 2) {
-            ForEach(titles.indices, id: \.self) { i in
-                Button { withAnimation(JuktoMotion.enabled ? JuktoAnimation.tab : nil) { selection = i } } label: {
-                    Text(titles[i])
-                        .font(.jukto(12, .medium))
-                        .padding(.horizontal, 14).padding(.vertical, 5)
-                        .foregroundStyle(selection == i ? Color.white : Color.secondary)
+            ForEach(values, id: \.self) { v in
+                let on = v == selection
+                Button { withAnimation(JuktoAnimation.tab) { selection = v } } label: {
+                    Text(title(v))
+                        .font(.jukto(14, .semibold))
+                        .lineLimit(1).fixedSize()
+                        .foregroundStyle(on ? Color.juktoInk : Color.juktoSub)
+                        .padding(.horizontal, height >= 50 ? 17 : 13)
+                        .frame(height: height - 8)
                         .background {
-                            if selection == i {
-                                GlassBody(shape: Capsule(style: .continuous), prominent: true)
-                                    .matchedGeometryEffect(id: "tab", in: ns)
-                            }
+                            if on { inner.fill(Color.juktoChosen).matchedGeometryEffect(id: "segment", in: ns) }
                         }
-                        .contentShape(Capsule())
+                        .contentShape(inner)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(3)
-        .background(GlassBody(shape: Capsule(style: .continuous)))
+        .padding(4)
+        .background(RoundedRectangle(cornerRadius: height >= 50 ? 16 : 13, style: .continuous).fill(Color.juktoRaise))
+    }
+}
+
+// MARK: - Popovers at the chosen text size
+/// A popover is a window of its own, outside ZoomContainer: this draws its content at the same scale.
+struct PopoverContent<Content: View>: View {
+    @AppStorage(JuktoConstants.Keys.textScale) private var stored = 1.0
+    let content: Content
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        let s = JuktoZoom.clamp(stored)
+        ScaledLayout(scale: s) {
+            content.font(.jukto(13)).foregroundStyle(Color.juktoInk).scaleEffect(s, anchor: .topLeading)
+        }
+    }
+
+    private struct ScaledLayout: Layout {
+        let scale: Double
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            let size = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+            return CGSize(width: size.width * scale, height: size.height * scale)
+        }
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: .unspecified)
+        }
     }
 }

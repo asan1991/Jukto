@@ -63,3 +63,18 @@ extension URLDetector {
         return words.count >= 3 && last.count >= 16            // a title slug, not a section name
     }
 }
+
+extension URLDetector {
+    /// YouTube's cover pictures can be guessed from the address, so there is something to look at right away:
+    /// the large one, which nearly every video has, then the small one, which every video has.
+    static func earlyPictures(_ url: URL) -> [URL] {
+        guard Platform.detect(url) == .youtube else { return [] }
+        let parts = url.path.split(separator: "/").map(String.init)
+        let id: String?
+        if (url.host ?? "").lowercased().hasSuffix("youtu.be") { id = parts.first }
+        else if parts.first == "watch" { id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "v" }?.value }
+        else { id = parts.count >= 2 && ["shorts", "live", "embed", "v"].contains(parts[0]) ? parts[1] : nil }
+        guard let id, id.count == 11, id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }) else { return [] }
+        return ["hq720", "mqdefault"].compactMap { URL(string: "https://i.ytimg.com/vi/\(id)/\($0).jpg") }
+    }
+}

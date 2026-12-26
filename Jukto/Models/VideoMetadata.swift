@@ -45,6 +45,13 @@ struct VideoMetadata: Equatable {
 }
 
 extension VideoMetadata {
+    /// The track to start with: the Mac's language, else any real subtitles, else automatic ones.
+    var preferredSubtitles: SubtitleTrack? {
+        let sys = Locale.current.language.languageCode?.identifier ?? "\u{0}"
+        return subtitleTracks.first { !$0.isAuto && $0.code.hasPrefix(sys) }
+            ?? subtitleTracks.first { !$0.isAuto } ?? subtitleTracks.first
+    }
+
     /// Reads the `yt-dlp -J` answer. Lenient about everything but the outermost shape, so odd JSON can't break analysis.
     static func parse(_ data: Data, originalURL: URL, platform: Platform) throws -> VideoMetadata {
         guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {

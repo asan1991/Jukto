@@ -67,6 +67,7 @@ struct DownloadOptions: Codable, Equatable {
     var forDownload: DownloadOptions {
         guard isExtrasOnly else { return self }
         var o = self
+        if o.kind == .audio { o.subtitleMode = .off }
         o.clipEnabled = false; o.targetSizeMB = nil
         if o.subtitleMode == .embed { o.subtitleMode = .srt }
         if o.coverMode == .embed { o.coverMode = .file }
@@ -118,6 +119,8 @@ final class DownloadItem: ObservableObject, Identifiable {
     @Published var eta = ""
     @Published var sizeText = ""
     @Published var outputURL: URL?
+    /// How large the finished file is.
+    @Published var savedBytes: Double?
     @Published var phaseNote: String?
 
     init(metadata: VideoMetadata, options: DownloadOptions, directory: URL,
@@ -136,7 +139,7 @@ final class DownloadItem: ObservableObject, Identifiable {
     }
 
     func resetForRetry() {
-        status = .queued; progress = 0; speed = ""; eta = ""; sizeText = ""; outputURL = nil; phaseNote = nil
+        status = .queued; progress = 0; speed = ""; eta = ""; sizeText = ""; outputURL = nil; savedBytes = nil; phaseNote = nil
         authPlatform = nil
         handle = ProcessHandle()
     }

@@ -82,10 +82,10 @@ struct AboutView: View {
                     }
                 } else if let v = updates.stagedAppVersion {
                     Button("Restart to Update to \(v)") { updates.restartToUpdate() }
-                        .buttonStyle(PillButtonStyle(prominent: true, tint: .juktoLavender))
+                        .buttonStyle(PillButtonStyle(prominent: true))
                 } else if updates.appUpdateAvailable, let v = updates.latestAppVersion {
                     Button("Update to Jukto \(v)") { Task { await updates.updateAll() } }
-                        .buttonStyle(PillButtonStyle(prominent: true, tint: .juktoLavender))
+                        .buttonStyle(PillButtonStyle(prominent: true))
                         .disabled(updates.isUpdating)
                 }
 
