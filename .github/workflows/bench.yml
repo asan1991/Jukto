@@ -1,0 +1,26 @@
+name: Bench
+on:
+  push:
+    branches: ["claude/project-thread-2a3z95"]
+    paths: ["scripts/bench.py", ".github/workflows/bench.yml"]
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, one: yt-dlp_macos, dir: yt-dlp_macos.zip, exe: yt-dlp_macos }
+          - { os: windows-latest, one: yt-dlp.exe, dir: yt-dlp_win.zip, exe: yt-dlp.exe }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          mkdir -p b/one b/dir b/www && cd b
+          Y=https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12
+          curl -fsSL $Y/${{ matrix.one }} -o one/${{ matrix.exe }}
+          curl -fsSL $Y/${{ matrix.dir }} -o dir.zip
+          (cd dir && (unzip -oq ../dir.zip || 7z x -y ../dir.zip >/dev/null))
+          chmod +x one/* dir/${{ matrix.exe }} || true
+          python3 ../scripts/bench.py ${{ matrix.exe }} || python ../scripts/bench.py ${{ matrix.exe }}
