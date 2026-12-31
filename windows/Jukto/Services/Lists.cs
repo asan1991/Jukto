@@ -18,13 +18,14 @@ public sealed class HistoryEntry : Observable
     public string? SourceUrl { get; set; }
 
     [JsonIgnore] public bool Exists => File.Exists(Path);
-    [JsonIgnore] public string Details => $"{Platform.DisplayName()}  ·  {Format}" + (Exists ? "" : "  ·  moved or deleted");
+    [JsonIgnore] public string Details => $"{Platform.DisplayName()}  ·  {Format}" + (Exists ? "" : "  ·  " + L("moved or deleted"));
     private BitmapSource? _cover;
     private bool _coverAsked;
     /// The small cover, loaded when the row is first shown.
     [JsonIgnore] public BitmapSource? Cover { get { if (!_coverAsked) { _coverAsked = true; _ = LoadCover(); } return _cover; } }
     private async Task LoadCover() { _cover = await Pictures.FirstAsync(Pictures.Covers(Thumbnail, SourceUrl), 160); Raise(nameof(Cover)); }
-    [JsonIgnore] public string When => Date.ToString("d MMM, HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    [JsonIgnore] public string When => Date.ToString("d MMM, HH:mm", Loc.Shared.Language == "en" ? System.Globalization.CultureInfo.InvariantCulture : Culture);
+    public void LanguageChanged() { Raise(nameof(Details)); Raise(nameof(When)); }
 }
 
 public sealed class History

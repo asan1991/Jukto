@@ -85,7 +85,7 @@ extension VideoMetadata {
         let videoLang = (root["language"] as? String)?.lowercased()
         func displayName(_ code: String, _ v: Any?) -> String {
             if let n = (v as? [[String: Any]])?.compactMap({ $0["name"] as? String }).first, !n.isEmpty { return n }
-            return Localization.shared.language.locale.localizedString(forIdentifier: code) ?? code
+            return Localization.languageName(code)
         }
 
         var tracks: [SubtitleTrack] = []

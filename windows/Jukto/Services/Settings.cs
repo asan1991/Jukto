@@ -11,6 +11,7 @@ public sealed class Settings
     public string Format { get; set; } = "mp4";           // mp4 | webm | mp3
     public string Resolution { get; set; } = "best";      // best, or the largest size wanted: 2160, 1080 …
     public string Appearance { get; set; } = "dark";      // dark | light
+    public string? Language { get; set; }                 // en | ru | ky; null = as in Windows
     public int DownloadThreads { get; set; } = AppInfo.DefaultDownloadThreads;
     public bool WatchClipboard { get; set; } = true;
     public bool CheckUpdatesInBackground { get; set; } = false;   // the user's choice on the Mac too: no network of its own

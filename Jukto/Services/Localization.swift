@@ -92,6 +92,12 @@ final class Localization: @unchecked Sendable {
         return raw
     }
 
+    /// "ru" → "Russian", "Русский", "Орусча"
+    static func languageName(_ code: String) -> String {
+        guard let n = shared.language.locale.localizedString(forIdentifier: code), let first = n.first else { return code }
+        return first.uppercased() + n.dropFirst()
+    }
+
     /// "2 hours." → "2 ч"
     private func time(_ s: Substring) -> String? {
         let w = s.split(whereSeparator: { !$0.isLetter && !$0.isNumber })

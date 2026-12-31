@@ -134,7 +134,7 @@ struct OptionRows: View {
             if o.kind == .video { ChoicePill(title: L("All of them"), isSelected: o.audioTrack == "*") { main.options.audioTrack = "*" } }
         }
     }
-    private func name(_ code: String) -> String { Localization.shared.language.locale.localizedString(forIdentifier: code) ?? code }
+    private func name(_ code: String) -> String { Localization.languageName(code) }
 
     private var limit: some View {
         line(L("Size limit")) {

@@ -9,7 +9,7 @@ namespace Jukto.Services;
 /// Extensions page and the folder, and explains the last two clicks (Developer mode → Load unpacked).
 public static class ChromeExtension
 {
-    public static readonly (string Key, string Title)[] Looks = { ("glass", "Glass (dark)"), ("light", "Light"), ("tab", "Tab") };
+    public static (string Key, string Title)[] Looks => new[] { ("glass", L("Glass (dark)")), ("light", L("Light")), ("tab", L("Tab")) };
 
     public static string Bundled => Path.Combine(AppInfo.InstallDir, "chrome");
     public static string InstallFolder => Path.Combine(AppInfo.DataDir, "Jukto Chrome Extension");
@@ -72,19 +72,15 @@ public static class ChromeExtension
     /// Returns the text to show the person afterwards.
     public static string Install()
     {
-        if (!Copy()) return "The extension files are missing from this copy of Jukto. Please reinstall Jukto.";
+        if (!Copy()) return L("The extension files are missing from this copy of Jukto. Please reinstall Jukto.");
         var browser = FindBrowser();
         try { Process.Start("explorer.exe", $"\"{InstallFolder}\""); } catch { }
         if (browser is { } b)
         {
             var page = b.name == "Edge" ? "edge://extensions" : "chrome://extensions";
             try { Process.Start(new ProcessStartInfo(b.exe, page) { UseShellExecute = false }); } catch { }
-            return $"{b.name} is open on its Extensions page, and the Jukto extension folder is open in Explorer.\n\n" +
-                   "1. Turn on \"Developer mode\" (top right).\n" +
-                   "2. Click \"Load unpacked\" and choose the folder \"Jukto Chrome Extension\" — or drag that folder onto the page.\n\n" +
-                   "Then a Jukto tag appears over every video that plays: one click downloads it.";
+            return L("{0} is open on its Extensions page, and the Jukto extension folder is open in Explorer.\n\n1. Turn on \"Developer mode\" (top right).\n2. Click \"Load unpacked\" and choose the folder \"Jukto Chrome Extension\" — or drag that folder onto the page.\n\nThen a Jukto tag appears over every video that plays: one click downloads it.", b.name);
         }
-        return "Chrome isn't installed. The Jukto extension folder is open in Explorer: in any Chromium browser open the Extensions page, " +
-               "turn on Developer mode and choose \"Load unpacked\" with that folder.";
+        return L("Chrome isn't installed. The Jukto extension folder is open in Explorer: in any Chromium browser open the Extensions page, turn on Developer mode and choose \"Load unpacked\" with that folder.");
     }
 }

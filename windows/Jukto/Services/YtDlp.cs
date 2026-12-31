@@ -21,7 +21,7 @@ public static class YtDlp
     public static async Task<VideoMetadata> FetchMetadataAsync(string url, CancellationToken ct)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https"))
-            throw new JuktoException("Only http(s) links are supported.");
+            throw new JuktoException(L("Only http(s) links are supported."));
         var platform = PlatformInfo.Detect(url);
 
         // 0. YouTube: ask as the Vision Pro app only. It lists every size up to 8K, and unlike the usual set needs no
@@ -65,7 +65,7 @@ public static class YtDlp
             catch (JuktoException) { }
         }
         if (PlatformInfo.LooksLikeAuthError(first.Message))
-            throw new JuktoException(first.Message + "\n\nThis video needs a sign-in. Sign in to the site in Firefox, then try again: Jukto uses Firefox's sign-in.");
+            throw new JuktoException(first.Message + "\n\n" + L("This video needs a sign-in. Sign in to the site in Firefox, then try again: Jukto uses Firefox's sign-in."));
         throw first;
     }
 
@@ -93,16 +93,16 @@ public static class YtDlp
         var err = new Lines();
         var code = await WarmYtDlp.RunAsync(args, WarmYtDlp.Role.Analyze, l => { lock (outBuf) outBuf.AppendLine(l); }, err.Add, ct: ct);
         ct.ThrowIfCancellationRequested();
-        if (code != 0) throw new JuktoException(err.LastError ?? $"yt-dlp exited with code {code}");
+        if (code != 0) throw new JuktoException(err.LastError ?? L("yt-dlp exited with code {0}", code));
         string? json;
         lock (outBuf) json = outBuf.ToString().Split('\n').LastOrDefault(l => l.TrimStart().StartsWith("{"));
-        if (json == null) throw new JuktoException("Couldn't read video information.");
+        if (json == null) throw new JuktoException(L("Couldn't read video information."));
         return Parse(Encoding.UTF8.GetBytes(json.Trim()), url, platform);
     }
 
     public static VideoMetadata Parse(byte[] data, string url, Platform platform)
     {
-        var root = JsonNode.Parse(data) as JsonObject ?? throw new JuktoException("Couldn't read video information.");
+        var root = JsonNode.Parse(data) as JsonObject ?? throw new JuktoException(L("Couldn't read video information."));
         var entries = root["entries"] as JsonArray;
         var src = entries?.OfType<JsonObject>().FirstOrDefault() ?? root;
         var formats = src["formats"] as JsonArray;
@@ -110,7 +110,7 @@ public static class YtDlp
         var offer = new MediaOffer(formats, duration);
         var md = new VideoMetadata
         {
-            Title = Str(src["title"]) ?? Str(root["title"]) ?? "Untitled",
+            Title = Str(src["title"]) ?? Str(root["title"]) ?? L("Untitled"),
             Uploader = Str(src["uploader"]) ?? Str(src["channel"]) ?? Str(root["uploader"]),
             Duration = duration,
             Thumbnail = Str(src["thumbnail"]) ?? Str(root["thumbnail"]),
@@ -143,7 +143,7 @@ public static class YtDlp
     {
         var n = (v as JsonArray)?.OfType<JsonObject>().Select(o => Str(o["name"])).FirstOrDefault(s => !string.IsNullOrEmpty(s));
         if (n != null) return n;
-        try { return CultureInfo.GetCultureInfo(code.Replace("-orig", "")).DisplayName; } catch { return code; }
+        return LanguageName(code.Replace("-orig", ""));
     }
 
     private static string? Str(JsonNode? n) { try { return n?.GetValue<string>(); } catch { return null; } }
@@ -224,7 +224,7 @@ public static class YtDlp
                     var bytes = FfmpegBytes(line);
                     var sp = bytes is { } bb ? meter.Update(bb) : null;
                     double? frac = totalLen is > 0 ? Math.Min(0.95, t / totalLen.Value) : null;
-                    onProgress(new ProgressUpdate(frac, sp is { } s ? Format.Bytes(s) + "/s" : "", "", bytes is { } x ? Format.Bytes(x) : ""));
+                    onProgress(new ProgressUpdate(frac, sp is { } s ? Format.Bytes(s) + L("/s") : "", "", bytes is { } x ? Format.Bytes(x) : ""));
                 }
                 else
                 {
@@ -286,19 +286,19 @@ public static class YtDlp
             if (handle.IsCancelled) { RemoveLeftovers(temp, stamp); throw new OperationCanceledException(); }
             if (result.code == 0) RemoveLeftovers(temp, stamp);
             if (o.FilesOnly && result.code == 0 && result.path == null)
-                throw new JuktoException("Nothing was saved: this video has no subtitles or cover in the chosen form.");
+                throw new JuktoException(L("Nothing was saved: this video has no subtitles or cover in the chosen form."));
             if (result.code != 0 || result.path == null || !File.Exists(result.path))
-                throw new JuktoException(result.errors.LastError ?? $"yt-dlp exited with code {result.code}");
+                throw new JuktoException(result.errors.LastError ?? L("yt-dlp exited with code {0}", result.code));
             var file = result.path;
             if (localCut)
             {
-                onProgress(new ProgressUpdate(0, "", "", "", "Trimming"));
+                onProgress(new ProgressUpdate(0, "", "", "", L("Trimming")));
                 file = await Ffmpeg.CutAsync(file, o.ClipStart ?? 0, o.ClipEnd, o.Format, handle,
-                                             f => onProgress(new ProgressUpdate(f, "", "", "", "Trimming")));
+                                             f => onProgress(new ProgressUpdate(f, "", "", "", L("Trimming"))));
             }
             if (o.TargetSizeMb is > 0 and var mb && !o.ExtrasOnly)
             {
-                var phase = $"Compressing to {mb} MB";
+                var phase = L("Compressing to {0} MB", mb);
                 onProgress(new ProgressUpdate(0, "", "", "", phase));
                 file = await Ffmpeg.CompressAsync(file, o.Format, mb, handle, f => onProgress(new ProgressUpdate(f, "", "", "", phase)));
             }
@@ -532,7 +532,7 @@ public static class YtDlp
         var eta = D(p[5]);
         if (eta == null && total is { } t && downloaded is { } d && speed is > 0 && t > d) eta = (t - d) / speed.Value;
         double? frac = downloaded is { } dd && total is > 0 ? Math.Min(0.99, dd / total.Value) : null;
-        return new ProgressUpdate(frac, speed is { } s ? Format.Bytes(s) + "/s" : "", eta is { } e ? Format.Timecode(e) : "",
+        return new ProgressUpdate(frac, speed is { } s ? Format.Bytes(s) + L("/s") : "", eta is { } e ? Format.Timecode(e) : "",
                                   downloaded is { } x ? Format.Bytes(x) : "");
     }
 

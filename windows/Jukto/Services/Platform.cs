@@ -26,7 +26,7 @@ public static class PlatformInfo
         Platform.TikTok => "TikTok",
         Platform.Reddit => "Reddit",
         Platform.Vimeo => "Vimeo",
-        _ => "Web",
+        _ => L("Web"),
     };
 
     /// Pill colour (the Mac app's palette: coral, rosewood, lavender, bronze).

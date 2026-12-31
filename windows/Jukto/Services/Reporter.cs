@@ -67,13 +67,13 @@ public static class Reporter
 
     public static async Task SendAsync(ProblemReport r)
     {
-        var url = await EndpointAsync() ?? throw new JuktoException("Reports can't be sent right now. Use “Open on GitHub” or “Save to File”.");
+        var url = await EndpointAsync() ?? throw new JuktoException(L("Reports can't be sent right now. Use “Open on GitHub” or “Save to File”."));
         using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(r) };
         req.Headers.UserAgent.ParseAdd(AppInfo.UserAgent);
         using var resp = await Http.SendAsync(req);
         var body = await resp.Content.ReadAsStringAsync();
         if (!resp.IsSuccessStatusCode || !body.Replace(" ", "").Contains("\"ok\":true"))
-            throw new JuktoException($"The report server answered {(int)resp.StatusCode}. Try again later or use “Open on GitHub”.");
+            throw new JuktoException(L("The report server answered {0}. Try again later or use “Open on GitHub”.", (int)resp.StatusCode));
     }
 
     public static string GitHubIssueUrl(ProblemReport r)

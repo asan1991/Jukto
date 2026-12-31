@@ -99,15 +99,15 @@ public partial class MainWindow
 
         (QualityName.Text, QualityNote.Text) = _kind switch
         {
-            SaveKind.Video => (Choice?.Label ?? (_wish is { } w ? Format.HeightName(w) : "Best quality"), _container.ToString().ToUpperInvariant()),
-            SaveKind.Audio => _original ? ("Original", "sound track") : ("MP3", ""),
-            _ => (string.Join(" + ", new[] { _subs != SubtitleMode.Off ? "Subtitles" : null, _cover != CoverMode.Off ? "Cover" : null }.Where(x => x != null)) is { Length: > 0 } t ? t : "Nothing chosen", ""),
+            SaveKind.Video => (Choice?.Label ?? (_wish is { } w ? Format.HeightName(w) : L("Best quality")), _container.ToString().ToUpperInvariant()),
+            SaveKind.Audio => _original ? (L("Original"), L("sound track")) : ("MP3", ""),
+            _ => (string.Join(" + ", new[] { _subs != SubtitleMode.Off ? L("Subtitles") : null, _cover != CoverMode.Off ? L("Cover") : null }.Where(x => x != null)) is { Length: > 0 } t ? t : L("Nothing chosen"), ""),
         };
 
         TrimButton.Visibility = CanTrim ? Visibility.Visible : Visibility.Collapsed;
         TrimButton.Tag = Trimming ? "on" : null;
-        TrimButton.ToolTip = Trimming ? "Save the whole video" : "Save only a part of the video";
-        TrimText.Text = Trimming ? Format.Timecode(_clipEnd - _clipStart) : "Trim";
+        TrimButton.ToolTip = Trimming ? L("Save the whole video") : L("Save only a part of the video");
+        TrimText.Text = Trimming ? Format.Timecode(_clipEnd - _clipStart) : L("Trim");
         TrimText.FontFamily = (FontFamily)FindResource(Trimming ? "MonoFont" : "UiFont");
 
         MoreButton.Visibility = _kind == SaveKind.Extras ? Visibility.Collapsed : Visibility.Visible;
@@ -117,7 +117,7 @@ public partial class MainWindow
 
         DownloadSize.Text = DownloadSizeText() ?? "";
         DownloadButton.IsEnabled = _metadata != null && !(_kind == SaveKind.Extras && _subs == SubtitleMode.Off && _cover == CoverMode.Off);
-        DownloadButton.ToolTip = "Save to " + FolderText.Text;
+        DownloadButton.ToolTip = L("Save to {0}", FolderText.Text);
         FitBar();
         if (QualityPopup.IsOpen) BuildQuality();
         if (MorePopup.IsOpen) BuildMore();
@@ -176,7 +176,7 @@ public partial class MainWindow
     /// The figure on the Download button.
     private string? DownloadSizeText()
     {
-        if (_limit is { } mb && !ExtrasOnly) return mb + " MB";
+        if (_limit is { } mb && !ExtrasOnly) return mb + " " + L("MB");
         return _kind switch
         {
             SaveKind.Video => Choice is { } c ? VideoSize(c) : null,
@@ -250,16 +250,16 @@ public partial class MainWindow
         QualityPanel.Width = 340;
         if (_kind == SaveKind.Audio)
         {
-            QualityRow("MP3", "plays anywhere", SoundSize(false), !_original, () => _original = false);
-            QualityRow("Original", "as the site has it", SoundSize(true), _original, () => _original = true);
+            QualityRow("MP3", L("plays anywhere"), SoundSize(false), !_original, () => _original = false);
+            QualityRow(L("Original"), L("as the site has it"), SoundSize(true), _original, () => _original = true);
         }
         else if (Offer.Choices.Count == 0)
         {
             // The page doesn't say which sizes it has.
             var max = _metadata?.MaxHeight ?? 1080;
-            QualityRow("Best", "the largest there is", null, _wish == null, () => _wish = null);
+            QualityRow(L("Best"), L("the largest there is"), null, _wish == null, () => _wish = null);
             foreach (var h in new[] { 4320, 2160, 1440, 1080, 720, 480, 360 }.Where(h => h <= max))
-                QualityRow(Format.HeightName(h), "at most", null, _wish == h, () => _wish = h);
+                QualityRow(Format.HeightName(h), L("at most"), null, _wish == h, () => _wish = h);
         }
         else
         {
@@ -267,7 +267,7 @@ public partial class MainWindow
             {
                 var e = Offer.Estimate(c, _container);
                 var note = e == null || e.Codec == Codec.Other ? _container.ToString().ToUpperInvariant() : MediaStream.Name(e.Codec);
-                if (e?.Fps > 30) note += $", {e.Fps} fps";
+                if (e?.Fps > 30) note += ", " + L("{0} fps", e.Fps);
                 QualityRow(c.Label, note, VideoSize(c), c == Choice, () => _wish = c == Offer.Choices[0] ? null : c.Size);
             }
         }
@@ -323,7 +323,7 @@ public partial class MainWindow
         WrapPanel Row(string title)
         {
             var label = Ui.Text(title, 13, FontWeights.Medium, "TextSecondary", wrap: false);
-            label.Width = 92; label.VerticalAlignment = VerticalAlignment.Top; label.Margin = new Thickness(0, 7, 0, 0);
+            label.Width = Loc.Shared.Language == "en" ? 92 : 112; label.VerticalAlignment = VerticalAlignment.Top; label.Margin = new Thickness(0, 7, 0, 0);
             var items = new WrapPanel { MaxWidth = 430 };
             panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6), Children = { label, items } });
             return items;
@@ -342,7 +342,7 @@ public partial class MainWindow
             switch (part)
             {
                 case "container":
-                    var f = Row("Format");
+                    var f = Row(L("Format"));
                     foreach (var c in new[] { OutputFormat.Mp4, OutputFormat.Webm })
                         Pill(f, "container", c.ToString().ToUpperInvariant(), _container == c, () =>
                         {
@@ -354,47 +354,47 @@ public partial class MainWindow
                     if (tracks.Count == 0)
                     {
                         if (_kind != SaveKind.Extras) break;
-                        var none = Ui.Text("This video has none", 13, FontWeights.Medium, "TextSecondary");
+                        var none = Ui.Text(L("This video has none"), 13, FontWeights.Medium, "TextSecondary");
                         none.Margin = new Thickness(0, 7, 0, 8);
-                        Row("Subtitles").Children.Add(none);
+                        Row(L("Subtitles")).Children.Add(none);
                         break;
                     }
-                    var s = Row("Subtitles");
-                    Pill(s, "subs", "Off", _subs == SubtitleMode.Off, () => _subs = SubtitleMode.Off);
-                    if (_kind != SaveKind.Extras) Pill(s, "subs", "Inside the video", _subs == SubtitleMode.Embed, () => _subs = SubtitleMode.Embed);
-                    Pill(s, "subs", "SRT file", _subs == SubtitleMode.Srt, () => _subs = SubtitleMode.Srt);
-                    Pill(s, "subs", "VTT file", _subs == SubtitleMode.Vtt, () => _subs = SubtitleMode.Vtt);
+                    var s = Row(L("Subtitles"));
+                    Pill(s, "subs", L("Off"), _subs == SubtitleMode.Off, () => _subs = SubtitleMode.Off);
+                    if (_kind != SaveKind.Extras) Pill(s, "subs", L("Inside the video"), _subs == SubtitleMode.Embed, () => _subs = SubtitleMode.Embed);
+                    Pill(s, "subs", L("SRT file"), _subs == SubtitleMode.Srt, () => _subs = SubtitleMode.Srt);
+                    Pill(s, "subs", L("VTT file"), _subs == SubtitleMode.Vtt, () => _subs = SubtitleMode.Vtt);
                     if (_subs != SubtitleMode.Off)
-                        Row("").Children.Add(Menu("Subtitle language", tracks.Select(t => ((object)t, t.ToString() ?? t.Code)), _track, v => Set(() => _track = (SubtitleTrack)v, "Subtitle language")));
+                        Row("").Children.Add(Menu(L("Subtitle language"), tracks.Select(t => ((object)t, t.ToString() ?? t.Code)), _track, v => Set(() => _track = (SubtitleTrack)v, L("Subtitle language"))));
                     break;
                 case "language":
                     var languages = _metadata?.AudioLanguages ?? new List<string>();
                     if (languages.Count < 2) break;
-                    var l = Row("Language");
-                    Pill(l, "sound", "Default", _audioTrack == null, () => _audioTrack = null);
-                    if (_kind == SaveKind.Video) Pill(l, "sound", "All of them", _audioTrack == "*", () => _audioTrack = "*");
-                    l.Children.Add(Menu("Sound language", languages.Select(c => ((object)c, LanguageName(c))), _audioTrack is null or "*" ? null : _audioTrack, v => Set(() => _audioTrack = (string)v, "Sound language")));
+                    var l = Row(L("Language"));
+                    Pill(l, "sound", L("Default"), _audioTrack == null, () => _audioTrack = null);
+                    if (_kind == SaveKind.Video) Pill(l, "sound", L("All of them"), _audioTrack == "*", () => _audioTrack = "*");
+                    l.Children.Add(Menu(L("Sound language"), languages.Select(c => ((object)c, LanguageName(c))), _audioTrack is null or "*" ? null : _audioTrack, v => Set(() => _audioTrack = (string)v, L("Sound language"))));
                     break;
                 case "cover":
-                    var a = Row("Cover");
-                    Pill(a, "cover", "Off", _cover == CoverMode.Off, () => _cover = CoverMode.Off);
-                    Pill(a, "cover", "JPG file", _cover == CoverMode.File || (_cover == CoverMode.Embed && ExtrasOnly), () => _cover = CoverMode.File);
+                    var a = Row(L("Cover"));
+                    Pill(a, "cover", L("Off"), _cover == CoverMode.Off, () => _cover = CoverMode.Off);
+                    Pill(a, "cover", L("JPG file"), _cover == CoverMode.File || (_cover == CoverMode.Embed && ExtrasOnly), () => _cover = CoverMode.File);
                     if (!ExtrasOnly && !(_kind == SaveKind.Video && _container == OutputFormat.Webm))
-                        Pill(a, "cover", "Inside the file", _cover == CoverMode.Embed, () => _cover = CoverMode.Embed);
+                        Pill(a, "cover", L("Inside the file"), _cover == CoverMode.Embed, () => _cover = CoverMode.Embed);
                     break;
                 case "limit":
-                    var m = Row("Size limit");
-                    Pill(m, "limit", "None", _limit == null, () => _limit = null);
-                    Pill(m, "limit", "Fit into…", _limit != null, () => _limit ??= 25);
+                    var m = Row(L("Size limit"));
+                    Pill(m, "limit", L("None"), _limit == null, () => _limit = null);
+                    Pill(m, "limit", L("Fit into…"), _limit != null, () => _limit ??= 25);
                     if (_limit is { } mb)
                     {
                         var box = new TextBox { Style = (Style)FindResource("Field"), Text = mb.ToString(CultureInfo.InvariantCulture), Width = 66, Height = 34, Padding = new Thickness(8, 4, 8, 4), FontSize = 13,
                                                 TextAlignment = TextAlignment.Right, MaxLength = 5, FontFamily = (FontFamily)FindResource("MonoFont"), Tag = "limit box", Margin = new Thickness(0, 0, 6, 6) };
-                        System.Windows.Automation.AutomationProperties.SetName(box, "Megabytes at most");
+                        System.Windows.Automation.AutomationProperties.SetName(box, L("Megabytes at most"));
                         // applied as it is typed; the line below the picture follows, this panel stays as it is
                         box.TextChanged += (_, _) => { if (int.TryParse(box.Text, out var v) && v > 0) { _limit = v; DownloadSize.Text = DownloadSizeText() ?? ""; FitBar(); } };
                         m.Children.Add(box);
-                        var unit = Ui.Text("MB", 13, brush: "TextSecondary"); unit.Margin = new Thickness(0, 7, 0, 0);
+                        var unit = Ui.Text(L("MB"), 13, brush: "TextSecondary"); unit.Margin = new Thickness(0, 7, 0, 0);
                         m.Children.Add(unit);
                     }
                     break;
@@ -412,12 +412,6 @@ public partial class MainWindow
         c.SelectedItem = lines.FirstOrDefault(l => Equals(l.Value, chosen));
         c.SelectionChanged += (_, _) => { if (c.SelectedItem is Line l) pick(l.Value); };
         return c;
-    }
-
-    private static string LanguageName(string code)
-    {
-        try { return CultureInfo.GetCultureInfo(code).EnglishName is { Length: > 0 } n && !n.StartsWith("Unknown") ? n : code; }
-        catch { return code; }
     }
 
     // MARK: which part
@@ -500,14 +494,14 @@ public partial class MainWindow
         if (ClipEndBox.IsKeyboardFocused) CommitClipBox(ClipEndBox);
         var dir = Settings.Current.SaveDirectory;
         try { System.IO.Directory.CreateDirectory(dir); }
-        catch { Say("The save folder can't be used. Choose another one below."); return; }
+        catch { Say(L("The save folder can't be used. Choose another one below.")); return; }
         DownloadManager.Shared.Enqueue(_metadata, CurrentOptions(), dir);
         _justAdded = true;
-        (DownloadIcon.Text, DownloadText.Text) = ("\uE73E", "Added");
+        (DownloadIcon.Text, DownloadText.Text) = ("\uE73E", L("Added"));
         FitBar();
         await Task.Delay(1400);
         _justAdded = false;
-        (DownloadIcon.Text, DownloadText.Text) = ("\uE896", "Download");
+        (DownloadIcon.Text, DownloadText.Text) = ("\uE896", L("Download"));
         FitBar();
     }
 }

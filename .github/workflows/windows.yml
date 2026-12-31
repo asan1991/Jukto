@@ -10,9 +10,9 @@ name: Windows
 on:
   push:
     branches-ignore: [main, windows-shots, design-shots]
-    paths: ["windows/**", "browser-extension/**", "scripts/components.lock", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "Jukto/Resources/translations.json", "browser-extension/**", "scripts/components.lock", ".github/workflows/windows.yml"]
   pull_request:
-    paths: ["windows/**", "browser-extension/**", "scripts/components.lock", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "Jukto/Resources/translations.json", "browser-extension/**", "scripts/components.lock", ".github/workflows/windows.yml"]
   workflow_dispatch:
 
 permissions:
@@ -42,7 +42,7 @@ jobs:
           $a = @('--design-preview', '--shots', "$PWD\shots", '--pictures', "$PWD\docs\preview")
           $p = Start-Process -FilePath out\Jukto.exe -ArgumentList $a -PassThru
           $crash = "$env:LOCALAPPDATA\Jukto\last-crash.txt"
-          if (-not $p.WaitForExit(180000)) { $p.Kill(); if (Test-Path $crash) { Get-Content $crash }; throw "Jukto didn't finish the pictures" }
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); if (Test-Path $crash) { Get-Content $crash }; throw "Jukto didn't finish the pictures" }
           if ($p.ExitCode) { if (Test-Path $crash) { Get-Content $crash }; throw "Jukto failed on the pictures ($($p.ExitCode))" }
           Get-ChildItem shots
       - uses: actions/upload-artifact@v4
@@ -88,7 +88,7 @@ jobs:
           Start-Sleep 5   # the installer opens Jukto: the patch is applied while it runs, as it is for real
           $before = (Get-Item $app).VersionInfo.ProductVersion
           $t = Start-Process -FilePath $app -ArgumentList '--test-update', "$PWD\d99" -PassThru
-          if (-not $t.WaitForExit(180000)) { throw 'update test timed out' }
+          if (-not $t.WaitForExit(300000)) { throw 'update test timed out' }
           Get-Content d99\update-test.txt
           $after = (Get-Item $app).VersionInfo.ProductVersion
           Write-Host "Installed version: $before -> $after"

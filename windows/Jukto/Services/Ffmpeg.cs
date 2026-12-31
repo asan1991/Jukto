@@ -90,7 +90,7 @@ public static class Ffmpeg
             }
             TryDelete(tmp);
         }
-        throw new JuktoException("Couldn't trim the video: " + (errors.LastError ?? "ffmpeg failed"));
+        throw new JuktoException(L("Couldn't trim the video: {0}", errors.LastError ?? L("ffmpeg failed")));
     }
 
     /// Makes the file fit into `targetMb` megabytes (the same as FFmpegService.compress in the Mac app). A file that
@@ -121,7 +121,7 @@ public static class Ffmpeg
                 onProgress(Math.Clamp(us / 1_000_000 / length, 0, 0.99));
         }, errors.Add, handle, lowPriority: true);
         if (handle.IsCancelled) { TryDelete(tmp); throw new OperationCanceledException(); }
-        if (code != 0) { TryDelete(tmp); throw new JuktoException("Couldn't compress the file: " + (errors.LastError ?? $"ffmpeg exited with code {code}")); }
+        if (code != 0) { TryDelete(tmp); throw new JuktoException(L("Couldn't compress the file: {0}", errors.LastError ?? L("ffmpeg exited with code {0}", code))); }
         File.Move(tmp, input, overwrite: true);
         return input;
     }

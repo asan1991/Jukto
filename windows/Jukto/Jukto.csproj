@@ -37,6 +37,8 @@
     <Resource Include="..\..\Jukto\Assets.xcassets\USDTQR.imageset\USDT.jpg" Link="Assets\USDT.jpg" />
     <Resource Include="..\..\Jukto\Assets.xcassets\AppIcon.appiconset\icon_128x128@2x.png" Link="Assets\Logo.png" />
     <Resource Include="Assets\Jukto.ico" />
+    <!-- The Russian and Kyrgyz texts (Services/Loc.cs). -->
+    <EmbeddedResource Include="..\..\Jukto\Resources\translations.json" LogicalName="translations.json" Link="Assets\translations.json" />
   </ItemGroup>
 
 </Project>

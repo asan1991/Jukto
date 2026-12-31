@@ -74,7 +74,7 @@ public static class Ui
 public static class Dialog
 {
     public static bool Ask(Window? owner, string title, string message, string yes, string no) => Show(owner, title, message, yes, no);
-    public static void Info(Window? owner, string title, string message) => Show(owner, title, message, "OK", null);
+    public static void Info(Window? owner, string title, string message) => Show(owner, title, message, L("OK"), null);
 
     private static bool Show(Window? owner, string title, string message, string yes, string? no)
     {
