@@ -40,6 +40,7 @@
 - **Capture browser** for sites yt-dlp can't read on its own. DRM-protected streams are detected and refused.
 - **Chrome extension.** A Jukto tag above any video or audio that plays in Chrome, on any site (also players inside web components, and posts in Instagram, X, Facebook, TikTok, Reddit or BBC feeds): download in max quality, MP3, or open Jukto with every option. Clicks go straight to the running Jukto (no "Open Jukto?" prompt, no new window), and Jukto starts reading the page as soon as the pointer is on the tag. See [browser-extension](browser-extension/README.md).
 - **Menu-bar status** with progress, a completion sound and a notification.
+- **Three languages.** English, Russian and Kyrgyz: the switch is at the bottom of the window and in Settings.
 - **Two themes.** Dark and Light, in Settings → Appearance, plus a day/night switch in the window corner.
 - **Pages without a particular video** open in the page browser straight away, so you can pick the video.
 - **Report a Problem.** If Jukto ever quits unexpectedly, it offers to send the crash report to the developer, with an optional comment (also in Help → Report a Problem…, About Jukto and Settings). Your user name and home folder are removed from it.
@@ -74,7 +75,7 @@ Not sure which Mac you have? Apple menu → **About This Mac**: "Chip: Apple M�
 
 ## Updates
 
-- **Jukto itself:** click its version (**Jukto 1.8.0**) at the bottom of the window (or **About Jukto → Check for Updates**). If this repository's [Releases](../../releases) page has a newer version, press **Update**: usually only a small update is downloaded, without the unchanged yt-dlp, ffmpeg and deno. It is checked against the release's SHA-256 and its signature, and replaces Jukto by itself — press **Restart Now**, or it installs when you quit Jukto. Nothing to drag. (If Jukto runs from a place it can't write to, the disk image opens instead.)
+- **Jukto itself:** click its version (**Jukto 1.9.0**) at the bottom of the window (or **About Jukto → Check for Updates**). If this repository's [Releases](../../releases) page has a newer version, press **Update**: usually only a small update is downloaded, without the unchanged yt-dlp, ffmpeg and deno. It is checked against the release's SHA-256 and its signature, and replaces Jukto by itself — press **Restart Now**, or it installs when you quit Jukto. Nothing to drag. (If Jukto runs from a place it can't write to, the disk image opens instead.)
 - **In the background (off by default):** turn it on in **Settings → Updates**. Jukto then looks for a new version after it starts and twice a day.
 - **yt-dlp / ffmpeg** (sites change often): click **yt-dlp** in the footer or use **Settings → Check for Updates**. Downloads go over HTTPS, are verified against the publisher's SHA-256 and self-tested before use.
 
