@@ -100,7 +100,7 @@
                                TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="34" Visibility="Collapsed"/>
                 </Grid>
                 <TextBlock x:Name="Info" Grid.Column="3" Grid.RowSpan="2" Text="{Binding StatusText}" FontFamily="{DynamicResource MonoFont}" FontSize="12.5"
-                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" Width="226" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
+                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" Width="264" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
                 <!-- the same width in every row, so the bars line up -->
                 <Grid x:Name="Actions" Grid.Column="4" Grid.RowSpan="2" Width="108" Margin="8,0,-10,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">

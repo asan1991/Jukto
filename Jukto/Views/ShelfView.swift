@@ -99,7 +99,7 @@ private struct ShelfRow<Middle: View, Actions: View>: View {
             } else {
                 name.frame(minWidth: 160, idealWidth: 300, maxWidth: 300, alignment: .leading)
                 middle().frame(maxWidth: .infinity)
-                details.minimumScaleFactor(0.85).frame(width: 226, alignment: .trailing)
+                details.minimumScaleFactor(0.85).frame(width: 264, alignment: .trailing)
             }
             // the same width in every row, so the bars line up
             HStack(spacing: 0) { actions(hovering) }.frame(width: narrow ? 68 : 102, alignment: .trailing)
