@@ -21,6 +21,9 @@
 <p align="center">
   <img src="docs/screenshots/dark.png" width="49%" alt="Jukto, dark theme">
   <img src="docs/screenshots/light.png" width="49%" alt="Jukto, light theme">
+  <br>
+  <img src="docs/screenshots/russian.png" width="49%" alt="Jukto in Russian">
+  <img src="docs/screenshots/kyrgyz.png" width="49%" alt="Jukto in Kyrgyz">
 </p>
 
 ---

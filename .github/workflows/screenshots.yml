@@ -3,7 +3,7 @@ name: Screenshots
 # Design branches: build Jukto and photograph its window in every state, dark and light (no network, sample video from docs/preview).
 on:
   push:
-    branches: ["design-*", "claude/project-thread-fn2nz6"]
+    branches: ["design-*"]
   workflow_dispatch:
 
 permissions:
