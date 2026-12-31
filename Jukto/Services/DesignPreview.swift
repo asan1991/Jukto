@@ -5,7 +5,8 @@ import AppKit
 /// JUKTO_PREVIEW (docs/preview in the repository); they are not part of the app.
 @MainActor
 enum DesignPreview {
-    /// main, trim, quality, more, audio, extras, history, reading, error, empty, tall
+    /// main, trim, quality, more, audio, extras, history, reading, error, empty, tall, settings,
+    /// switch (the language changes while the window is open)
     static let scene: String? = {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-JuktoDesignPreview") else { return nil }
@@ -70,6 +71,7 @@ enum DesignPreview {
         main.urlText = page.absoluteString
         if let hd = md.offer.choices.first(where: { $0.size == 1080 }) { main.pick(hd) }
         if scene == "audio" { main.kind = .audio }
+        if scene == "switch" { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { Localization.shared.choose(.kyrgyz) } }
         if scene == "extras" { main.kind = .extras }
         if ["main", "trim", "quality", "tall"].contains(scene) {
             main.toggleTrim()
@@ -88,7 +90,7 @@ enum DesignPreview {
         let saved = row("Morning wave, slow motion", "surf.jpg", .p1080)
         saved.status = .completed; saved.savedBytes = 86e6; saved.outputURL = URL(fileURLWithPath: "/tmp/Morning wave.mp4")
         let running = row("Night drive through the city", "city.jpg", .p2160)
-        running.progress = 0.62; running.speed = "18.4 MB/s"; running.eta = "0:07"
+        running.progress = 0.62; running.speed = speedText(18.4e6); running.eta = "0:07"
         if state.downloads.history.entries.isEmpty {
             for (i, (title, file)) in [("Morning wave, slow motion", "surf.jpg"), ("Issyk-Kul at dawn, 8K drone film", "lake.jpg"),
                                        ("Night drive through the city", "city.jpg")].enumerated().reversed() {

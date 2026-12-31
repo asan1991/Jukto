@@ -24,6 +24,7 @@ public partial class MainWindow
         ToolText.Text = "yt-dlp 2026.12.12";
         if (Argument("--shots") is not { } folder) { await Scene("main"); return; }
         Directory.CreateDirectory(folder);
+        Loc.Choose("en");
         Frame.IsHitTestVisible = false;    // the runner's mouse pointer must not leave a button in its hover look
         foreach (var theme in new[] { "dark", "light" })
         {
@@ -38,6 +39,34 @@ public partial class MainWindow
         await Shoot("main", 540, 700, Path.Combine(folder, "windows-narrow-dark.png"));
         await Shoot("empty", 540, 480, Path.Combine(folder, "windows-small-dark.png"));
         await Shoot("main", 1600, 1000, Path.Combine(folder, "windows-large-dark.png"));
+        // The other languages, changed while the window is open.
+        foreach (var code in new[] { "ru", "ky" })
+        {
+            Loc.Choose(code);
+            foreach (var scene in new[] { "main", "quality", "more", "extras", "history", "error", "empty" })
+                await Shoot(scene, 1000, 720, Path.Combine(folder, $"windows-{code}-{scene}-dark.png"));
+            await Shoot("main", 540, 700, Path.Combine(folder, $"windows-{code}-narrow-dark.png"));
+            await Shoot("main", 770, 720, Path.Combine(folder, $"windows-{code}-middle-dark.png"));
+        }
+        var settings = new Views.SettingsWindow();
+        settings.Show();
+        foreach (var l in Loc.All)
+        {
+            Loc.Choose(l.Code);
+            await Task.Delay(700);
+            settings.UpdateLayout();
+            if (settings.Content is not System.Windows.Controls.ScrollViewer { Content: FrameworkElement all }) continue;
+            var back = new DrawingVisual();
+            using (var dc = back.RenderOpen()) dc.DrawRectangle((Brush)FindResource("WindowBg"), null, new Rect(0, 0, all.ActualWidth + 40, all.ActualHeight + 40));
+            var shot = new RenderTargetBitmap((int)(all.ActualWidth + 40) * 2, (int)(all.ActualHeight + 40) * 2, 192, 192, PixelFormats.Pbgra32);
+            shot.Render(back);
+            shot.Render(all);
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(shot));
+            using var fs = File.Create(Path.Combine(folder, $"windows-settings-{l.Code}.png"));
+            enc.Save(fs);
+        }
+        settings.Close();
         Application.Current.Shutdown();
     }
 
@@ -96,7 +125,7 @@ public partial class MainWindow
         saved.SavedBytes = 86_000_000; saved.FilePath = @"C:\Users\you\Downloads\Morning wave.mp4"; saved.State = DownloadState.Done; saved.Progress = 1;
         var running = Row("Night drive through the city", "city.jpg");
         running.State = DownloadState.Downloading;
-        running.Apply(new ProgressUpdate(0.62, "18.4 MB/s", "0:07", "212.6 MB"));
+        running.Apply(new ProgressUpdate(0.62, Format.Bytes(18.4e6) + L("/s"), "0:07", Format.Bytes(212.6e6)));
         DownloadManager.Shared.Items.Add(running);
         DownloadManager.Shared.Items.Add(saved);
         var i = 0;

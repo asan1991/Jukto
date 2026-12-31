@@ -2,7 +2,7 @@
 
 A native Windows 10/11 (64-bit) app: C# / WPF on .NET 10, self-contained (nothing else to install).
 It shares the Mac app's choices of yt-dlp arguments (`Services/YtDlp.cs` ↔ `Jukto/Services/YTDLPService.swift`),
-its fonts, logo and QR codes, the problem-report collector and the `jukto://` links of the Chrome extension.
+its fonts, logo, QR codes and translations (`Jukto/Resources/translations.json`: the key is the English text in the code), the problem-report collector and the `jukto://` links of the Chrome extension.
 
 | Folder | What |
 | --- | --- |

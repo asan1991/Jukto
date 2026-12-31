@@ -63,7 +63,7 @@ enum ComponentStore {
         try fm.moveItem(at: staged, to: dest)
         guard KeychainStore.set(Data(hash.utf8), account: account(name)) else {
             remove(name)
-            throw JuktoError.message("Couldn't store the integrity record in your Keychain.")
+            throw JuktoError.message(L("Couldn't store the integrity record in your Keychain."))
         }
         cache.set(name, nil)
     }

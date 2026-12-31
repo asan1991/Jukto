@@ -12,7 +12,7 @@ struct MenuBarView: View {
                 Text("Jukto").font(.jukto(15, .semibold))
                 Spacer()
                 Button { MainWindow.show() } label: { Image(systemName: "macwindow") }
-                    .buttonStyle(IconButtonStyle()).help("Open Jukto")
+                    .buttonStyle(IconButtonStyle()).help(L("Open Jukto"))
             }
 
             if let md = vm.metadata { configure(md) } else { input }
@@ -37,23 +37,23 @@ struct MenuBarView: View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "link").foregroundStyle(.secondary)
-                TextField("Paste a video link", text: $vm.urlText).textFieldStyle(.plain).onSubmit { analyze() }
+                TextField(L("Paste a video link"), text: $vm.urlText).textFieldStyle(.plain).onSubmit { analyze() }
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(Capsule(style: .continuous).fill(Color.primary.opacity(0.06)))
 
             HStack {
-                Button { vm.paste(analyze: true) } label: { Label("Paste", systemImage: "doc.on.clipboard") }
+                Button { vm.paste(analyze: true) } label: { Label(L("Paste"), systemImage: "doc.on.clipboard") }
                     .buttonStyle(PillButtonStyle())
                 Spacer()
                 Button { analyze() } label: {
-                    if vm.isAnalyzing { ProgressView().controlSize(.small).frame(width: 52) } else { Text("Analyze") }
+                    if vm.isAnalyzing { ProgressView().controlSize(.small).frame(width: 52) } else { Text(L("Analyze")) }
                 }
                 .buttonStyle(PillButtonStyle(prominent: true))
                 .disabled(vm.urlText.trimmingCharacters(in: .whitespaces).isEmpty || vm.isAnalyzing)
             }
             if let e = vm.errorMessage {
-                Text(e).font(.jukto(11)).foregroundStyle(Color.juktoCoral).frame(maxWidth: .infinity, alignment: .leading)
+                Text(Localization.shared.siteError(e)).font(.jukto(11)).foregroundStyle(Color.juktoCoral).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -85,12 +85,12 @@ struct MenuBarView: View {
             OptionRows(parts: [.kind, .resolution, .container, .language, .subtitles, .cover, .limit], narrow: true)
                 .environmentObject(vm)
             HStack {
-                Button("Back") { vm.reset() }.buttonStyle(PillButtonStyle())
+                Button(L("Back")) { vm.reset() }.buttonStyle(PillButtonStyle())
                 Spacer()
                 Button {
                     downloads.enqueue(md, options: vm.options, directory: vm.saveDirectory)
                     vm.reset()
-                } label: { Label(["Download", vm.downloadSize].compactMap { $0 }.joined(separator: "  "), systemImage: "arrow.down.to.line") }
+                } label: { Label([L("Download"), vm.downloadSize].compactMap { $0 }.joined(separator: "  "), systemImage: "arrow.down.to.line") }
                 .buttonStyle(PillButtonStyle(prominent: true))
                 .keyboardShortcut(.defaultAction)
                 .disabled(vm.options.kind == .extras && !vm.options.hasExtras)
@@ -108,7 +108,7 @@ private struct MiniRow: View {
                 HStack {
                     Text(item.metadata.title).font(.jukto(11)).lineLimit(1)
                     Spacer()
-                    Text(item.status == .queued ? "Queued" : String(format: "%.0f%%", item.progress * 100))
+                    Text(item.status == .queued ? L("Queued") : String(format: "%.0f%%", item.progress * 100))
                         .font(.juktoMono(11)).foregroundStyle(.secondary)
                 }
                 GlassProgressBar(value: item.progress, height: 4)
@@ -121,7 +121,7 @@ private struct MiniRow: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .help("Cancel this download")
+            .help(L("Cancel this download"))
         }
     }
 }

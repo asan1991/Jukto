@@ -34,6 +34,29 @@
             <Setter Property="Margin" Value="14,0,0,0"/>
             <Setter Property="Background" Value="Transparent"/>
         </Style>
+        <Style x:Key="LanguageSegment" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInside}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <local:SmoothBorder x:Name="B" Background="Transparent" CornerRadius="9" Width="28" Height="20">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </local:SmoothBorder>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="B" Property="Background" Value="{DynamicResource Accent}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
             <Setter Property="Width" Value="36"/>
             <Setter Property="Height" Value="36"/>
@@ -52,10 +75,10 @@
             <Grid x:Name="Row" Height="52" Background="Transparent" MouseLeftButtonDown="Row_MouseDown">
                 <Grid.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="Open" Click="RowOpen_Click" IsEnabled="{Binding IsDone}"/>
-                        <MenuItem Header="Show in folder" Click="RowShow_Click" IsEnabled="{Binding IsDone}"/>
-                        <MenuItem Header="Open its page and copy the link" Click="RowPage_Click"/>
-                        <MenuItem Header="Remove from the list" Click="RowRemove_Click"/>
+                        <MenuItem Header="{local:Tr 'Open'}" Click="RowOpen_Click" IsEnabled="{Binding IsDone}"/>
+                        <MenuItem Header="{local:Tr 'Show in folder'}" Click="RowShow_Click" IsEnabled="{Binding IsDone}"/>
+                        <MenuItem Header="{local:Tr 'Open its page and copy the link'}" Click="RowPage_Click"/>
+                        <MenuItem Header="{local:Tr 'Remove from the list'}" Click="RowRemove_Click"/>
                     </ContextMenu>
                 </Grid.ContextMenu>
                 <Grid.ColumnDefinitions>
@@ -77,15 +100,15 @@
                                TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="34" Visibility="Collapsed"/>
                 </Grid>
                 <TextBlock x:Name="Info" Grid.Column="3" Grid.RowSpan="2" Text="{Binding StatusText}" FontFamily="{DynamicResource MonoFont}" FontSize="12.5"
-                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" Width="226" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
+                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" Width="264" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
                 <!-- the same width in every row, so the bars line up -->
                 <Grid x:Name="Actions" Grid.Column="4" Grid.RowSpan="2" Width="108" Margin="8,0,-10,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button x:Name="Page" Style="{StaticResource RowButton}" Content="&#xE71B;" ToolTip="Open its page and copy the link" AutomationProperties.Name="Open its page" Click="RowPage_Click" Visibility="Collapsed"/>
-                    <Button x:Name="Remove" Style="{StaticResource RowButton}" Content="&#xE711;" ToolTip="Remove from the list (the file stays)" AutomationProperties.Name="Remove from the list" Click="RowRemove_Click" Visibility="Collapsed"/>
-                    <Button x:Name="Folder" Style="{StaticResource RowButton}" Content="&#xE838;" ToolTip="Show in folder" AutomationProperties.Name="Show in folder" Click="RowShow_Click" Visibility="Collapsed"/>
-                    <Button x:Name="Retry" Style="{StaticResource RowButton}" Content="&#xE72C;" ToolTip="Try again" AutomationProperties.Name="Try again" Click="RowRetry_Click" Visibility="Collapsed"/>
-                    <Button x:Name="Cancel" Style="{StaticResource RowButton}" Content="&#xE711;" ToolTip="Cancel" AutomationProperties.Name="Cancel" Click="RowCancel_Click" Visibility="Collapsed"/>
+                    <Button x:Name="Page" Style="{StaticResource RowButton}" Content="&#xE71B;" ToolTip="{local:Tr 'Open its page and copy the link'}" AutomationProperties.Name="{local:Tr 'Open its page'}" Click="RowPage_Click" Visibility="Collapsed"/>
+                    <Button x:Name="Remove" Style="{StaticResource RowButton}" Content="&#xE711;" ToolTip="{local:Tr 'Remove from the list (the file stays)'}" AutomationProperties.Name="{local:Tr 'Remove from the list'}" Click="RowRemove_Click" Visibility="Collapsed"/>
+                    <Button x:Name="Folder" Style="{StaticResource RowButton}" Content="&#xE838;" ToolTip="{local:Tr 'Show in folder'}" AutomationProperties.Name="{local:Tr 'Show in folder'}" Click="RowShow_Click" Visibility="Collapsed"/>
+                    <Button x:Name="Retry" Style="{StaticResource RowButton}" Content="&#xE72C;" ToolTip="{local:Tr 'Try again'}" AutomationProperties.Name="{local:Tr 'Try again'}" Click="RowRetry_Click" Visibility="Collapsed"/>
+                    <Button x:Name="Cancel" Style="{StaticResource RowButton}" Content="&#xE711;" ToolTip="{local:Tr 'Cancel'}" AutomationProperties.Name="{local:Tr 'Cancel'}" Click="RowCancel_Click" Visibility="Collapsed"/>
                 </StackPanel>
                 </Grid>
             </Grid>
@@ -148,13 +171,13 @@
                 <TextBlock x:Name="Middle" Grid.Column="2" Grid.RowSpan="2" Text="{Binding Details, Mode=OneWay}" FontSize="12.5" FontWeight="Medium"
                            Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                 <TextBlock x:Name="Info" Grid.Column="3" Grid.RowSpan="2" Text="{Binding When, Mode=OneWay}" FontSize="12.5" FontWeight="Medium"
-                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" Width="226" TextAlignment="Right"/>
+                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" Width="180" TextAlignment="Right"/>
                 <!-- the same width in every row, so the bars line up -->
                 <Grid x:Name="Actions" Grid.Column="4" Grid.RowSpan="2" Width="108" Margin="8,0,-10,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button x:Name="Page" Style="{StaticResource RowButton}" Content="&#xE71B;" ToolTip="Open its page and copy the link" AutomationProperties.Name="Open its page" Click="HistoryPage_Click" Opacity="0"/>
-                    <Button x:Name="Remove" Opacity="0" Style="{StaticResource RowButton}" Content="&#xE711;" ToolTip="Remove from the history (the file stays)" AutomationProperties.Name="Remove from the history" Click="HistoryRemove_Click"/>
-                    <Button x:Name="Folder" Style="{StaticResource RowButton}" Content="&#xE838;" ToolTip="Show in folder" AutomationProperties.Name="Show in folder" Click="HistoryShow_Click"/>
+                    <Button x:Name="Page" Style="{StaticResource RowButton}" Content="&#xE71B;" ToolTip="{local:Tr 'Open its page and copy the link'}" AutomationProperties.Name="{local:Tr 'Open its page'}" Click="HistoryPage_Click" Opacity="0"/>
+                    <Button x:Name="Remove" Opacity="0" Style="{StaticResource RowButton}" Content="&#xE711;" ToolTip="{local:Tr 'Remove from the history (the file stays)'}" AutomationProperties.Name="{local:Tr 'Remove from the history'}" Click="HistoryRemove_Click"/>
+                    <Button x:Name="Folder" Style="{StaticResource RowButton}" Content="&#xE838;" ToolTip="{local:Tr 'Show in folder'}" AutomationProperties.Name="{local:Tr 'Show in folder'}" Click="HistoryShow_Click"/>
                 </StackPanel>
                 </Grid>
             </Grid>
@@ -220,13 +243,13 @@
             <Grid x:Name="EmptyLayer">
                 <Path x:Name="Viewfinder" Stroke="{DynamicResource TextSecondary}" StrokeThickness="2" Opacity="0.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False"/>
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="36,68,36,0">
-                    <TextBlock x:Name="EmptyTitle" Text="Paste a link to a video" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center"/>
-                    <TextBlock Text="YouTube, Instagram, TikTok, X, Reddit and hundreds of other sites. You can also drop the link here." FontSize="14" FontWeight="Medium"
+                    <TextBlock x:Name="EmptyTitle" Text="{local:Tr 'Paste a link to a video'}" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center"/>
+                    <TextBlock Text="{local:Tr 'YouTube, Instagram, TikTok, X, Reddit and hundreds of other sites. You can also drop the link here.'}" FontSize="14" FontWeight="Medium"
                                Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="400" Margin="0,10,0,0" LineHeight="21"/>
                     <Button Style="{StaticResource BarButton}" Tag="main" HorizontalAlignment="Center" Margin="0,24,0,0" Click="Paste_Click">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE77F;" FontSize="16" Margin="0,0,10,0"/>
-                            <TextBlock Text="Paste"/>
+                            <TextBlock Text="{local:Tr 'Paste'}"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -240,7 +263,7 @@
                     <TextBlock x:Name="FactsText" FontSize="14" FontWeight="Medium" Opacity="0.85" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
                 <Button x:Name="PlayButton" Grid.Column="1" Width="52" Height="52" Margin="24,0,0,0" VerticalAlignment="Bottom" Cursor="Hand" Click="Play_Click"
-                        FocusVisualStyle="{StaticResource FocusRing}" ToolTip="Play on its page" AutomationProperties.Name="Play on its page">
+                        FocusVisualStyle="{StaticResource FocusRing}" ToolTip="{local:Tr 'Play on its page'}" AutomationProperties.Name="{local:Tr 'Play on its page'}">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Grid>
@@ -255,7 +278,7 @@
 
             <!-- The page is being read -->
             <StackPanel x:Name="ReadingLayer" VerticalAlignment="Bottom" Margin="24,0,24,22" Visibility="Collapsed">
-                <TextBlock x:Name="ReadingTitle" Text="Reading the page…" FontSize="26" FontWeight="Bold"/>
+                <TextBlock x:Name="ReadingTitle" Text="{local:Tr 'Reading the page…'}" FontSize="26" FontWeight="Bold"/>
                 <ProgressBar x:Name="ReadingBar" Style="{StaticResource Bar}" Height="4" Foreground="White" Background="#2EFFFFFF" Margin="0,14,0,0"/>
             </StackPanel>
 
@@ -263,10 +286,10 @@
             <StackPanel x:Name="ErrorLayer" VerticalAlignment="Bottom" Margin="24,0,24,22" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" FontSize="22" Margin="0,2,12,0"/>
-                    <TextBlock x:Name="ErrorTitle" Text="This link didn't work" FontSize="26" FontWeight="Bold"/>
+                    <TextBlock x:Name="ErrorTitle" Text="{local:Tr 'This link didn\'t work'}" FontSize="26" FontWeight="Bold"/>
                 </StackPanel>
                 <TextBlock x:Name="ErrorText" FontSize="14" FontWeight="Medium" Opacity="0.85" Margin="0,10,0,14" TextWrapping="Wrap" MaxHeight="110" TextTrimming="CharacterEllipsis"/>
-                <Button Style="{StaticResource BarButton}" Height="44" HorizontalAlignment="Left" Content="Try again" Click="Analyze_Click"/>
+                <Button Style="{StaticResource BarButton}" Height="44" HorizontalAlignment="Left" Content="{local:Tr 'Try again'}" Click="Analyze_Click"/>
             </StackPanel>
 
             <!-- Logo, link, settings, the window's buttons -->
@@ -282,18 +305,18 @@
                             <ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE71B;" FontSize="14" Foreground="{DynamicResource TextSecondary}" Margin="0,0,10,0" IsHitTestVisible="False"/>
-                        <TextBox x:Name="UrlBox" Grid.Column="1" Style="{StaticResource BareText}" Tag="https://…" AutomationProperties.Name="Video link" ToolTip="Video link"
+                        <TextBox x:Name="UrlBox" Grid.Column="1" Style="{StaticResource BareText}" Tag="https://…" AutomationProperties.Name="{local:Tr 'Video link'}" ToolTip="{local:Tr 'Video link'}"
                                  KeyDown="UrlBox_KeyDown" TextChanged="UrlBox_TextChanged" GotKeyboardFocus="UrlBox_Focus" LostKeyboardFocus="UrlBox_Focus"/>
-                        <Button x:Name="ClearButton" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="10" Width="30" Height="32" ToolTip="Clear" AutomationProperties.Name="Clear the link" Click="Clear_Click" Visibility="Collapsed"/>
-                        <Button x:Name="PasteButton" Grid.Column="3" Style="{StaticResource FieldButton}" Margin="4,0,0,0" MinWidth="70" Content="Paste" Click="PasteOrAnalyze_Click"/>
+                        <Button x:Name="ClearButton" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="10" Width="30" Height="32" ToolTip="{local:Tr 'Clear'}" AutomationProperties.Name="{local:Tr 'Clear the link'}" Click="Clear_Click" Visibility="Collapsed"/>
+                        <Button x:Name="PasteButton" Grid.Column="3" Style="{StaticResource FieldButton}" Margin="4,0,0,0" MinWidth="70" Content="{local:Tr 'Paste'}" Click="PasteOrAnalyze_Click"/>
                     </Grid>
                 </Grid>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button Style="{StaticResource IconButton}" Foreground="{DynamicResource Text}" Width="44" Height="44" FontSize="17" Content="&#xE713;" ToolTip="Settings" AutomationProperties.Name="Settings" Click="Settings_Click"/>
+                    <Button Style="{StaticResource IconButton}" Foreground="{DynamicResource Text}" Width="44" Height="44" FontSize="17" Content="&#xE713;" ToolTip="{local:Tr 'Settings'}" AutomationProperties.Name="{local:Tr 'Settings'}" Click="Settings_Click"/>
                     <Rectangle Width="1" Height="20" Fill="{DynamicResource Line}" Margin="6,0"/>
-                    <Button Style="{StaticResource IconButton}" Foreground="{DynamicResource Text}" Width="38" Height="38" Content="&#xE921;" FontSize="10" ToolTip="Minimize" AutomationProperties.Name="Minimize" Click="Min_Click"/>
-                    <Button x:Name="MaxButton" Style="{StaticResource IconButton}" Foreground="{DynamicResource Text}" Width="38" Height="38" Content="&#xE922;" FontSize="10" ToolTip="Maximize" AutomationProperties.Name="Maximize" Click="Max_Click"/>
-                    <Button Style="{StaticResource CloseButton}" Foreground="{DynamicResource Text}" Width="38" Height="38" Content="&#xE8BB;" FontSize="10" ToolTip="Close" AutomationProperties.Name="Close" Click="Close_Click"/>
+                    <Button Style="{StaticResource IconButton}" Foreground="{DynamicResource Text}" Width="38" Height="38" Content="&#xE921;" FontSize="10" ToolTip="{local:Tr 'Minimize'}" AutomationProperties.Name="{local:Tr 'Minimize'}" Click="Min_Click"/>
+                    <Button x:Name="MaxButton" Style="{StaticResource IconButton}" Foreground="{DynamicResource Text}" Width="38" Height="38" Content="&#xE922;" FontSize="10" ToolTip="{local:Tr 'Maximize'}" AutomationProperties.Name="{local:Tr 'Maximize'}" Click="Max_Click"/>
+                    <Button Style="{StaticResource CloseButton}" Foreground="{DynamicResource Text}" Width="38" Height="38" Content="&#xE8BB;" FontSize="10" ToolTip="{local:Tr 'Close'}" AutomationProperties.Name="{local:Tr 'Close'}" Click="Close_Click"/>
                 </StackPanel>
             </Grid>
 
@@ -309,10 +332,10 @@
         <StackPanel x:Name="Work" Grid.Row="1" Margin="24,16" Visibility="Collapsed" Panel.ZIndex="1">
             <Grid x:Name="TrimRow" Margin="0,0,0,16" Visibility="Collapsed">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <TextBox x:Name="ClipStartBox" Style="{StaticResource TimeField}" Width="62" ToolTip="Start of the clip: type a time, or drag the blue handle" AutomationProperties.Name="Start"
+                <TextBox x:Name="ClipStartBox" Style="{StaticResource TimeField}" Width="62" ToolTip="{local:Tr 'Start of the clip: type a time, or drag the blue handle'}" AutomationProperties.Name="{local:Tr 'Start'}"
                          LostKeyboardFocus="ClipBox_Commit" KeyDown="ClipBox_KeyDown"/>
-                <local:FilmStrip x:Name="Strip" Grid.Column="1" Margin="18,0" AutomationProperties.Name="The part of the video to save"/>
-                <TextBox x:Name="ClipEndBox" Grid.Column="2" Style="{StaticResource TimeField}" Width="62" TextAlignment="Right" ToolTip="End of the clip: type a time, or drag the blue handle" AutomationProperties.Name="End"
+                <local:FilmStrip x:Name="Strip" Grid.Column="1" Margin="18,0" AutomationProperties.Name="{local:Tr 'The part of the video to save'}"/>
+                <TextBox x:Name="ClipEndBox" Grid.Column="2" Style="{StaticResource TimeField}" Width="62" TextAlignment="Right" ToolTip="{local:Tr 'End of the clip: type a time, or drag the blue handle'}" AutomationProperties.Name="{local:Tr 'End'}"
                          LostKeyboardFocus="ClipBox_Commit" KeyDown="ClipBox_KeyDown"/>
             </Grid>
             <Grid x:Name="Bar">
@@ -322,26 +345,26 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <local:SmoothBorder x:Name="KindBox" Background="{DynamicResource PillBg}" CornerRadius="16" Padding="4" Height="52" Margin="0,0,10,0">
                     <StackPanel Orientation="Horizontal">
-                        <RadioButton x:Name="KindVideo" Style="{StaticResource Segment}" GroupName="kind" Content="Video" IsChecked="True" Click="Kind_Click"/>
-                        <RadioButton x:Name="KindAudio" Style="{StaticResource Segment}" GroupName="kind" Content="Audio" Click="Kind_Click" ToolTip="Only the sound"/>
-                        <RadioButton x:Name="KindExtras" Style="{StaticResource Segment}" GroupName="kind" Content="Extras" Click="Kind_Click" ToolTip="Only the subtitles or the cover, without the video"/>
+                        <RadioButton x:Name="KindVideo" Style="{StaticResource Segment}" GroupName="kind" Content="{local:Tr 'Video'}" IsChecked="True" Click="Kind_Click"/>
+                        <RadioButton x:Name="KindAudio" Style="{StaticResource Segment}" GroupName="kind" Content="{local:Tr 'Audio'}" Click="Kind_Click" ToolTip="{local:Tr 'Only the sound'}"/>
+                        <RadioButton x:Name="KindExtras" Style="{StaticResource Segment}" GroupName="kind" Content="{local:Tr 'Extras'}" Click="Kind_Click" ToolTip="{local:Tr 'Only the subtitles or the cover, without the video'}"/>
                     </StackPanel>
                 </local:SmoothBorder>
-                <Button x:Name="QualityButton" Grid.Column="1" Style="{StaticResource BarButton}" Margin="0,0,10,0" ToolTip="Choose the quality" Click="Quality_Click">
+                <Button x:Name="QualityButton" Grid.Column="1" Style="{StaticResource BarButton}" Margin="0,0,10,0" ToolTip="{local:Tr 'Choose the quality'}" Click="Quality_Click">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="QualityName"/>
                         <TextBlock x:Name="QualityNote" Foreground="{DynamicResource TextSecondary}" FontWeight="Medium" Margin="8,0,0,0"/>
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="10" Foreground="{DynamicResource TextSecondary}" Margin="10,1,0,0"/>
                     </StackPanel>
                 </Button>
-                <Button x:Name="TrimButton" Grid.Column="2" Style="{StaticResource BarButton}" Margin="0,0,10,0" AutomationProperties.Name="Trim" Click="Trim_Click">
+                <Button x:Name="TrimButton" Grid.Column="2" Style="{StaticResource BarButton}" Margin="0,0,10,0" AutomationProperties.Name="{local:Tr 'Trim'}" Click="Trim_Click">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE8C6;" FontSize="16"/>
-                        <TextBlock x:Name="TrimText" Text="Trim" Margin="9,0,0,0"/>
+                        <TextBlock x:Name="TrimText" Text="{local:Tr 'Trim'}" Margin="9,0,0,0"/>
                     </StackPanel>
                 </Button>
-                <Button x:Name="MoreButton" Grid.Column="3" Style="{StaticResource BarButton}" Padding="0" Width="52" Margin="0,0,10,0" ToolTip="Format, subtitles, language, cover, size limit"
-                        AutomationProperties.Name="More options" Click="More_Click">
+                <Button x:Name="MoreButton" Grid.Column="3" Style="{StaticResource BarButton}" Padding="0" Width="52" Margin="0,0,10,0" ToolTip="{local:Tr 'Format, subtitles, language, cover, size limit'}"
+                        AutomationProperties.Name="{local:Tr 'More options'}" Click="More_Click">
                     <Grid x:Name="MoreGrid" Width="48" Height="44">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE712;" FontSize="16" HorizontalAlignment="Center"/>
                         <Ellipse x:Name="MoreDot" Width="8" Height="8" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,5,0" Visibility="Collapsed"/>
@@ -350,7 +373,7 @@
                 <Button x:Name="DownloadButton" Grid.Column="5" Style="{StaticResource BarButton}" Tag="main" Padding="22,0" IsDefault="True" Click="Download_Click">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="DownloadIcon" Style="{StaticResource Icon}" Text="&#xE896;" FontSize="16" Margin="0,0,10,0"/>
-                        <TextBlock x:Name="DownloadText" Text="Download"/>
+                        <TextBlock x:Name="DownloadText" Text="{local:Tr 'Download'}"/>
                         <TextBlock x:Name="DownloadSize" FontFamily="{DynamicResource MonoFont}" FontSize="14" FontWeight="Medium" Opacity="0.92" Margin="10,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
@@ -372,14 +395,14 @@
             <StackPanel x:Name="Shelf" Margin="24,0">
                 <Grid>
                     <StackPanel Orientation="Horizontal">
-                        <RadioButton x:Name="DownloadsTab" Style="{StaticResource ShelfTab}" GroupName="shelf" Content="Downloads" IsChecked="True" Checked="Shelf_Checked"/>
-                        <RadioButton x:Name="HistoryTab" Style="{StaticResource ShelfTab}" GroupName="shelf" Content="History" Checked="Shelf_Checked"/>
+                        <RadioButton x:Name="DownloadsTab" Style="{StaticResource ShelfTab}" GroupName="shelf" Content="{local:Tr 'Downloads'}" IsChecked="True" Checked="Shelf_Checked"/>
+                        <RadioButton x:Name="HistoryTab" Style="{StaticResource ShelfTab}" GroupName="shelf" Content="{local:Tr 'History'}" Checked="Shelf_Checked"/>
                     </StackPanel>
                     <Button x:Name="ClearListButton" Style="{StaticResource LinkButton}" HorizontalAlignment="Right" Click="ClearList_Click" Height="30">
-                        <TextBlock x:Name="ClearListText" Text="Clear finished" FontSize="12" FontWeight="Medium"/>
+                        <TextBlock x:Name="ClearListText" Text="{local:Tr 'Clear finished'}" FontSize="12" FontWeight="Medium"/>
                     </Button>
                 </Grid>
-                <TextBlock x:Name="ShelfEmpty" Text="What you download appears here." FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" Height="34"/>
+                <TextBlock x:Name="ShelfEmpty" Text="{local:Tr 'What you download appears here.'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" Height="34"/>
                 <ItemsControl x:Name="DownloadList" Style="{StaticResource Rows}" ItemTemplate="{StaticResource DownloadRow}" Margin="0,0,0,4"/>
                 <ItemsControl x:Name="HistoryList" Style="{StaticResource Rows}" ItemTemplate="{StaticResource HistoryRow}" Margin="0,0,0,4" Visibility="Collapsed"/>
             </StackPanel>
@@ -396,22 +419,33 @@
                     </StackPanel>
                 </Button>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button x:Name="ChromeButton" Style="{StaticResource FooterButton}" Click="AddToChrome_Click" ToolTip="Install the Jukto button for videos in Chrome" AutomationProperties.Name="Add to Chrome">
+                    <Button x:Name="ChromeButton" Style="{StaticResource FooterButton}" Click="AddToChrome_Click" ToolTip="{local:Tr 'Install the Jukto button for videos in Chrome'}" AutomationProperties.Name="{local:Tr 'Add to Chrome'}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xEA86;" FontSize="14"/>
-                            <TextBlock x:Name="ChromeText" Style="{StaticResource FooterText}" Text="Add to Chrome" Margin="7,0,0,0"/>
+                            <TextBlock x:Name="ChromeText" Style="{StaticResource FooterText}" Text="{local:Tr 'Add to Chrome'}" Margin="7,0,0,0"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="ToolButton" Style="{StaticResource FooterButton}" Click="Tool_Click" ToolTip="Look for a newer yt-dlp, the part that reads the sites">
+                    <Button x:Name="ToolButton" Style="{StaticResource FooterButton}" Click="Tool_Click" ToolTip="{local:Tr 'Look for a newer yt-dlp, the part that reads the sites'}">
                         <TextBlock x:Name="ToolText" Text="yt-dlp" FontFamily="{DynamicResource MonoFont}" FontSize="11"/>
                     </Button>
-                    <Button x:Name="VersionButton" Style="{StaticResource FooterButton}" Click="Version_Click" ToolTip="Check for a newer Jukto">
+                    <Button x:Name="VersionButton" Style="{StaticResource FooterButton}" Click="Version_Click" ToolTip="{local:Tr 'Check for a newer Jukto'}">
                         <TextBlock x:Name="VersionText" Text="Jukto" FontFamily="{DynamicResource MonoFont}" FontSize="11"/>
                     </Button>
-                    <Button x:Name="AuthorButton" Style="{StaticResource FooterButton}" Click="Author_Click" ToolTip="Jukto on Telegram">
+                    <Button x:Name="AuthorButton" Style="{StaticResource FooterButton}" Click="Author_Click" ToolTip="{local:Tr 'Jukto on Telegram'}">
                         <TextBlock Style="{StaticResource FooterText}" Text="@asan_djantaliev"/>
                     </Button>
-                    <Button x:Name="ThemeButton" Style="{StaticResource IconButton}" Width="30" Height="30" Margin="10,0,0,0" ToolTip="Light or dark" AutomationProperties.Name="Light or dark" Click="Theme_Click"/>
+                    <!-- the language: EN · РУ · КЫ; in a narrow window only the current one -->
+                    <local:SmoothBorder x:Name="LanguageBox" Background="{DynamicResource PillBg}" CornerRadius="11" Padding="2" Height="24" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <StackPanel x:Name="LanguageRow" Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource LanguageSegment}" GroupName="lang" Content="EN" Tag="en" ToolTip="English" AutomationProperties.Name="English" Click="Language_Click"/>
+                            <RadioButton Style="{StaticResource LanguageSegment}" GroupName="lang" Content="РУ" Tag="ru" ToolTip="Русский" AutomationProperties.Name="Русский" Click="Language_Click"/>
+                            <RadioButton Style="{StaticResource LanguageSegment}" GroupName="lang" Content="КЫ" Tag="ky" ToolTip="Кыргызча" AutomationProperties.Name="Кыргызча" Click="Language_Click"/>
+                        </StackPanel>
+                    </local:SmoothBorder>
+                    <Button x:Name="LanguageNextBox" Style="{StaticResource FooterButton}" ToolTip="{local:Tr 'Language'}" AutomationProperties.Name="{local:Tr 'Language'}" Click="LanguageNext_Click" Visibility="Collapsed">
+                        <TextBlock x:Name="LanguageNext" Style="{StaticResource FooterText}" Text="EN"/>
+                    </Button>
+                    <Button x:Name="ThemeButton" Style="{StaticResource IconButton}" Width="30" Height="30" Margin="10,0,0,0" ToolTip="{local:Tr 'Light or dark'}" AutomationProperties.Name="{local:Tr 'Light or dark'}" Click="Theme_Click"/>
                 </StackPanel>
             </Grid>
         </Border>

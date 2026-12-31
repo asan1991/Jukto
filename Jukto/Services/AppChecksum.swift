@@ -19,7 +19,7 @@ enum AppChecksum {
     /// SHA-256 of the app itself: its main executable plus the code-signature manifest. Computed only on click.
     static func compute() throws -> String {
         let bundle = Bundle.main
-        guard let exe = bundle.executableURL else { throw JuktoError.message("Couldn't locate the app.") }
+        guard let exe = bundle.executableURL else { throw JuktoError.message(L("Couldn't locate the app.")) }
         var files = [exe]
         let seal = bundle.bundleURL.appendingPathComponent("Contents/_CodeSignature/CodeResources")
         if FileManager.default.fileExists(atPath: seal.path) { files.append(seal) }

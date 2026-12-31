@@ -10,7 +10,7 @@ enum Platform: String, CaseIterable, Codable {
         case .instagram: "Instagram"
         case .tiktok: "TikTok"
         case .reddit: "Reddit"
-        case .unknown: "Web"
+        case .unknown: L("Web")
         }
     }
 

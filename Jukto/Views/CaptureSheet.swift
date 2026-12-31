@@ -180,7 +180,7 @@ final class CaptureController: NSObject, ObservableObject, WKNavigationDelegate,
         case "mp4", "m4v": return "MP4"
         case "webm": return "WebM"
         case "mov": return "MOV"
-        default: return "Stream"
+        default: return L("Stream")
         }
     }
 
@@ -316,10 +316,10 @@ struct CaptureSheet: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "scope").font(.jukto(24)).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(choosing ? "Choose the video" : "Find the video on this page").font(.jukto(13, .semibold))
+                    Text(choosing ? L("Choose the video") : L("Find the video on this page")).font(.jukto(13, .semibold))
                     Text(choosing
-                         ? "This link doesn't point to one particular video. Open the video you want on the page — a button to download it appears below. Ads are blocked in this window; nothing is saved from it."
-                         : "Press play on the video you want. Jukto downloads the video that plays — nothing else. Nothing is saved from this window.")
+                         ? L("This link doesn't point to one particular video. Open the video you want on the page — a button to download it appears below. Nothing is saved from this window.")
+                         : L("Press play on the video you want. Jukto downloads the video that plays — nothing else. Nothing is saved from this window."))
                         .font(.jukto(11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
@@ -336,16 +336,16 @@ struct CaptureSheet: View {
             Divider()
             VStack(alignment: .leading, spacing: 8) {
                 if ctl.drmDetected {
-                    Label("This page uses DRM-protected streaming. Jukto can't download protected video.",
+                    Label(L("This page uses DRM-protected streaming. Jukto can't download protected video."),
                           systemImage: "lock.trianglebadge.exclamationmark.fill")
                         .font(.jukto(11)).foregroundStyle(Color.juktoBronze)
                 }
                 if let page = videoPage {
                     HStack(spacing: 10) {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.juktoSuccess)
-                        Text("Video page open").font(.jukto(13))
+                        Text(L("Video page open")).font(.jukto(13))
                         Spacer()
-                        Button("Download this video") {
+                        Button(L("Download this video")) {
                             Task {
                                 // If yt-dlp can't read this page, the stream the page played is used instead.
                                 var fallback: VideoMetadata?
@@ -356,7 +356,7 @@ struct CaptureSheet: View {
                             .buttonStyle(PillButtonStyle(prominent: true))
                     }
                 } else if choosing {
-                    Text("Open the video you want — then press “Download this video”.")
+                    Text(L("Open the video you want — then press “Download this video”."))
                         .font(.jukto(13)).foregroundStyle(.secondary)
                 }
                 if !choosing || videoPage == nil {
@@ -365,11 +365,11 @@ struct CaptureSheet: View {
                         HStack(spacing: 10) {
                             Image(systemName: isPlaying ? "play.circle.fill" : "film").foregroundStyle(Color.juktoSuccess)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(isPlaying ? "Playing video · \(s.kind)" : "This page's video · \(s.kind)").font(.jukto(13))
+                                Text(isPlaying ? L("Playing video · {0}", s.kind) : L("This page's video · {0}", s.kind)).font(.jukto(13))
                                 Text(s.host).font(.jukto(11)).foregroundStyle(.secondary).lineLimit(1)
                             }
                             Spacer()
-                            Button("Download this video") {
+                            Button(L("Download this video")) {
                                 Task {
                                     let md = await ctl.makeMetadata(for: s)
                                     onPick(md); dismiss()
@@ -377,22 +377,22 @@ struct CaptureSheet: View {
                             }.buttonStyle(PillButtonStyle(prominent: true))
                         }
                         if !isPlaying && ctl.blockAds {
-                            Text("If the video doesn't start, turn off “Block ads” below: some players wait for their ads.")
+                            Text(L("If the video doesn't start, turn off “Block ads” below: some players wait for their ads."))
                                 .font(.jukto(11)).foregroundStyle(.secondary)
                         }
                     } else if !choosing {
                         Text(ctl.streams.isEmpty
-                             ? "Press play on the video you want. Jukto downloads exactly the video that plays."
-                             : "Press play on the video you want — only the video that plays is downloaded.")
+                             ? L("Press play on the video you want. Jukto downloads exactly the video that plays.")
+                             : L("Press play on the video you want — only the video that plays is downloaded."))
                             .font(.jukto(13)).foregroundStyle(.secondary)
                     }
                 }
                 HStack {
-                    Toggle("Block ads", isOn: $ctl.blockAds)
+                    Toggle(L("Block ads"), isOn: $ctl.blockAds)
                         .toggleStyle(.checkbox).font(.jukto(11))
-                        .help("Turn off if the video doesn't appear or play: some sites serve video from ad-listed hosts")
+                        .help(L("Turn off if the video doesn't appear or play: some sites serve video from ad-listed hosts"))
                     Spacer()
-                    Button("Close") { dismiss() }.buttonStyle(PillButtonStyle())
+                    Button(L("Close")) { dismiss() }.buttonStyle(PillButtonStyle())
                 }
             }
             .padding(12)

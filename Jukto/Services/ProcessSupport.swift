@@ -6,7 +6,7 @@ enum JuktoError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .message(let m): return m
-        case .authRequired(let p, _): return "Sign in to \(p.displayName) to continue."
+        case .authRequired(let p, _): return L("Sign in to {0} to continue.", p.displayName)
         }
     }
 }
@@ -34,7 +34,7 @@ enum JuktoEnvironment {
 
     static func ensureExecutable(_ path: String) throws {
         guard FileManager.default.isExecutableFile(atPath: path) else {
-            throw JuktoError.message("Missing \((path as NSString).lastPathComponent). Reinstall Jukto from the original package.")
+            throw JuktoError.message(L("Missing {0}. Reinstall Jukto from the original package.", (path as NSString).lastPathComponent))
         }
     }
 }

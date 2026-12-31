@@ -112,7 +112,7 @@ enum CookieVault {
     static func unlocked(_ p: Platform) async throws -> [StoredCookie] {
         guard p.supportsLogin, hasLogin(p) else { return [] }
         guard await SessionGate.shared.unlock(p) else {
-            throw JuktoError.message("Your saved \(p.displayName) sign-in stays locked: Touch ID was cancelled.")
+            throw JuktoError.message(L("Your saved {0} sign-in stays locked: Touch ID was cancelled.", p.displayName))
         }
         return load(p)
     }
@@ -211,12 +211,12 @@ actor SessionGate {
 
     private static func authenticate(platform p: Platform, label: String?) async -> Bool {
         let ctx = LAContext()
-        ctx.localizedCancelTitle = "Cancel"
+        ctx.localizedCancelTitle = L("Cancel|dialog")
         var err: NSError?
         // Touch ID when the Mac has it, otherwise the login password. No passcode at all → nothing to check against.
         guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) else { return true }
-        let who = label.map { " as \($0)" } ?? ""
-        let reason = "use your saved \(p.displayName) sign-in\(who)"
+        let who = label.map { " (\($0))" } ?? ""
+        let reason = L("use your saved {0} sign-in", p.displayName) + who
         return (try? await ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
     }
 }

@@ -352,7 +352,7 @@
                         <Grid Margin="12,7,10,7" IsHitTestVisible="False">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="None" Text="Choose…" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            <TextBlock x:Name="None" Text="{local:Tr 'Choose…'}" VerticalAlignment="Center" Visibility="Collapsed"/>
                             <TextBlock Grid.Column="1" Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10"
                                        Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
                         </Grid>
@@ -655,7 +655,7 @@
                                     <TextBlock Text="{TemplateBinding Title}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" FontSize="10" Width="30" Height="28" Margin="0,0,8,0"
-                                            HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Close" IsTabStop="False"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{local:Tr 'Close'}" IsTabStop="False"
                                             WindowChrome.IsHitTestVisibleInChrome="True" Command="{x:Static SystemCommands.CloseWindowCommand}"/>
                                 </Grid>
                                 <ContentPresenter/>

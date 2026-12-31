@@ -74,7 +74,7 @@ extension Color {
 enum JuktoTheme: String, CaseIterable, Identifiable {
     case dark, light
     var id: String { rawValue }
-    var title: String { self == .dark ? "Dark" : "Light" }
+    var title: String { self == .dark ? L("Dark") : L("Light") }
     var isGlass: Bool { true }
     var isDark: Bool { self == .dark }
 

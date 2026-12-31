@@ -3,6 +3,7 @@ import SwiftUI
 /// A time that can be typed: 1:23 or 83.5, Return or a click elsewhere applies it.
 struct TimecodeField: View {
     let title: String
+    let help: String
     let value: Double
     var alignment: TextAlignment = .leading
     var width: CGFloat = 58
@@ -20,7 +21,7 @@ struct TimecodeField: View {
             .onSubmit { commit() }
             .frame(width: width, height: 30)
             .overlay(alignment: .bottom) { Rectangle().fill(focused ? Color.juktoBlue : Color.juktoLine).frame(height: focused ? 2 : 1) }
-            .help("\(title) of the clip: type a time, or drag the blue handle")
+            .help(help)
             .onAppear { text = value.preciseTimecode }
             .onChange(of: value) { _, new in if !focused { text = new.preciseTimecode } }
             .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
@@ -66,9 +67,9 @@ struct TrimStrip: View {
 
     var body: some View {
         HStack(spacing: narrow ? 10 : 18) {
-            TimecodeField(title: "Start", value: start, width: fieldWidth) { setStart($0) }
+            TimecodeField(title: L("Start"), help: L("Start of the clip: type a time, or drag the blue handle"), value: start, width: fieldWidth) { setStart($0) }
             GeometryReader { geo in strip(width: geo.size.width) }.frame(height: height)
-            TimecodeField(title: "End", value: end, alignment: .trailing, width: fieldWidth) { setEnd($0) }
+            TimecodeField(title: L("End"), help: L("End of the clip: type a time, or drag the blue handle"), value: end, alignment: .trailing, width: fieldWidth) { setEnd($0) }
         }
     }
 
@@ -135,7 +136,7 @@ struct TrimStrip: View {
                 return .handled
             }
             .accessibilityElement()
-            .accessibilityLabel(g == .start ? "Clip start" : "Clip end")
+            .accessibilityLabel(g == .start ? L("Clip start") : L("Clip end"))
             .accessibilityValue((g == .start ? start : end).preciseTimecode)
             .accessibilityAdjustableAction { nudge(g, $0 == .increment ? 1 : -1) }
     }

@@ -1,0 +1,1664 @@
+{
+ "Language": {
+  "ru": "Язык",
+  "ky": "Тил"
+ },
+ "Paste a link to a video": {
+  "ru": "Вставьте ссылку на видео",
+  "ky": "Видеонун шилтемесин коюңуз"
+ },
+ "YouTube, Instagram, TikTok, X, Reddit and hundreds of other sites. You can also drop the link here.": {
+  "ru": "YouTube, Instagram, TikTok, X, Reddit и сотни других сайтов. Ссылку можно и перетащить сюда.",
+  "ky": "YouTube, Instagram, TikTok, X, Reddit жана башка жүздөгөн сайттар. Шилтемени бул жерге сүйрөп келсеңиз да болот."
+ },
+ "Video link": {
+  "ru": "Ссылка на видео",
+  "ky": "Видеонун шилтемеси"
+ },
+ "Paste": {
+  "ru": "Вставить",
+  "ky": "Чаптоо"
+ },
+ "Analyze": {
+  "ru": "Анализ",
+  "ky": "Талдоо"
+ },
+ "Reading": {
+  "ru": "Чтение",
+  "ky": "Окулууда"
+ },
+ "Clear": {
+  "ru": "Очистить",
+  "ky": "Тазалоо"
+ },
+ "Clear the link": {
+  "ru": "Очистить ссылку",
+  "ky": "Шилтемени тазалоо"
+ },
+ "Settings": {
+  "ru": "Настройки",
+  "ky": "Жөндөөлөр"
+ },
+ "Minimize": {
+  "ru": "Свернуть",
+  "ky": "Кичирейтүү"
+ },
+ "Maximize": {
+  "ru": "Развернуть",
+  "ky": "Чоңойтуу"
+ },
+ "Restore": {
+  "ru": "Восстановить",
+  "ky": "Калыбына келтирүү"
+ },
+ "Close": {
+  "ru": "Закрыть",
+  "ky": "Жабуу"
+ },
+ "Reading the page…": {
+  "ru": "Читаю страницу…",
+  "ky": "Барак окулууда…"
+ },
+ "This link didn't work": {
+  "ru": "Ссылка не сработала",
+  "ky": "Шилтеме иштеген жок"
+ },
+ "Try again": {
+  "ru": "Повторить",
+  "ky": "Кайталоо"
+ },
+ "Find the video on the page…": {
+  "ru": "Найти видео на странице…",
+  "ky": "Барактан видеону табуу…"
+ },
+ "up to {0}": {
+  "ru": "до {0}",
+  "ky": "эң чоңу {0}"
+ },
+ "{0} fps": {
+  "ru": "{0} к/с",
+  "ky": "{0} к/с"
+ },
+ "Play on its page": {
+  "ru": "Смотреть на сайте",
+  "ky": "Сайттан көрүү"
+ },
+ "Play on {0}": {
+  "ru": "Смотреть на {0}",
+  "ky": "{0} сайтынан көрүү"
+ },
+ "Trim": {
+  "ru": "Обрезать",
+  "ky": "Кыркуу"
+ },
+ "Save only a part of the video": {
+  "ru": "Сохранить только часть видео",
+  "ky": "Видеонун бир бөлүгүн гана сактоо"
+ },
+ "Save the whole video": {
+  "ru": "Сохранить видео целиком",
+  "ky": "Видеону толугу менен сактоо"
+ },
+ "Start": {
+  "ru": "Начало",
+  "ky": "Башы"
+ },
+ "End": {
+  "ru": "Конец",
+  "ky": "Аягы"
+ },
+ "Start of the clip: type a time, or drag the blue handle": {
+  "ru": "Начало фрагмента: введите время или потяните синий маркер",
+  "ky": "Үзүндүнүн башы: убакытты жазыңыз же көк туткасын сүйрөңүз"
+ },
+ "End of the clip: type a time, or drag the blue handle": {
+  "ru": "Конец фрагмента: введите время или потяните синий маркер",
+  "ky": "Үзүндүнүн аягы: убакытты жазыңыз же көк туткасын сүйрөңүз"
+ },
+ "Clip start": {
+  "ru": "Начало фрагмента",
+  "ky": "Үзүндүнүн башы"
+ },
+ "Clip end": {
+  "ru": "Конец фрагмента",
+  "ky": "Үзүндүнүн аягы"
+ },
+ "The part of the video to save": {
+  "ru": "Часть видео, которая сохранится",
+  "ky": "Видеонун сактала турган бөлүгү"
+ },
+ "Video": {
+  "ru": "Видео",
+  "ky": "Видео"
+ },
+ "Audio": {
+  "ru": "Аудио",
+  "ky": "Аудио"
+ },
+ "Extras": {
+  "ru": "Другое",
+  "ky": "Башка"
+ },
+ "Only the sound": {
+  "ru": "Только звук",
+  "ky": "Үнү гана"
+ },
+ "Only the subtitles or the cover, without the video": {
+  "ru": "Только субтитры или обложка, без видео",
+  "ky": "Субтитрлер же мукаба гана, видеосуз"
+ },
+ "Choose the quality": {
+  "ru": "Выбрать качество",
+  "ky": "Сапатын тандоо"
+ },
+ "Best quality": {
+  "ru": "Лучшее качество",
+  "ky": "Мыкты сапат"
+ },
+ "Best": {
+  "ru": "Лучшее",
+  "ky": "Мыкты"
+ },
+ "the largest there is": {
+  "ru": "самое большое, какое есть",
+  "ky": "болгонунун эң чоңу"
+ },
+ "at most": {
+  "ru": "не больше",
+  "ky": "мындан чоң эмес"
+ },
+ "converted for QuickTime": {
+  "ru": "с конвертацией для QuickTime",
+  "ky": "QuickTime үчүн өзгөртүлөт"
+ },
+ "Original": {
+  "ru": "Оригинал",
+  "ky": "Түпнуска"
+ },
+ "sound track": {
+  "ru": "звуковая дорожка",
+  "ky": "үн жолу"
+ },
+ "plays anywhere": {
+  "ru": "играет везде",
+  "ky": "бардык жерде ойнойт"
+ },
+ "as the site has it": {
+  "ru": "как на сайте",
+  "ky": "сайттагыдай"
+ },
+ "Nothing chosen": {
+  "ru": "Ничего не выбрано",
+  "ky": "Эч нерсе тандалган жок"
+ },
+ "Save": {
+  "ru": "Сохранить",
+  "ky": "Сактоо"
+ },
+ "Quality": {
+  "ru": "Качество",
+  "ky": "Сапаты"
+ },
+ "Format, subtitles, language, cover, size limit": {
+  "ru": "Формат, субтитры, язык, обложка, лимит размера",
+  "ky": "Формат, субтитрлер, тил, мукаба, өлчөм чеги"
+ },
+ "More options": {
+  "ru": "Другие параметры",
+  "ky": "Дагы параметрлер"
+ },
+ "Format": {
+  "ru": "Формат",
+  "ky": "Формат"
+ },
+ "Subtitles": {
+  "ru": "Субтитры",
+  "ky": "Субтитрлер"
+ },
+ "Off": {
+  "ru": "Нет",
+  "ky": "Жок"
+ },
+ "Inside the video": {
+  "ru": "В самом видео",
+  "ky": "Видеонун ичинде"
+ },
+ "SRT file": {
+  "ru": "Файл SRT",
+  "ky": "SRT файлы"
+ },
+ "VTT file": {
+  "ru": "Файл VTT",
+  "ky": "VTT файлы"
+ },
+ "Choose the language": {
+  "ru": "Выберите язык",
+  "ky": "Тилди тандаңыз"
+ },
+ "Subtitle language": {
+  "ru": "Язык субтитров",
+  "ky": "Субтитрлердин тили"
+ },
+ "Sound language": {
+  "ru": "Язык звука",
+  "ky": "Үндүн тили"
+ },
+ "Choose…": {
+  "ru": "Выбрать…",
+  "ky": "Тандоо…"
+ },
+ "Choose": {
+  "ru": "Выбрать",
+  "ky": "Тандоо"
+ },
+ "This video has none": {
+  "ru": "В этом видео их нет",
+  "ky": "Бул видеодо жок"
+ },
+ "{0} (auto)": {
+  "ru": "{0} (авто)",
+  "ky": "{0} (авто)"
+ },
+ "Default": {
+  "ru": "Обычный",
+  "ky": "Демейки"
+ },
+ "All of them": {
+  "ru": "Все",
+  "ky": "Баары"
+ },
+ "Cover": {
+  "ru": "Обложка",
+  "ky": "Мукаба"
+ },
+ "JPG file": {
+  "ru": "Файл JPG",
+  "ky": "JPG файлы"
+ },
+ "Inside the file": {
+  "ru": "Внутри файла",
+  "ky": "Файлдын ичинде"
+ },
+ "Size limit": {
+  "ru": "Лимит размера",
+  "ky": "Өлчөм чеги"
+ },
+ "None": {
+  "ru": "Без лимита",
+  "ky": "Чексиз"
+ },
+ "Fit into…": {
+  "ru": "Уместить в…",
+  "ky": "Сыйдыруу…"
+ },
+ "MB": {
+  "ru": "МБ",
+  "ky": "МБ"
+ },
+ "Megabytes at most": {
+  "ru": "Не больше, мегабайт",
+  "ky": "Эң көбү, мегабайт"
+ },
+ "Download": {
+  "ru": "Скачать",
+  "ky": "Жүктөп алуу"
+ },
+ "Added": {
+  "ru": "Добавлено",
+  "ky": "Кошулду"
+ },
+ "Save to {0}": {
+  "ru": "Сохранить в {0}",
+  "ky": "{0} папкасына сактоо"
+ },
+ "Downloads": {
+  "ru": "Загрузки",
+  "ky": "Жүктөлүп алынгандар"
+ },
+ "History": {
+  "ru": "История",
+  "ky": "Таржымал"
+ },
+ "Clear finished": {
+  "ru": "Убрать готовые",
+  "ky": "Бүткөндөрдү тазалоо"
+ },
+ "Clear history": {
+  "ru": "Очистить историю",
+  "ky": "Таржымалды тазалоо"
+ },
+ "What you download appears here.": {
+  "ru": "Здесь появится то, что вы скачиваете.",
+  "ky": "Жүктөп алгандарыңыз ушул жерде көрүнөт."
+ },
+ "Finished downloads are kept here.": {
+  "ru": "Здесь хранятся готовые загрузки.",
+  "ky": "Бүткөн жүктөөлөр ушул жерде сакталат."
+ },
+ "Waiting": {
+  "ru": "В очереди",
+  "ky": "Кезекте"
+ },
+ "Starting": {
+  "ru": "Начинается",
+  "ky": "Башталууда"
+ },
+ "Reading the page": {
+  "ru": "Читаю страницу",
+  "ky": "Барак окулууда"
+ },
+ "{0} left": {
+  "ru": "осталось {0}",
+  "ky": "{0} калды"
+ },
+ "Finishing": {
+  "ru": "Завершается",
+  "ky": "Аяктап жатат"
+ },
+ "Cutting the clip": {
+  "ru": "Вырезается фрагмент",
+  "ky": "Үзүндү кесилүүдө"
+ },
+ "Trimming": {
+  "ru": "Обрезка",
+  "ky": "Кыркылууда"
+ },
+ "Cleaning the trimmed clip": {
+  "ru": "Доводка фрагмента",
+  "ky": "Үзүндү тазаланууда"
+ },
+ "Converting for QuickTime": {
+  "ru": "Конвертация для QuickTime",
+  "ky": "QuickTime үчүн өзгөртүлүүдө"
+ },
+ "Fixing frame rate": {
+  "ru": "Выравнивание частоты кадров",
+  "ky": "Кадр жыштыгы түзөтүлүүдө"
+ },
+ "Compressing to {0} MB": {
+  "ru": "Сжатие до {0} МБ",
+  "ky": "{0} МБ'га чейин кысылууда"
+ },
+ "Working": {
+  "ru": "Обработка",
+  "ky": "Иштетилүүдө"
+ },
+ "Saved": {
+  "ru": "Сохранено",
+  "ky": "Сакталды"
+ },
+ "Failed": {
+  "ru": "Ошибка",
+  "ky": "Ката"
+ },
+ "Cancelled": {
+  "ru": "Отменено",
+  "ky": "Токтотулду"
+ },
+ "Cancel": {
+  "ru": "Отмена",
+  "ky": "Токтотуу"
+ },
+ "Open": {
+  "ru": "Открыть",
+  "ky": "Ачуу"
+ },
+ "Show in Finder": {
+  "ru": "Показать в Finder",
+  "ky": "Finder'ден көрсөтүү"
+ },
+ "Show in folder": {
+  "ru": "Показать в папке",
+  "ky": "Папкадан көрсөтүү"
+ },
+ "Open its page in the browser and copy the link": {
+  "ru": "Открыть страницу видео в браузере и скопировать ссылку",
+  "ky": "Видеонун барагын браузерде ачып, шилтемесин көчүрүү"
+ },
+ "Open Its Page and Copy the Link": {
+  "ru": "Открыть страницу и скопировать ссылку",
+  "ky": "Барагын ачып, шилтемесин көчүрүү"
+ },
+ "Open its page and copy the link": {
+  "ru": "Открыть страницу и скопировать ссылку",
+  "ky": "Барагын ачып, шилтемесин көчүрүү"
+ },
+ "Open its page": {
+  "ru": "Открыть страницу видео",
+  "ky": "Видеонун барагын ачуу"
+ },
+ "Remove from the list (the file stays)": {
+  "ru": "Убрать из списка (файл останется)",
+  "ky": "Тизмеден алып салуу (файл калат)"
+ },
+ "Remove from the list": {
+  "ru": "Убрать из списка",
+  "ky": "Тизмеден алып салуу"
+ },
+ "Remove from the List": {
+  "ru": "Убрать из списка",
+  "ky": "Тизмеден алып салуу"
+ },
+ "Remove from the history (the file stays)": {
+  "ru": "Убрать из истории (файл останется)",
+  "ky": "Таржымалдан алып салуу (файл калат)"
+ },
+ "Remove from the history": {
+  "ru": "Убрать из истории",
+  "ky": "Таржымалдан алып салуу"
+ },
+ "moved or deleted": {
+  "ru": "перемещён или удалён",
+  "ky": "жылдырылган же өчүрүлгөн"
+ },
+ "Subtitles / cover": {
+  "ru": "Субтитры / обложка",
+  "ky": "Субтитрлер / мукаба"
+ },
+ "Original sound": {
+  "ru": "Оригинальный звук",
+  "ky": "Түпнуска үн"
+ },
+ "Max": {
+  "ru": "Макс.",
+  "ky": "Эң жогорку"
+ },
+ "Untitled": {
+  "ru": "Без названия",
+  "ky": "Аталышы жок"
+ },
+ "Reddit video": {
+  "ru": "Видео с Reddit",
+  "ky": "Reddit видеосу"
+ },
+ "Web": {
+  "ru": "Сайт",
+  "ky": "Сайт"
+ },
+ "Files are saved to {0}. Click to choose another folder.": {
+  "ru": "Файлы сохраняются в {0}. Нажмите, чтобы выбрать другую папку.",
+  "ky": "Файлдар {0} папкасына сакталат. Башка папканы тандоо үчүн басыңыз."
+ },
+ "Save downloads to": {
+  "ru": "Куда сохранять загрузки",
+  "ky": "Жүктөөлөр кайда сакталсын"
+ },
+ "Watching the clipboard for links": {
+  "ru": "Jukto следит за ссылками в буфере обмена",
+  "ky": "Jukto алмашуу буфериндеги шилтемелерди байкап турат"
+ },
+ "Add to Chrome": {
+  "ru": "Добавить в Chrome",
+  "ky": "Chrome'го кошуу"
+ },
+ "Install the Jukto button for videos in Chrome": {
+  "ru": "Установить кнопку Jukto для видео в Chrome",
+  "ky": "Chrome'догу видеолор үчүн Jukto баскычын орнотуу"
+ },
+ "Check for updates": {
+  "ru": "Проверить обновления",
+  "ky": "Жаңыртууларды текшерүү"
+ },
+ "Look for a newer yt-dlp, the part that reads the sites": {
+  "ru": "Проверить новую версию yt-dlp: он читает сайты",
+  "ky": "yt-dlp'дин жаңы версиясын текшерүү: сайттарды ошол окуйт"
+ },
+ "Check GitHub for a newer Jukto": {
+  "ru": "Проверить на GitHub новую версию Jukto",
+  "ky": "GitHub'дан Jukto'нун жаңы версиясын текшерүү"
+ },
+ "Check for a newer Jukto": {
+  "ru": "Проверить новую версию Jukto",
+  "ky": "Jukto'нун жаңы версиясын текшерүү"
+ },
+ "Jukto on Telegram": {
+  "ru": "Jukto в Telegram",
+  "ky": "Telegram'дагы Jukto"
+ },
+ "Switch to light theme": {
+  "ru": "Включить светлую тему",
+  "ky": "Жарык темага өтүү"
+ },
+ "Switch to dark theme": {
+  "ru": "Включить тёмную тему",
+  "ky": "Караңгы темага өтүү"
+ },
+ "Light or dark": {
+  "ru": "Светлая или тёмная",
+  "ky": "Жарык же караңгы"
+ },
+ "Day and night theme": {
+  "ru": "Дневная и ночная тема",
+  "ky": "Күндүзгү жана түнкү тема"
+ },
+ "Link copied to clipboard.": {
+  "ru": "Ссылка скопирована.",
+  "ky": "Шилтеме көчүрүлдү."
+ },
+ "Copied to clipboard.": {
+  "ru": "Скопировано.",
+  "ky": "Көчүрүлдү."
+ },
+ "Copy a video's link first, then press Paste.": {
+  "ru": "Сначала скопируйте ссылку на видео, потом нажмите «Вставить».",
+  "ky": "Адегенде видеонун шилтемесин көчүрүп, анан «Чаптоо» баскычын басыңыз."
+ },
+ "The save folder can't be used. Choose another one below.": {
+  "ru": "В эту папку нельзя сохранить. Выберите внизу другую.",
+  "ky": "Бул папкага сактоого болбойт. Төмөндөн башкасын тандаңыз."
+ },
+ "Interrupted. Press Try again to continue.": {
+  "ru": "Прервано. Нажмите «Повторить», чтобы продолжить.",
+  "ky": "Үзгүлтүккө учурады. Улантуу үчүн «Кайталоо» баскычын басыңыз."
+ },
+ "OK": {
+  "ru": "ОК",
+  "ky": "ОК"
+ },
+ "Jukto Settings": {
+  "ru": "Настройки Jukto",
+  "ky": "Jukto жөндөөлөрү"
+ },
+ "Done": {
+  "ru": "Готово",
+  "ky": "Даяр"
+ },
+ "Links": {
+  "ru": "Ссылки",
+  "ky": "Шилтемелер"
+ },
+ "Watch clipboard for links": {
+  "ru": "Следить за ссылками в буфере обмена",
+  "ky": "Алмашуу буфериндеги шилтемелерди байкап туруу"
+ },
+ "Analyze links automatically": {
+  "ru": "Проверять ссылки автоматически",
+  "ky": "Шилтемелерди автоматтык түрдө талдоо"
+ },
+ "Read video links I copy (fills the link box when Jukto comes to the front)": {
+  "ru": "Подхватывать скопированные ссылки на видео (они появятся в строке, когда вы откроете Jukto)",
+  "ky": "Көчүрүлгөн видео шилтемелерин окуу (Jukto'ну ачканда шилтеме сапта даяр турат)"
+ },
+ "Defaults": {
+  "ru": "По умолчанию",
+  "ky": "Демейки жөндөөлөр"
+ },
+ "Resolution": {
+  "ru": "Разрешение",
+  "ky": "Чечилиш"
+ },
+ "Make variable frame rate constant (for video editors)": {
+  "ru": "Делать частоту кадров постоянной (для видеомонтажа)",
+  "ky": "Кадр жыштыгын туруктуу кылуу (видеомонтаж үчүн)"
+ },
+ "Downloads are saved ready to play in Finder and QuickTime (H.264, HEVC or AV1 — this Mac plays AV1), with no conversion.": {
+  "ru": "Файлы сразу открываются в Finder и QuickTime (H.264, HEVC или AV1: этот Mac играет AV1), без конвертации.",
+  "ky": "Файлдар Finder'де жана QuickTime'да дароо ачылат (H.264, HEVC же AV1: бул Mac AV1 форматын ойнотот), өзгөртүүнүн кереги жок."
+ },
+ "Downloads are saved ready to play in Finder and QuickTime (H.264 or HEVC), with no conversion. Only 1440p and above from sites that offer them just as VP9 / AV1 (like YouTube) still need converting on this Mac.": {
+  "ru": "Файлы сразу открываются в Finder и QuickTime (H.264 или HEVC), без конвертации. Конвертировать на этом Mac нужно только видео от 1440p с сайтов, где оно есть лишь в VP9 / AV1 (например, YouTube).",
+  "ky": "Файлдар Finder'де жана QuickTime'да дароо ачылат (H.264 же HEVC), өзгөртүүнүн кереги жок. Бул Mac'та 1440p жана андан жогорку видеолор гана өзгөртүлөт, эгер сайтта алар VP9 / AV1 форматында гана болсо (мисалы, YouTube)."
+ },
+ "Choose folder…": {
+  "ru": "Выбрать папку…",
+  "ky": "Папканы тандоо…"
+ },
+ "Open the folder when a download finishes": {
+  "ru": "Открывать папку, когда загрузка завершена",
+  "ky": "Жүктөп алуу бүткөндө папканы ачуу"
+ },
+ "Continue unfinished downloads when Jukto starts": {
+  "ru": "Продолжать незаконченные загрузки при запуске Jukto",
+  "ky": "Jukto ачылганда бүтпөгөн жүктөөлөрдү улантуу"
+ },
+ "Continue unfinished downloads when Jukto opens": {
+  "ru": "Продолжать незаконченные загрузки при запуске Jukto",
+  "ky": "Jukto ачылганда бүтпөгөн жүктөөлөрдү улантуу"
+ },
+ "Speed": {
+  "ru": "Скорость",
+  "ky": "Ылдамдык"
+ },
+ "Parallel connections": {
+  "ru": "Параллельные соединения",
+  "ky": "Параллель туташуулар"
+ },
+ "Each download is fetched in pieces over this many connections at once (up to 30). YouTube videos are split into 10 MB pieces; other sites use their own stream pieces. If a site answers \"too many requests\", Jukto continues that download with 4 connections.": {
+  "ru": "Каждая загрузка идёт частями через столько соединений сразу (до 30). Видео с YouTube делится на части по 10 МБ, другие сайты делят поток сами. Если сайт отвечает «слишком много запросов», Jukto продолжает загрузку на 4 соединениях.",
+  "ky": "Ар бир жүктөө ушунча туташуу аркылуу бөлүк-бөлүк менен бир убакта жүрөт (30га чейин). YouTube видеолору 10 МБ бөлүктөргө бөлүнөт, башка сайттар агымды өздөрү бөлөт. Сайт «суроо-талаптар өтө көп» деп жооп берсе, Jukto жүктөөнү 4 туташуу менен улантат."
+ },
+ "{0} parallel connections per download (more is faster; a few sites limit it, Jukto then drops to 4 by itself)": {
+  "ru": "Соединений на одну загрузку: {0} (чем больше, тем быстрее; если сайт их ограничивает, Jukto сам перейдёт на 4)",
+  "ky": "Бир жүктөөгө туташуулар: {0} (канчалык көп болсо, ошончолук тез; сайт чектесе, Jukto өзү 4кө түшүрөт)"
+ },
+ "Appearance": {
+  "ru": "Внешний вид",
+  "ky": "Көрүнүшү"
+ },
+ "Theme": {
+  "ru": "Тема",
+  "ky": "Тема"
+ },
+ "Dark": {
+  "ru": "Тёмная",
+  "ky": "Караңгы"
+ },
+ "Light": {
+  "ru": "Светлая",
+  "ky": "Жарык"
+ },
+ "Text size": {
+  "ru": "Размер текста",
+  "ky": "Тексттин өлчөмү"
+ },
+ "Also ⌘+ and ⌘− (⌘0 resets).": {
+  "ru": "Также ⌘+ и ⌘− (⌘0 вернёт обычный размер).",
+  "ky": "Ошондой эле ⌘+ жана ⌘− (⌘0 кадимки өлчөмгө кайтарат)."
+ },
+ "Turn off transparency (solid window)": {
+  "ru": "Отключить прозрачность (сплошное окно)",
+  "ky": "Тунуктукту өчүрүү (тунук эмес терезе)"
+ },
+ "Turn off animations (light under the pointer, button glints)": {
+  "ru": "Отключить анимацию (свет под курсором, блики на кнопках)",
+  "ky": "Анимацияны өчүрүү (курсордун астындагы жарык, баскычтардагы жылтылдоо)"
+ },
+ "Both also follow System Settings → Accessibility → Display (Reduce transparency, Reduce motion).": {
+  "ru": "Обе настройки учитывают и Системные настройки → Универсальный доступ → Дисплей (уменьшение прозрачности и движения).",
+  "ky": "Экөө тең системалык жөндөөлөргө да карайт: Универсальный доступ → Дисплей (тунуктукту жана кыймылды азайтуу)."
+ },
+ "Chrome extension": {
+  "ru": "Расширение Chrome",
+  "ky": "Chrome кеңейтүүсү"
+ },
+ "Jukto tag above videos": {
+  "ru": "Метка Jukto над видео",
+  "ky": "Видеонун үстүндөгү Jukto белгиси"
+ },
+ "The look of the Jukto tag above videos in Chrome.": {
+  "ru": "Вид метки Jukto над видео в Chrome.",
+  "ky": "Chrome'до видеонун үстүндөгү Jukto белгисинин көрүнүшү."
+ },
+ "Glass (dark)": {
+  "ru": "Стекло (тёмное)",
+  "ky": "Айнек (караңгы)"
+ },
+ "Tab": {
+  "ru": "Вкладка",
+  "ky": "Өтмөк"
+ },
+ "Glass and Light open a menu under the tag; Tab is a blue tab on the video's top edge with the choices beside it. Chrome shows the new look on the next page you open.": {
+  "ru": "«Стекло» и «Светлая» открывают меню под меткой. «Вкладка» — синяя вкладка у верхнего края видео, варианты рядом с ней. Chrome покажет новый вид на следующей открытой странице.",
+  "ky": "«Айнек» жана «Жарык» белгинин астынан меню ачат. «Өтмөк» — видеонун үстүнкү четиндеги көк өтмөк, тандоолор анын жанында. Chrome жаңы көрүнүштү кийинки ачылган баракта көрсөтөт."
+ },
+ "Add to Chrome…": {
+  "ru": "Добавить в Chrome…",
+  "ky": "Chrome'го кошуу…"
+ },
+ "General": {
+  "ru": "Общие",
+  "ky": "Жалпы"
+ },
+ "Offer to send a report after a crash": {
+  "ru": "Предлагать отправить отчёт после сбоя",
+  "ky": "Бузулуудан кийин отчёт жөнөтүүнү сунуштоо"
+ },
+ "Report a problem…": {
+  "ru": "Сообщить о проблеме…",
+  "ky": "Көйгөй жөнүндө билдирүү…"
+ },
+ "Help": {
+  "ru": "Помощь",
+  "ky": "Жардам"
+ },
+ "Notifications": {
+  "ru": "Уведомления",
+  "ky": "Билдирмелер"
+ },
+ "Completion sound": {
+  "ru": "Звук завершения",
+  "ky": "Бүткөндөгү үн"
+ },
+ "None|sound": {
+  "ru": "Без звука",
+  "ky": "Үнсүз",
+  "en": "None"
+ },
+ "Preview sound": {
+  "ru": "Прослушать",
+  "ky": "Угуп көрүү"
+ },
+ "Accounts": {
+  "ru": "Аккаунты",
+  "ky": "Аккаунттар"
+ },
+ "Signed in": {
+  "ru": "Вход выполнен",
+  "ky": "Кирдиңиз"
+ },
+ "Unlocked with Touch ID": {
+  "ru": "Открывается по Touch ID",
+  "ky": "Touch ID менен ачылат"
+ },
+ "Sign out": {
+  "ru": "Выйти",
+  "ky": "Чыгуу"
+ },
+ "Sign in…": {
+  "ru": "Войти…",
+  "ky": "Кирүү…"
+ },
+ "Unlock saved sign-ins with Touch ID": {
+  "ru": "Открывать сохранённые входы по Touch ID",
+  "ky": "Сакталган аккаунттарды Touch ID менен ачуу"
+ },
+ "Sessions are stored encrypted in your Keychain, on this Mac only. Jukto never sees or stores your password. With Touch ID on, a saved sign-in is used only after you confirm it (once until Jukto quits, the Mac locks or 30 minutes pass); signing in to a different account always goes through the website.": {
+  "ru": "Сеансы хранятся в зашифрованном виде в Связке ключей и только на этом Mac. Jukto не видит и не хранит ваш пароль. Если Touch ID включён, сохранённый вход используется только после вашего подтверждения (одного раза хватает, пока Jukto не закрыт, Mac не заблокирован и не прошло 30 минут). Вход в другой аккаунт всегда идёт через сайт.",
+  "ky": "Сеанстар ушул Mac'та гана, Keychain'де шифрленген түрдө сакталат. Jukto сырсөзүңүздү көрбөйт жана сактабайт. Touch ID күйүк болсо, сакталган аккаунт сиз ырастагандан кийин гана колдонулат (Jukto жабылганга, Mac кулпуланганга же 30 мүнөт өткөнгө чейин бир жолу ырастоо жетет). Башка аккаунтка кирүү ар дайым сайт аркылуу болот."
+ },
+ "Updates": {
+  "ru": "Обновления",
+  "ky": "Жаңыртуулар"
+ },
+ "Download and install new versions in the background": {
+  "ru": "Скачивать и устанавливать новые версии в фоне",
+  "ky": "Жаңы версияларды фондо жүктөп алып орнотуу"
+ },
+ "Off by default: Jukto then makes no connection of its own — it checks for a new version only when you click its version in the footer or in About. Usually only a small update is downloaded (the app without the unchanged yt-dlp, ffmpeg and deno). It is checked and put in place quietly; the new version opens the next time Jukto starts, or press Restart Now.": {
+  "ru": "По умолчанию выключено: Jukto сам никуда не подключается и проверяет новую версию, только когда вы нажимаете на номер версии внизу окна или в «О программе». Обычно скачивается лишь небольшое обновление (без yt-dlp, ffmpeg и deno, если они не менялись). Оно проверяется и ставится незаметно; новая версия откроется при следующем запуске или по кнопке «Перезапустить».",
+  "ky": "Демейде өчүк: Jukto өзү эч кайда туташпайт, жаңы версияны терезенин астындагы же «Jukto жөнүндө» терезесиндеги версияны басканыңызда гана текшерет. Адатта кичинекей жаңыртуу гана жүктөлөт (yt-dlp, ffmpeg жана deno өзгөрбөсө, аларсыз). Ал текшерилип, билинбей орнотулат; жаңы версия Jukto кийинки жолу ачылганда же «Кайра ачуу» баскычын басканда иштейт."
+ },
+ "Check for a new Jukto in the background (twice a day)": {
+  "ru": "Проверять новую версию Jukto в фоне (два раза в день)",
+  "ky": "Jukto'нун жаңы версиясын фондо текшерүү (күнүнө эки жолу)"
+ },
+ "Or click \"Jukto …\" at the bottom of the window at any time.": {
+  "ru": "Или в любой момент нажмите «Jukto …» внизу окна.",
+  "ky": "Же каалаган убакта терезенин астындагы «Jukto …» жазуусун басыңыз."
+ },
+ "Components": {
+  "ru": "Компоненты",
+  "ky": "Компоненттер"
+ },
+ "Check for Updates": {
+  "ru": "Проверить обновления",
+  "ky": "Жаңыртууларды текшерүү"
+ },
+ "Update Now": {
+  "ru": "Обновить",
+  "ky": "Жаңыртуу"
+ },
+ "Updates are downloaded over HTTPS, checked against the publisher's SHA-256 and self-tested before use.": {
+  "ru": "Обновления скачиваются по HTTPS, сверяются с SHA-256 издателя и проверяются перед использованием.",
+  "ky": "Жаңыртуулар HTTPS аркылуу жүктөлүп, чыгаруучунун SHA-256 суммасы менен салыштырылат жана колдонуудан мурда текшерилет."
+ },
+ "Update yt-dlp": {
+  "ru": "Обновить yt-dlp",
+  "ky": "yt-dlp'ди жаңыртуу"
+ },
+ "Use the bundled one": {
+  "ru": "Вернуть встроенный",
+  "ky": "Ичине салынганын колдонуу"
+ },
+ "yt-dlp {0} ({1}) — sites change often; if a site stops working, update it.": {
+  "ru": "yt-dlp {0} ({1}). Сайты часто меняются: если какой-то перестал работать, обновите yt-dlp.",
+  "ky": "yt-dlp {0} ({1}). Сайттар тез-тез өзгөрөт: кайсы бири иштебей калса, yt-dlp'ди жаңыртыңыз."
+ },
+ "updated in Jukto": {
+  "ru": "обновлён в Jukto",
+  "ky": "Jukto'до жаңыртылган"
+ },
+ "bundled": {
+  "ru": "встроенный",
+  "ky": "ичине салынган"
+ },
+ "yt-dlp is missing — reinstall Jukto.": {
+  "ru": "yt-dlp не найден. Переустановите Jukto.",
+  "ky": "yt-dlp табылган жок. Jukto'ну кайра орнотуңуз."
+ },
+ "yt-dlp missing": {
+  "ru": "yt-dlp не найден",
+  "ky": "yt-dlp жок"
+ },
+ "Downloading yt-dlp… {0}%": {
+  "ru": "Скачиваю yt-dlp… {0}%",
+  "ky": "yt-dlp жүктөлүүдө… {0}%"
+ },
+ "yt-dlp {0} is already the latest.": {
+  "ru": "yt-dlp {0} уже последней версии.",
+  "ky": "yt-dlp {0} — эң акыркы версия."
+ },
+ "yt-dlp updated to {0}.": {
+  "ru": "yt-dlp обновлён до {0}.",
+  "ky": "yt-dlp {0} версиясына жаңыртылды."
+ },
+ "Couldn't update yt-dlp": {
+  "ru": "Не удалось обновить yt-dlp",
+  "ky": "yt-dlp жаңыртылган жок"
+ },
+ "About Jukto…": {
+  "ru": "О программе Jukto…",
+  "ky": "Jukto жөнүндө…"
+ },
+ "Made by": {
+  "ru": "Автор",
+  "ky": "Автору"
+ },
+ "About Jukto": {
+  "ru": "О программе Jukto",
+  "ky": "Jukto жөнүндө"
+ },
+ "Report a Problem…": {
+  "ru": "Сообщить о проблеме…",
+  "ky": "Көйгөй жөнүндө билдирүү…"
+ },
+ "Jukto on GitHub": {
+  "ru": "Jukto на GitHub",
+  "ky": "GitHub'дагы Jukto"
+ },
+ "Paste & Analyze Link": {
+  "ru": "Вставить и проверить ссылку",
+  "ky": "Шилтемени коюп, талдоо"
+ },
+ "Increase Text Size": {
+  "ru": "Увеличить текст",
+  "ky": "Текстти чоңойтуу"
+ },
+ "Decrease Text Size": {
+  "ru": "Уменьшить текст",
+  "ky": "Текстти кичирейтүү"
+ },
+ "Actual Text Size": {
+  "ru": "Обычный размер текста",
+  "ky": "Тексттин кадимки өлчөмү"
+ },
+ "Snap to Left Half": {
+  "ru": "На левую половину экрана",
+  "ky": "Экрандын сол жарымына"
+ },
+ "Snap to Right Half": {
+  "ru": "На правую половину экрана",
+  "ky": "Экрандын оң жарымына"
+ },
+ "Fill Screen": {
+  "ru": "На весь экран",
+  "ky": "Толук экранга"
+ },
+ "Center Window": {
+  "ru": "Окно по центру",
+  "ky": "Терезени ортого коюу"
+ },
+ "Open Jukto": {
+  "ru": "Открыть Jukto",
+  "ky": "Jukto'ну ачуу"
+ },
+ "Quit Jukto": {
+  "ru": "Закрыть Jukto",
+  "ky": "Jukto'ну жабуу"
+ },
+ "Paste a video link": {
+  "ru": "Вставьте ссылку на видео",
+  "ky": "Видеонун шилтемесин коюңуз"
+ },
+ "Back": {
+  "ru": "Назад",
+  "ky": "Артка"
+ },
+ "Queued": {
+  "ru": "В очереди",
+  "ky": "Кезекте"
+ },
+ "Cancel this download": {
+  "ru": "Отменить загрузку",
+  "ky": "Бул жүктөөнү токтотуу"
+ },
+ "Download complete": {
+  "ru": "Загрузка завершена",
+  "ky": "Жүктөп алуу бүттү"
+ },
+ "Getting the video…": {
+  "ru": "Скачиваю видео…",
+  "ky": "Видео жүктөлүүдө…"
+ },
+ "Getting the sound…": {
+  "ru": "Скачиваю звук…",
+  "ky": "Үнү жүктөлүүдө…"
+ },
+ "Version {0} ({1}) · {2}": {
+  "ru": "Версия {0} ({1}) · {2}",
+  "ky": "{0} версиясы ({1}) · {2}"
+ },
+ "Version {0} for Windows": {
+  "ru": "Версия {0} для Windows",
+  "ky": "Windows үчүн {0} версиясы"
+ },
+ "Made by {0}": {
+  "ru": "Автор: {0}",
+  "ky": "Автору: {0}"
+ },
+ "If you'd like to say thank you :)": {
+  "ru": "Если хотите сказать спасибо :)",
+  "ky": "Рахмат айткыңыз келсе :)"
+ },
+ "Copy address": {
+  "ru": "Скопировать адрес",
+  "ky": "Даректи көчүрүү"
+ },
+ "Copied": {
+  "ru": "Скопировано",
+  "ky": "Көчүрүлдү"
+ },
+ "Show this app's SHA-256": {
+  "ru": "Показать SHA-256 этой программы",
+  "ky": "Бул программанын SHA-256 суммасын көрсөтүү"
+ },
+ "The same value is in the release's in-app checksum file": {
+  "ru": "То же значение есть в файле контрольных сумм на странице релиза",
+  "ky": "Ушул эле маани релиздин текшерүү суммалары файлында бар"
+ },
+ "SHA-256 copied to clipboard.": {
+  "ru": "SHA-256 скопирован.",
+  "ky": "SHA-256 көчүрүлдү."
+ },
+ "Couldn't compute the SHA-256.": {
+  "ru": "Не удалось вычислить SHA-256.",
+  "ky": "SHA-256 эсептелген жок."
+ },
+ "Sign in to {0}": {
+  "ru": "Войдите в {0}",
+  "ky": "{0} сайтына кириңиз"
+ },
+ "Your password goes straight to the website — Jukto never sees or stores it. Only the session is kept, encrypted in your Keychain and unlocked with Touch ID. Remove it any time in Settings → Accounts.": {
+  "ru": "Пароль идёт сразу на сайт: Jukto его не видит и не хранит. Сохраняется только сеанс, в зашифрованном виде в Связке ключей, и открывается по Touch ID. Удалить его можно в любой момент: Настройки → Аккаунты.",
+  "ky": "Сырсөзүңүз түз эле сайтка кетет: Jukto аны көрбөйт жана сактабайт. Сеанс гана Keychain'де шифрленген түрдө сакталып, Touch ID менен ачылат. Аны каалаган убакта өчүрсөңүз болот: Жөндөөлөр → Аккаунттар."
+ },
+ "Cancel|dialog": {
+  "ru": "Отмена",
+  "ky": "Жокко чыгаруу",
+  "en": "Cancel"
+ },
+ "I'm signed in": {
+  "ru": "Я вошёл",
+  "ky": "Кирдим"
+ },
+ "No sign-in detected yet. Finish signing in, then try again.": {
+  "ru": "Вход пока не обнаружен. Завершите его и попробуйте ещё раз.",
+  "ky": "Азырынча кире элексиз. Кирүүнү бүтүрүп, кайра аракет кылыңыз."
+ },
+ "use your saved {0} sign-in": {
+  "ru": "использовать сохранённый вход в {0}",
+  "ky": "сакталган {0} аккаунтун колдонуу"
+ },
+ "Choose the video": {
+  "ru": "Выберите видео",
+  "ky": "Видеону тандаңыз"
+ },
+ "Find the video on this page": {
+  "ru": "Найдите видео на странице",
+  "ky": "Барактан видеону табыңыз"
+ },
+ "Press play on the video you want. Jukto downloads the video that plays — nothing else. Nothing is saved from this window.": {
+  "ru": "Включите нужное видео. Jukto скачает только то, что играет. Данные из этого окна не сохраняются.",
+  "ky": "Керектүү видеону ойнотуңуз. Jukto ойноп жаткан видеону гана жүктөйт. Бул терезеден эч нерсе сакталбайт."
+ },
+ "This page uses DRM-protected streaming. Jukto can't download protected video.": {
+  "ru": "Видео на этой странице защищено (DRM). Jukto не может скачать защищённое видео.",
+  "ky": "Бул барактагы видео корголгон (DRM). Jukto корголгон видеону жүктөй албайт."
+ },
+ "Video page open": {
+  "ru": "Открыта страница видео",
+  "ky": "Видеонун барагы ачылды"
+ },
+ "Download this video": {
+  "ru": "Скачать это видео",
+  "ky": "Бул видеону жүктөп алуу"
+ },
+ "Open the video you want — then press “Download this video”.": {
+  "ru": "Откройте нужное видео и нажмите «Скачать это видео».",
+  "ky": "Керектүү видеону ачып, «Бул видеону жүктөп алуу» баскычын басыңыз."
+ },
+ "Playing video · {0}": {
+  "ru": "Играет видео · {0}",
+  "ky": "Видео ойноп жатат · {0}"
+ },
+ "This page's video · {0}": {
+  "ru": "Видео с этой страницы · {0}",
+  "ky": "Бул барактагы видео · {0}"
+ },
+ "Stream": {
+  "ru": "Поток",
+  "ky": "Агым"
+ },
+ "If the video doesn't start, turn off “Block ads” below: some players wait for their ads.": {
+  "ru": "Если видео не запускается, выключите внизу «Блокировать рекламу»: некоторые плееры ждут свою рекламу.",
+  "ky": "Видео башталбаса, төмөндөгү «Жарнаманы бөгөттөө» дегенди өчүрүңүз: кээ бир плеерлер жарнамасын күтөт."
+ },
+ "Press play on the video you want. Jukto downloads exactly the video that plays.": {
+  "ru": "Включите нужное видео. Jukto скачает именно то, что играет.",
+  "ky": "Керектүү видеону ойнотуңуз. Jukto дал ойноп жаткан видеону жүктөйт."
+ },
+ "Press play on the video you want — only the video that plays is downloaded.": {
+  "ru": "Включите нужное видео: скачается только то, что играет.",
+  "ky": "Керектүү видеону ойнотуңуз: ойноп жатканы гана жүктөлөт."
+ },
+ "Block ads": {
+  "ru": "Блокировать рекламу",
+  "ky": "Жарнаманы бөгөттөө"
+ },
+ "Turn off if the video doesn't appear or play: some sites serve video from ad-listed hosts": {
+  "ru": "Выключите, если видео не появляется или не играет: на некоторых сайтах оно идёт с рекламных адресов",
+  "ky": "Видео көрүнбөсө же ойнобосо, өчүрүңүз: кээ бир сайттарда видео жарнама даректеринен келет"
+ },
+ "Report a Problem": {
+  "ru": "Сообщить о проблеме",
+  "ky": "Көйгөй жөнүндө билдирүү"
+ },
+ "Report a problem": {
+  "ru": "Сообщить о проблеме",
+  "ky": "Көйгөй жөнүндө билдирүү"
+ },
+ "Jukto quit unexpectedly": {
+  "ru": "Jukto неожиданно закрылся",
+  "ky": "Jukto күтүүсүз жабылып калды"
+ },
+ "Send the details to the developer so it can be fixed in the next version.": {
+  "ru": "Отправьте подробности разработчику, чтобы исправить это в следующей версии.",
+  "ky": "Кийинки версияда оңдоо үчүн маалыматты иштеп чыгуучуга жөнөтүңүз."
+ },
+ "Tell what happened. The report holds your Windows version, Jukto's version and (if you like) Jukto's recent events — no links, no file names.": {
+  "ru": "Расскажите, что случилось. В отчёте будут версия Windows, версия Jukto и, если хотите, последние события Jukto, без ссылок и имён файлов.",
+  "ky": "Эмне болгонун жазыңыз. Отчётто Windows'тун версиясы, Jukto'нун версиясы жана кааласаңыз Jukto'догу акыркы окуялар болот; шилтемелер жана файл аттары кирбейт."
+ },
+ "What were you doing when it happened? (optional)": {
+  "ru": "Что вы делали, когда это случилось? (необязательно)",
+  "ky": "Бул болгондо эмне кылып жаттыңыз эле? (милдеттүү эмес)"
+ },
+ "What happened?": {
+  "ru": "Что случилось?",
+  "ky": "Эмне болду?"
+ },
+ "e.g. Instagram reels don't download, the error says…": {
+  "ru": "например: рилсы из Instagram не скачиваются, ошибка…",
+  "ky": "мисалы: Instagram рилстери жүктөлбөйт, ката…"
+ },
+ "Telegram or e-mail for a reply (optional)": {
+  "ru": "Telegram или почта для ответа (необязательно)",
+  "ky": "Жооп үчүн Telegram же почта (милдеттүү эмес)"
+ },
+ "Contact (optional: Telegram or e-mail, for an answer)": {
+  "ru": "Контакт для ответа (необязательно: Telegram или почта)",
+  "ky": "Жооп үчүн байланыш (милдеттүү эмес: Telegram же почта)"
+ },
+ "No crash reports from Jukto were found on this Mac.": {
+  "ru": "Отчётов о сбоях Jukto на этом Mac нет.",
+  "ky": "Бул Mac'та Jukto'нун бузулуу отчёттору табылган жок."
+ },
+ "Attach crash report": {
+  "ru": "Приложить отчёт о сбое",
+  "ky": "Бузулуу отчётун тиркөө"
+ },
+ "Attach Jukto's recent error messages": {
+  "ru": "Приложить последние сообщения об ошибках Jukto",
+  "ky": "Jukto'нун акыркы ката билдирүүлөрүн тиркөө"
+ },
+ "Include Jukto's recent events": {
+  "ru": "Приложить последние события Jukto",
+  "ky": "Jukto'догу акыркы окуяларды тиркөө"
+ },
+ "What will be sent": {
+  "ru": "Что будет отправлено",
+  "ky": "Эмне жөнөтүлөт"
+ },
+ "Only what is shown above is sent: app and macOS version, Mac model, your comment and the attached reports. Your user name and home folder are removed.": {
+  "ru": "Отправляется только то, что показано выше: версии Jukto и macOS, модель Mac, ваш комментарий и приложенные отчёты. Имя пользователя и путь к домашней папке удаляются.",
+  "ky": "Жогоруда көрсөтүлгөн нерселер гана жөнөтүлөт: Jukto менен macOS версиялары, Mac'тын модели, комментарийиңиз жана тиркелген отчёттор. Колдонуучунун аты жана үй папкасы өчүрүлөт."
+ },
+ "Other ways": {
+  "ru": "Другие способы",
+  "ky": "Башка жолдор"
+ },
+ "Open on GitHub": {
+  "ru": "Открыть на GitHub",
+  "ky": "GitHub'дан ачуу"
+ },
+ "Save to File": {
+  "ru": "Сохранить в файл",
+  "ky": "Файлга сактоо"
+ },
+ "Don't ask after a crash": {
+  "ru": "Не спрашивать после сбоя",
+  "ky": "Бузулуудан кийин сурабоо"
+ },
+ "Send Report": {
+  "ru": "Отправить",
+  "ky": "Жөнөтүү"
+ },
+ "Sending…": {
+  "ru": "Отправляю…",
+  "ky": "Жөнөтүлүүдө…"
+ },
+ "Thank you! The report was sent.": {
+  "ru": "Спасибо! Отчёт отправлен.",
+  "ky": "Рахмат! Отчёт жөнөтүлдү."
+ },
+ "Thank you!": {
+  "ru": "Спасибо!",
+  "ky": "Рахмат!"
+ },
+ "The report was sent.": {
+  "ru": "Отчёт отправлен.",
+  "ky": "Отчёт жөнөтүлдү."
+ },
+ "Fixes arrive in the next Jukto version: About Jukto → Check for Updates.": {
+  "ru": "Исправления придут в следующей версии: О программе Jukto → Проверить обновления.",
+  "ky": "Оңдоолор кийинки версияда келет: Jukto жөнүндө → Жаңыртууларды текшерүү."
+ },
+ "Saved on the Desktop: {0}": {
+  "ru": "Сохранено на рабочем столе: {0}",
+  "ky": "Иш столуна сакталды: {0}"
+ },
+ "Couldn't save the report.": {
+  "ru": "Не удалось сохранить отчёт.",
+  "ky": "Отчёт сакталган жок."
+ },
+ "Direct sending isn't available right now, so the report was opened as a GitHub issue (and copied).": {
+  "ru": "Отправить напрямую сейчас нельзя, поэтому отчёт открыт на GitHub (и скопирован).",
+  "ky": "Азыр түз жөнөтүүгө болбойт, ошондуктан отчёт GitHub'да ачылды (жана көчүрүлдү)."
+ },
+ "Direct sending isn't set up in this build.": {
+  "ru": "В этой сборке прямая отправка не настроена.",
+  "ky": "Бул жыйнакта түз жөнөтүү жөндөлгөн эмес."
+ },
+ "The report server answered {0}. Try again later or use “Open on GitHub”.": {
+  "ru": "Сервер отчётов ответил {0}. Попробуйте позже или нажмите «Открыть на GitHub».",
+  "ky": "Отчёт сервери {0} деп жооп берди. Кийинчерээк аракет кылыңыз же «GitHub'дан ачуу» баскычын басыңыз."
+ },
+ "Reports can't be sent right now. Use “Open on GitHub” or “Save to File”.": {
+  "ru": "Сейчас отчёт отправить нельзя. Нажмите «Открыть на GitHub» или «Сохранить в файл».",
+  "ky": "Азыр отчёт жөнөтүүгө болбойт. «GitHub'дан ачуу» же «Файлга сактоо» баскычын басыңыз."
+ },
+ "Jukto quit unexpectedly last time": {
+  "ru": "В прошлый раз Jukto неожиданно закрылся",
+  "ky": "Өткөн жолу Jukto күтүүсүз жабылып калды"
+ },
+ "Would you like to send a short report so it can be fixed? You'll see everything before it is sent.": {
+  "ru": "Отправить короткий отчёт, чтобы это исправить? Вы увидите всё до отправки.",
+  "ky": "Муну оңдоо үчүн кыскача отчёт жөнөтөсүзбү? Жөнөтүүдөн мурда баарын көрөсүз."
+ },
+ "Report…": {
+  "ru": "Отправить отчёт…",
+  "ky": "Отчёт жөнөтүү…"
+ },
+ "Not now": {
+  "ru": "Не сейчас",
+  "ky": "Азыр эмес"
+ },
+ "Something went wrong: {0}\n\nYou can send a report from Settings.": {
+  "ru": "Что-то пошло не так: {0}\n\nОтчёт можно отправить из настроек.",
+  "ky": "Бир жерден ката кетти: {0}\n\nОтчётту жөндөөлөрдөн жөнөтсөңүз болот."
+ },
+ "Couldn't prepare the extension": {
+  "ru": "Не удалось подготовить расширение",
+  "ky": "Кеңейтүү даярдалган жок"
+ },
+ "Jukto couldn't copy it to {0}.": {
+  "ru": "Jukto не смог скопировать его в {0}.",
+  "ky": "Jukto аны {0} папкасына көчүрө алган жок."
+ },
+ "Chrome isn't installed": {
+  "ru": "Chrome не установлен",
+  "ky": "Chrome орнотулган эмес"
+ },
+ "Install Google Chrome (or Brave, Edge, Arc, Vivaldi), then press Add to Chrome again. The extension is ready in the folder shown in Finder.": {
+  "ru": "Установите Google Chrome (или Brave, Edge, Arc, Vivaldi) и снова нажмите «Добавить в Chrome». Расширение уже лежит в папке, открытой в Finder.",
+  "ky": "Google Chrome (же Brave, Edge, Arc, Vivaldi) орнотуп, «Chrome'го кошуу» баскычын кайра басыңыз. Кеңейтүү Finder'де ачылган папкада даяр турат."
+ },
+ "Add Jukto to {0}": {
+  "ru": "Добавить Jukto в {0}",
+  "ky": "Jukto'ну {0} браузерине кошуу"
+ },
+ "Jukto will open {0}'s Extensions page and show the \"Jukto Chrome Extension\" folder in Finder.\n\n1. Turn on Developer mode (top right of the Extensions page).\n2. Drag the folder from Finder onto the page — or press Load unpacked and choose it (its path is copied: press ⌘⇧G, then ⌘V).\n3. The first time you use the Jukto button, allow {0} to open Jukto.\n\nA Jukto button then appears on every video that plays.": {
+  "ru": "Jukto откроет страницу расширений {0} и покажет в Finder папку «Jukto Chrome Extension».\n\n1. Включите режим разработчика (справа вверху на странице расширений).\n2. Перетащите папку из Finder на страницу или нажмите «Загрузить распакованное расширение» и выберите её (путь уже скопирован: нажмите ⌘⇧G, затем ⌘V).\n3. Когда нажмёте кнопку Jukto в первый раз, разрешите {0} открыть Jukto.\n\nПосле этого кнопка Jukto появится на каждом играющем видео.",
+  "ky": "Jukto {0} браузеринин кеңейтүүлөр барагын ачып, Finder'де «Jukto Chrome Extension» папкасын көрсөтөт.\n\n1. Иштеп чыгуучу режимин күйгүзүңүз (кеңейтүүлөр барагынын оң жак жогору жагында).\n2. Папканы Finder'ден баракка сүйрөп келиңиз же «Кутудан чыгарылган кеңейтүүлөрдү жүктөө» баскычын басып, аны тандаңыз (жолу көчүрүлгөн: ⌘⇧G, анан ⌘V басыңыз).\n3. Jukto баскычын биринчи жолу басканда {0} браузерине Jukto'ну ачууга уруксат бериңиз.\n\nАндан кийин Jukto баскычы ойноп жаткан ар бир видеодо чыгат."
+ },
+ "Open {0}": {
+  "ru": "Открыть {0}",
+  "ky": "{0} ачуу"
+ },
+ "Jukto for Chrome": {
+  "ru": "Jukto для Chrome",
+  "ky": "Chrome үчүн Jukto"
+ },
+ "{0} is open on its Extensions page, and the Jukto extension folder is open in Explorer.\n\n1. Turn on \"Developer mode\" (top right).\n2. Click \"Load unpacked\" and choose the folder \"Jukto Chrome Extension\" — or drag that folder onto the page.\n\nThen a Jukto tag appears over every video that plays: one click downloads it.": {
+  "ru": "В {0} открыта страница расширений, а в Проводнике папка расширения Jukto.\n\n1. Включите «Режим разработчика» (справа вверху).\n2. Нажмите «Загрузить распакованное расширение» и выберите папку «Jukto Chrome Extension» или перетащите её на страницу.\n\nПосле этого метка Jukto появится над каждым играющим видео: одно нажатие, и оно скачивается.",
+  "ky": "{0} браузеринде кеңейтүүлөр барагы, ал эми Проводникте Jukto кеңейтүүсүнүн папкасы ачылды.\n\n1. «Иштеп чыгуучу режимин» күйгүзүңүз (оң жакта жогоруда).\n2. «Кутудан чыгарылган кеңейтүүлөрдү жүктөө» баскычын басып, «Jukto Chrome Extension» папкасын тандаңыз же аны баракка сүйрөп келиңиз.\n\nАндан кийин ойноп жаткан ар бир видеонун үстүндө Jukto белгиси чыгат: бир басуу менен жүктөлөт."
+ },
+ "Chrome isn't installed. The Jukto extension folder is open in Explorer: in any Chromium browser open the Extensions page, turn on Developer mode and choose \"Load unpacked\" with that folder.": {
+  "ru": "Chrome не установлен. Папка расширения Jukto открыта в Проводнике: в любом браузере на Chromium откройте страницу расширений, включите режим разработчика, нажмите «Загрузить распакованное расширение» и выберите эту папку.",
+  "ky": "Chrome орнотулган эмес. Jukto кеңейтүүсүнүн папкасы Проводникте ачылды: Chromium негизиндеги каалаган браузерде кеңейтүүлөр барагын ачып, иштеп чыгуучу режимин күйгүзүңүз, «Кутудан чыгарылган кеңейтүүлөрдү жүктөө» баскычын басып, ушул папканы тандаңыз."
+ },
+ "The extension files are missing from this copy of Jukto. Please reinstall Jukto.": {
+  "ru": "В этой копии Jukto нет файлов расширения. Переустановите Jukto.",
+  "ky": "Jukto'нун бул көчүрмөсүндө кеңейтүүнүн файлдары жок. Jukto'ну кайра орнотуңуз."
+ },
+ "Updates available": {
+  "ru": "Есть обновления",
+  "ky": "Жаңыртуулар бар"
+ },
+ "Update": {
+  "ru": "Обновить",
+  "ky": "Жаңыртуу"
+ },
+ "Updating…": {
+  "ru": "Обновление…",
+  "ky": "Жаңыртылууда…"
+ },
+ "Jukto {0} is ready": {
+  "ru": "Jukto {0} готов",
+  "ky": "Jukto {0} даяр"
+ },
+ "Restart to use it now, or it installs by itself when you quit Jukto.": {
+  "ru": "Перезапустите, чтобы открыть его сейчас, или он установится сам, когда вы закроете Jukto.",
+  "ky": "Азыр колдонуу үчүн кайра ачыңыз, болбосо Jukto'ну жапканда өзү орнотулат."
+ },
+ "Restart Now": {
+  "ru": "Перезапустить",
+  "ky": "Кайра ачуу"
+ },
+ "Restart to Update to {0}": {
+  "ru": "Перезапустить и обновить до {0}",
+  "ky": "Кайра ачып, {0} версиясына жаңыртуу"
+ },
+ "Update to Jukto {0}": {
+  "ru": "Обновить до Jukto {0}",
+  "ky": "Jukto {0} версиясына жаңыртуу"
+ },
+ "Downloading… {0}%": {
+  "ru": "Скачивается… {0}%",
+  "ky": "Жүктөлүүдө… {0}%"
+ },
+ "Everything is up to date": {
+  "ru": "Всё обновлено",
+  "ky": "Баары жаңыртылган"
+ },
+ "Jukto {0} is available.": {
+  "ru": "Вышел Jukto {0}.",
+  "ky": "Jukto {0} чыкты."
+ },
+ "Jukto {0} is the latest version": {
+  "ru": "Jukto {0}: последняя версия",
+  "ky": "Jukto {0} — эң акыркы версия"
+ },
+ "Updating yt-dlp…": {
+  "ru": "Обновляю yt-dlp…",
+  "ky": "yt-dlp жаңыртылууда…"
+ },
+ "Updating ffmpeg…": {
+  "ru": "Обновляю ffmpeg…",
+  "ky": "ffmpeg жаңыртылууда…"
+ },
+ "Downloading Jukto {0}…": {
+  "ru": "Скачиваю Jukto {0}…",
+  "ky": "Jukto {0} жүктөлүүдө…"
+ },
+ "Preparing Jukto {0}…": {
+  "ru": "Готовлю Jukto {0}…",
+  "ky": "Jukto {0} даярдалууда…"
+ },
+ "Updated successfully": {
+  "ru": "Обновлено",
+  "ky": "Жаңыртылды"
+ },
+ "Jukto downloaded to Downloads — drag it into Applications": {
+  "ru": "Jukto скачан в «Загрузки». Перетащите его в «Программы»",
+  "ky": "Jukto «Загрузки» папкасына жүктөлдү. Аны «Программы» папкасына сүйрөңүз"
+ },
+ "Jukto {0} is ready — it opens next time, or press Restart Now.": {
+  "ru": "Jukto {0} готов: откроется при следующем запуске или по кнопке «Перезапустить».",
+  "ky": "Jukto {0} даяр: кийинки жолу ачылганда же «Кайра ачуу» баскычын басканда иштейт."
+ },
+ "Checking…": {
+  "ru": "Проверяю…",
+  "ky": "Текшерилүүдө…"
+ },
+ "Jukto is up to date": {
+  "ru": "Обновлений нет",
+  "ky": "Жаңыртуу жок"
+ },
+ "You have the latest version, {0}.": {
+  "ru": "У вас последняя версия: {0}.",
+  "ky": "Сизде эң акыркы версия: {0}."
+ },
+ "Couldn't check for updates": {
+  "ru": "Не удалось проверить обновления",
+  "ky": "Жаңыртуулар текшерилген жок"
+ },
+ "Update to {0}": {
+  "ru": "Обновить до {0}",
+  "ky": "{0} версиясына жаңыртуу"
+ },
+ "Jukto {0} is available": {
+  "ru": "Вышел Jukto {0}",
+  "ky": "Jukto {0} чыкты"
+ },
+ "You have {0}.": {
+  "ru": "У вас {0}.",
+  "ky": "Сизде {0}."
+ },
+ "Only the changed files are downloaded ({0}); Jukto restarts by itself.": {
+  "ru": "Скачаются только изменённые файлы ({0}), Jukto перезапустится сам.",
+  "ky": "Өзгөргөн файлдар гана жүктөлөт ({0}), Jukto өзү кайра ачылат."
+ },
+ "The full installer is downloaded ({0}); Jukto closes and reopens by itself.": {
+  "ru": "Скачается полный установщик ({0}), Jukto закроется и откроется сам.",
+  "ky": "Толук орноткуч жүктөлөт ({0}), Jukto өзү жабылып, кайра ачылат."
+ },
+ "{0} download(s) still running will pause and continue in the new version.": {
+  "ru": "Незаконченные загрузки ({0}) приостановятся и продолжатся в новой версии.",
+  "ky": "Бүтпөгөн жүктөөлөр ({0}) токтоп туруп, жаңы версияда уланат."
+ },
+ "{0} download(s) still running will be stopped (press Try again in the new version to continue them).": {
+  "ru": "Незаконченные загрузки ({0}) остановятся (в новой версии нажмите «Повторить», чтобы продолжить).",
+  "ky": "Бүтпөгөн жүктөөлөр ({0}) токтойт (улантуу үчүн жаңы версияда «Кайталоо» баскычын басыңыз)."
+ },
+ "Update now": {
+  "ru": "Обновить",
+  "ky": "Жаңыртуу"
+ },
+ "Later": {
+  "ru": "Позже",
+  "ky": "Кийинчерээк"
+ },
+ "Updating {0}%": {
+  "ru": "Обновление {0}%",
+  "ky": "Жаңыртуу {0}%"
+ },
+ "The update didn't finish": {
+  "ru": "Обновление не завершилось",
+  "ky": "Жаңыртуу аягына чыккан жок"
+ },
+ "You can always download Jukto from GitHub.": {
+  "ru": "Jukto всегда можно скачать с GitHub.",
+  "ky": "Jukto'ну ар дайым GitHub'дан жүктөп алса болот."
+ },
+ "Couldn't check yt-dlp: {0}": {
+  "ru": "Не удалось проверить yt-dlp: {0}",
+  "ky": "yt-dlp текшерилген жок: {0}"
+ },
+ "Couldn't check Jukto: {0}": {
+  "ru": "Не удалось проверить Jukto: {0}",
+  "ky": "Jukto текшерилген жок: {0}"
+ },
+ "Couldn't check for a new Jukto: {0}": {
+  "ru": "Не удалось проверить новую версию Jukto: {0}",
+  "ky": "Jukto'нун жаңы версиясы текшерилген жок: {0}"
+ },
+ "Couldn't update yt-dlp: {0}": {
+  "ru": "Не удалось обновить yt-dlp: {0}",
+  "ky": "yt-dlp жаңыртылган жок: {0}"
+ },
+ "Couldn't read the latest release version.": {
+  "ru": "Не удалось узнать последнюю версию.",
+  "ky": "Акыркы версияны билүү мүмкүн болгон жок."
+ },
+ "Unexpected release name.": {
+  "ru": "Непонятное название релиза.",
+  "ky": "Релиздин аталышы түшүнүксүз."
+ },
+ "Couldn't fetch release information.": {
+  "ru": "Не удалось получить данные о релизе.",
+  "ky": "Релиз тууралуу маалымат алынган жок."
+ },
+ "Couldn't read the update information.": {
+  "ru": "Не удалось прочитать данные об обновлении.",
+  "ky": "Жаңыртуу тууралуу маалымат окулган жок."
+ },
+ "The release has no checksum for {0} — download skipped.": {
+  "ru": "В релизе нет контрольной суммы для {0}, скачивание пропущено.",
+  "ky": "Релизде {0} үчүн текшерүү суммасы жок, жүктөлгөн жок."
+ },
+ "No published checksum for yt-dlp — update skipped.": {
+  "ru": "Для yt-dlp нет контрольной суммы, обновление пропущено.",
+  "ky": "yt-dlp үчүн текшерүү суммасы жок, жаңыртылган жок."
+ },
+ "No published checksum for {0} — update skipped.": {
+  "ru": "Для {0} нет контрольной суммы, обновление пропущено.",
+  "ky": "{0} үчүн текшерүү суммасы жок, жаңыртылган жок."
+ },
+ "Checksum mismatch — update stopped for your safety.": {
+  "ru": "Контрольная сумма не совпала. Обновление остановлено ради вашей безопасности.",
+  "ky": "Текшерүү суммасы дал келген жок. Коопсуздугуңуз үчүн жаңыртуу токтотулду."
+ },
+ "Checksum mismatch — update aborted for your safety.": {
+  "ru": "Контрольная сумма не совпала. Обновление отменено ради вашей безопасности.",
+  "ky": "Текшерүү суммасы дал келген жок. Коопсуздугуңуз үчүн жаңыртуу токтотулду."
+ },
+ "The new {0} failed its self-test and was discarded.": {
+  "ru": "Новый {0} не прошёл проверку и удалён.",
+  "ky": "Жаңы {0} текшерүүдөн өткөн жок жана өчүрүлдү."
+ },
+ "Refusing non-HTTPS download.": {
+  "ru": "Скачивание без HTTPS запрещено.",
+  "ky": "HTTPS'сиз жүктөөгө тыюу салынган."
+ },
+ "Download failed.": {
+  "ru": "Не удалось скачать.",
+  "ky": "Жүктөлгөн жок."
+ },
+ "Download failed ({0}).": {
+  "ru": "Не удалось скачать ({0}).",
+  "ky": "Жүктөлгөн жок ({0})."
+ },
+ "Jukto {0} is out, but its Windows version isn't ready yet. Try again a little later.": {
+  "ru": "Jukto {0} вышел, но версия для Windows ещё не готова. Попробуйте чуть позже.",
+  "ky": "Jukto {0} чыкты, бирок Windows версиясы даяр боло элек. Бир аздан кийин аракет кылыңыз."
+ },
+ "The release has no Windows installer.": {
+  "ru": "В релизе нет установщика для Windows.",
+  "ky": "Релизде Windows орноткучу жок."
+ },
+ "The update didn't match its checksum — nothing was changed.": {
+  "ru": "Обновление не совпало с контрольной суммой, ничего не изменено.",
+  "ky": "Жаңыртуу текшерүү суммасына дал келген жок, эч нерсе өзгөргөн жок."
+ },
+ "Couldn't replace Jukto's files: {0}": {
+  "ru": "Не удалось заменить файлы Jukto: {0}",
+  "ky": "Jukto'нун файлдары алмаштырылган жок: {0}"
+ },
+ "Couldn't open the downloaded disk image.": {
+  "ru": "Не удалось открыть скачанный образ диска.",
+  "ky": "Жүктөлгөн диск образы ачылган жок."
+ },
+ "The downloaded disk image doesn't contain the expected Jukto {0}.": {
+  "ru": "В скачанном образе нет Jukto {0}.",
+  "ky": "Жүктөлгөн образда Jukto {0} жок."
+ },
+ "The downloaded Jukto failed its signature check.": {
+  "ru": "Скачанный Jukto не прошёл проверку подписи.",
+  "ky": "Жүктөлгөн Jukto кол тамганы текшерүүдөн өткөн жок."
+ },
+ "Couldn't copy the new Jukto.": {
+  "ru": "Не удалось скопировать новый Jukto.",
+  "ky": "Жаңы Jukto көчүрүлгөн жок."
+ },
+ "That doesn't look like a link.": {
+  "ru": "Это не похоже на ссылку.",
+  "ky": "Бул шилтемеге окшобойт."
+ },
+ "This link has no specific video. Press Analyze to open the page and choose one.": {
+  "ru": "Ссылка ведёт не на конкретное видео. Нажмите «Анализ», чтобы открыть страницу и выбрать его.",
+  "ky": "Бул шилтемеде так бир видео жок. Баракты ачып тандоо үчүн «Талдоо» баскычын басыңыз."
+ },
+ "Only http(s) links are supported.": {
+  "ru": "Подходят только ссылки http(s).",
+  "ky": "http(s) шилтемелери гана иштейт."
+ },
+ "Couldn't read video information.": {
+  "ru": "Не удалось прочитать данные о видео.",
+  "ky": "Видео тууралуу маалымат окулган жок."
+ },
+ "Nothing was saved: this video has no subtitles or cover in the chosen form.": {
+  "ru": "Ничего не сохранено: у видео нет субтитров или обложки в выбранном виде.",
+  "ky": "Эч нерсе сакталган жок: бул видеодо тандалган түрдөгү субтитр же мукаба жок."
+ },
+ "Couldn't trim the video.": {
+  "ru": "Не удалось обрезать видео.",
+  "ky": "Видео кыркылган жок."
+ },
+ "Couldn't trim the video: {0}": {
+  "ru": "Не удалось обрезать видео: {0}",
+  "ky": "Видео кыркылган жок: {0}"
+ },
+ "Couldn't compress the file: {0}": {
+  "ru": "Не удалось сжать файл: {0}",
+  "ky": "Файл кысылган жок: {0}"
+ },
+ "ffmpeg failed": {
+  "ru": "сбой ffmpeg",
+  "ky": "ffmpeg катасы"
+ },
+ "yt-dlp exited with code {0}": {
+  "ru": "yt-dlp завершился с кодом {0}",
+  "ky": "yt-dlp {0} коду менен токтоду"
+ },
+ "ffmpeg exited with code {0}": {
+  "ru": "ffmpeg завершился с кодом {0}",
+  "ky": "ffmpeg {0} коду менен токтоду"
+ },
+ "Missing {0}. Reinstall Jukto from the original package.": {
+  "ru": "Не найден {0}. Переустановите Jukto из исходного файла.",
+  "ky": "{0} табылган жок. Jukto'ну баштапкы файлдан кайра орнотуңуз."
+ },
+ "{0} is missing. Please reinstall Jukto.": {
+  "ru": "Не найден {0}. Переустановите Jukto.",
+  "ky": "{0} табылган жок. Jukto'ну кайра орнотуңуз."
+ },
+ "Couldn't locate the app.": {
+  "ru": "Не удалось найти программу.",
+  "ky": "Программа табылган жок."
+ },
+ "Couldn't store the integrity record in your Keychain.": {
+  "ru": "Не удалось сохранить запись о проверке в Связку ключей.",
+  "ky": "Текшерүү жазуусу Keychain'ге сакталган жок."
+ },
+ "Sign in to {0} to continue.": {
+  "ru": "Войдите в {0}, чтобы продолжить.",
+  "ky": "Улантуу үчүн {0} сайтына кириңиз."
+ },
+ "Sign in to {0} to download this.": {
+  "ru": "Войдите в {0}, чтобы скачать это.",
+  "ky": "Муну жүктөп алуу үчүн {0} сайтына кириңиз."
+ },
+ "Your saved {0} sign-in may have expired. Sign in again from Settings → Accounts.": {
+  "ru": "Сохранённый вход в {0} мог устареть. Войдите заново: Настройки → Аккаунты.",
+  "ky": "Сакталган {0} аккаунтунун мөөнөтү бүтүп калышы мүмкүн. Кайра кириңиз: Жөндөөлөр → Аккаунттар."
+ },
+ "Your saved {0} sign-in stays locked: Touch ID was cancelled.": {
+  "ru": "Сохранённый вход в {0} остался закрытым: Touch ID отменён.",
+  "ky": "Сакталган {0} аккаунту жабык бойдон калды: Touch ID жокко чыгарылды."
+ },
+ "This video needs a sign-in. Sign in to the site in Firefox, then try again: Jukto uses Firefox's sign-in.": {
+  "ru": "Для этого видео нужен вход. Войдите на сайт в Firefox и повторите: Jukto возьмёт вход оттуда.",
+  "ky": "Бул видео үчүн аккаунтка кирүү керек. Сайтка Firefox аркылуу кирип, кайра аракет кылыңыз: Jukto ошол кирүүнү колдонот."
+ },
+ "This link doesn't point to one particular video. Open the video you want on the page — a button to download it appears below. Nothing is saved from this window.": {
+  "ru": "Ссылка ведёт не на конкретное видео. Откройте нужное видео на странице, и внизу появится кнопка скачивания. Данные из этого окна не сохраняются.",
+  "ky": "Бул шилтеме так бир видеого алып барбайт. Барактан керектүү видеону ачыңыз, ошондо төмөндө жүктөп алуу баскычы чыгат. Бул терезеден эч нерсе сакталбайт."
+ },
+ "KB": {
+  "ru": "КБ",
+  "ky": "КБ"
+ },
+ "GB": {
+  "ru": "ГБ",
+  "ky": "ГБ"
+ },
+ "TB": {
+  "ru": "ТБ",
+  "ky": "ТБ"
+ },
+ "site:01:is not available in your country": {
+  "ru": "Видео недоступно в вашей стране",
+  "ky": "Бул видео сиздин өлкөдө жеткиликтүү эмес"
+ },
+ "site:02:has been removed": {
+  "ru": "Видео удалено",
+  "ky": "Видео өчүрүлгөн"
+ },
+ "site:03:private video": {
+  "ru": "Закрытое видео",
+  "ky": "Жабык видео"
+ },
+ "site:04:unsupported url": {
+  "ru": "Этот сайт не поддерживается",
+  "ky": "Бул сайт колдоого алынбайт"
+ },
+ "site:05:drm": {
+  "ru": "Видео защищено (DRM)",
+  "ky": "Видео корголгон (DRM)"
+ },
+ "site:06:http error 403": {
+  "ru": "Сайт отказал в доступе (403)",
+  "ky": "Сайт кирүүгө уруксат берген жок (403)"
+ },
+ "site:07:http error 404|http error 410": {
+  "ru": "Страница не найдена (404)",
+  "ky": "Барак табылган жок (404)"
+ },
+ "site:08:http error 429|too many requests": {
+  "ru": "Слишком много запросов. Подождите немного и повторите",
+  "ky": "Суроо-талаптар өтө көп. Бир аз күтүп, кайталаңыз"
+ },
+ "site:09:this live event will begin in ": {
+  "ru": "Эфир начнётся через {0}",
+  "ky": "Түз эфир {0} кийин башталат"
+ },
+ "site:10:premieres in ": {
+  "ru": "Премьера через {0}",
+  "ky": "Премьера {0} кийин"
+ },
+ "site:11:is offline": {
+  "ru": "Сейчас нет эфира",
+  "ky": "Азыр эфир жок"
+ },
+ "site:12:no space left on device": {
+  "ru": "На диске нет места",
+  "ky": "Дискте орун жок"
+ },
+ "site:13:permission denied|read-only file system": {
+  "ru": "Нет доступа к папке",
+  "ky": "Папкага кирүүгө уруксат жок"
+ },
+ "site:14:video unavailable": {
+  "ru": "Видео недоступно",
+  "ky": "Видео жеткиликтүү эмес"
+ },
+ "{0} min": {
+  "ru": "{0} мин",
+  "ky": "{0} мүнөт"
+ },
+ "{0} h": {
+  "ru": "{0} ч",
+  "ky": "{0} саат"
+ },
+ "{0} d": {
+  "ru": "{0} дн.",
+  "ky": "{0} күн"
+ },
+ "/s": {
+  "ru": "/с",
+  "ky": "/с"
+ },
+ "KB/s": {
+  "ru": "КБ/с",
+  "ky": "КБ/с"
+ },
+ "MB/s": {
+  "ru": "МБ/с",
+  "ky": "МБ/с"
+ },
+ "GB/s": {
+  "ru": "ГБ/с",
+  "ky": "ГБ/с"
+ }
+}

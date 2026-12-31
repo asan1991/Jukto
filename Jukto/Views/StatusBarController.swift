@@ -69,7 +69,7 @@ final class StatusBarController: NSObject {
     func celebrate() {
         guard let b = statusItem?.button else { return }
         let original = b.image
-        let done = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: "Download complete")
+        let done = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: L("Download complete"))
         done?.isTemplate = true
         b.image = done
         func pulse(_ remaining: Int) {
@@ -89,11 +89,11 @@ final class StatusBarController: NSObject {
     @objc private func clicked(_ sender: NSStatusBarButton) {
         if NSApp.currentEvent?.type == .rightMouseUp {
             let menu = NSMenu()
-            menu.addItem(withTitle: "Open Jukto", action: #selector(openMain), keyEquivalent: "").target = self
-            menu.addItem(withTitle: "About Jukto", action: #selector(openAbout), keyEquivalent: "").target = self
-            menu.addItem(withTitle: "Report a Problem…", action: #selector(openReport), keyEquivalent: "").target = self
+            menu.addItem(withTitle: L("Open Jukto"), action: #selector(openMain), keyEquivalent: "").target = self
+            menu.addItem(withTitle: L("About Jukto"), action: #selector(openAbout), keyEquivalent: "").target = self
+            menu.addItem(withTitle: L("Report a Problem…"), action: #selector(openReport), keyEquivalent: "").target = self
             menu.addItem(.separator())
-            menu.addItem(withTitle: "Quit Jukto", action: #selector(quit), keyEquivalent: "q").target = self
+            menu.addItem(withTitle: L("Quit Jukto"), action: #selector(quit), keyEquivalent: "q").target = self
             statusItem?.menu = menu
             sender.performClick(nil)
             statusItem?.menu = nil

@@ -22,25 +22,31 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Links") {
-                Toggle("Watch clipboard for links", isOn: $monitorClipboard)
-                Toggle("Analyze links automatically", isOn: $autoAnalyze)
+            Section {
+                Picker(L("Language"), selection: Binding(get: { Localization.shared.language }, set: { Localization.shared.choose($0) })) {
+                    ForEach(AppLanguage.allCases) { Text($0.name).tag($0) }
+                }
+                .pickerStyle(.segmented)
             }
-            Section("Defaults") {
-                Picker("Format", selection: $defaultFormat) {
+            Section(L("Links")) {
+                Toggle(L("Watch clipboard for links"), isOn: $monitorClipboard)
+                Toggle(L("Analyze links automatically"), isOn: $autoAnalyze)
+            }
+            Section(L("Defaults")) {
+                Picker(L("Format"), selection: $defaultFormat) {
                     ForEach(OutputFormat.allCases) { Text($0.label).tag($0.rawValue) }
                 }
-                Picker("Resolution", selection: $defaultResolution) {
+                Picker(L("Resolution"), selection: $defaultResolution) {
                     ForEach(Resolution.allCases) { Text($0.label).tag($0.rawValue) }
                 }
-                Toggle("Make variable frame rate constant (for video editors)", isOn: $fixFrameRate)
+                Toggle(L("Make variable frame rate constant (for video editors)"), isOn: $fixFrameRate)
                 Text(MediaSupport.playsAV1
-                     ? "Downloads are saved ready to play in Finder and QuickTime (H.264, HEVC or AV1 — this Mac plays AV1), with no conversion."
-                     : "Downloads are saved ready to play in Finder and QuickTime (H.264 or HEVC), with no conversion. Only 1440p and above from sites that offer them just as VP9 / AV1 (like YouTube) still need converting on this Mac.")
+                     ? L("Downloads are saved ready to play in Finder and QuickTime (H.264, HEVC or AV1 — this Mac plays AV1), with no conversion.")
+                     : L("Downloads are saved ready to play in Finder and QuickTime (H.264 or HEVC), with no conversion. Only 1440p and above from sites that offer them just as VP9 / AV1 (like YouTube) still need converting on this Mac."))
                     .font(.jukto(11)).foregroundStyle(.secondary)
             }
-            Section("Speed") {
-                LabeledContent("Parallel connections") {
+            Section(L("Speed")) {
+                LabeledContent(L("Parallel connections")) {
                     HStack {
                         Slider(value: Binding(get: { Double(min(max(downloadThreads, 1), JuktoConstants.maxDownloadThreads)) },
                                               set: { downloadThreads = Int($0.rounded()) }),
@@ -49,17 +55,17 @@ struct SettingsView: View {
                         Text("\(min(max(downloadThreads, 1), JuktoConstants.maxDownloadThreads))").monospacedDigit().frame(width: 28, alignment: .trailing)
                     }
                 }
-                Text("Each download is fetched in pieces over this many connections at once (up to 30). YouTube videos are split into 10 MB pieces; other sites use their own stream pieces. If a site answers \"too many requests\", Jukto continues that download with 4 connections.")
+                Text(L("Each download is fetched in pieces over this many connections at once (up to 30). YouTube videos are split into 10 MB pieces; other sites use their own stream pieces. If a site answers \"too many requests\", Jukto continues that download with 4 connections."))
                     .font(.jukto(11)).foregroundStyle(.secondary)
             }
-            Section("Appearance") {
-                Picker("Theme", selection: Binding(
+            Section(L("Appearance")) {
+                Picker(L("Theme"), selection: Binding(
                     get: { _ = appearanceMode; return JuktoTheme.current },
                     set: { $0.apply() })) {
                     ForEach(JuktoTheme.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                LabeledContent("Text size") {
+                LabeledContent(L("Text size")) {
                     HStack {
                         Slider(value: Binding(get: { JuktoZoom.clamp(textScale) }, set: { JuktoZoom.set($0) }),
                                in: JuktoZoom.minScale...JuktoZoom.maxScale, step: JuktoZoom.step)
@@ -67,78 +73,78 @@ struct SettingsView: View {
                         Text("\(Int((JuktoZoom.clamp(textScale) * 100).rounded()))%").monospacedDigit().frame(width: 44, alignment: .trailing)
                     }
                 }
-                Text("Also ⌘+ and ⌘− (⌘0 resets).").font(.jukto(11)).foregroundStyle(.secondary)
-                Toggle("Turn off transparency (solid window)", isOn: $opaqueWindow)
-                Toggle("Turn off animations (light under the pointer, button glints)", isOn: $reduceMotion)
-                Text("Both also follow System Settings → Accessibility → Display (Reduce transparency, Reduce motion).")
+                Text(L("Also ⌘+ and ⌘− (⌘0 resets).")).font(.jukto(11)).foregroundStyle(.secondary)
+                Toggle(L("Turn off transparency (solid window)"), isOn: $opaqueWindow)
+                Toggle(L("Turn off animations (light under the pointer, button glints)"), isOn: $reduceMotion)
+                Text(L("Both also follow System Settings → Accessibility → Display (Reduce transparency, Reduce motion)."))
                     .font(.jukto(11)).foregroundStyle(.secondary)
             }
-            Section("Chrome extension") {
-                Picker("Jukto tag above videos", selection: $extensionLook) {
+            Section(L("Chrome extension")) {
+                Picker(L("Jukto tag above videos"), selection: $extensionLook) {
                     ForEach(ChromeExtension.Look.allCases) { Text($0.title).tag($0.rawValue) }
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: extensionLook) { _, _ in ChromeExtension.writeSettings() }
-                Text("Glass and Light open a menu under the tag; Tab is a blue tab on the video's top edge with the choices beside it. Chrome shows the new look on the next page you open.")
+                Text(L("Glass and Light open a menu under the tag; Tab is a blue tab on the video's top edge with the choices beside it. Chrome shows the new look on the next page you open."))
                     .font(.jukto(11)).foregroundStyle(.secondary)
-                Button("Add to Chrome…") { ChromeExtension.install() }
+                Button(L("Add to Chrome…")) { ChromeExtension.install() }
             }
-            Section("General") {
-                Toggle("Continue unfinished downloads when Jukto opens", isOn: $resumeOnLaunch)
-                Toggle("Offer to send a report after a crash", isOn: Binding(
+            Section(L("General")) {
+                Toggle(L("Continue unfinished downloads when Jukto opens"), isOn: $resumeOnLaunch)
+                Toggle(L("Offer to send a report after a crash"), isOn: Binding(
                     get: { !offerReportsMuted }, set: { offerReportsMuted = !$0 }))
-                Button("Report a Problem…") { ReportWindow.show() }
+                Button(L("Report a Problem…")) { ReportWindow.show() }
             }
-            Section("Notifications") {
-                Picker("Completion sound", selection: $completionSound) {
-                    Text("None").tag("None")
+            Section(L("Notifications")) {
+                Picker(L("Completion sound"), selection: $completionSound) {
+                    Text(L("None|sound")).tag("None")
                     ForEach(CompletionFeedback.availableSounds, id: \.self) { Text($0).tag($0) }
                 }
-                Button("Preview sound") { CompletionFeedback.play() }
+                Button(L("Preview sound")) { CompletionFeedback.play() }
             }
-            Section("Accounts") {
+            Section(L("Accounts")) {
                 ForEach(Platform.allCases.filter(\.supportsLogin)) { p in
                     HStack {
                         Label(p.displayName, systemImage: p.symbol)
                         Spacer()
                         if auth.isSignedIn(p) {
-                            Text(auth.accountLabel(p) ?? "Signed in").font(.jukto(11)).foregroundStyle(Color.juktoSuccess)
-                            if protectSessions { Image(systemName: "touchid").foregroundStyle(.secondary).help("Unlocked with Touch ID") }
-                            Button("Sign out") { auth.signOut(p) }
+                            Text(auth.accountLabel(p) ?? L("Signed in")).font(.jukto(11)).foregroundStyle(Color.juktoSuccess)
+                            if protectSessions { Image(systemName: "touchid").foregroundStyle(.secondary).help(L("Unlocked with Touch ID")) }
+                            Button(L("Sign out")) { auth.signOut(p) }
                         } else {
-                            Button("Sign in…") { auth.requestLogin(p); MainWindow.show() }
+                            Button(L("Sign in…")) { auth.requestLogin(p); MainWindow.show() }
                         }
                     }
                 }
-                Toggle("Unlock saved sign-ins with Touch ID", isOn: $protectSessions)
+                Toggle(L("Unlock saved sign-ins with Touch ID"), isOn: $protectSessions)
                     .onChange(of: protectSessions) { _, _ in Task { await SessionGate.shared.lockAll() } }
-                Text("Sessions are stored encrypted in your Keychain, on this Mac only. Jukto never sees or stores your password. With Touch ID on, a saved sign-in is used only after you confirm it (once until Jukto quits, the Mac locks or 30 minutes pass); signing in to a different account always goes through the website.")
+                Text(L("Sessions are stored encrypted in your Keychain, on this Mac only. Jukto never sees or stores your password. With Touch ID on, a saved sign-in is used only after you confirm it (once until Jukto quits, the Mac locks or 30 minutes pass); signing in to a different account always goes through the website."))
                     .font(.jukto(11)).foregroundStyle(.secondary)
             }
-            Section("Updates") {
-                Toggle("Download and install new versions in the background", isOn: $autoDownloadUpdates)
+            Section(L("Updates")) {
+                Toggle(L("Download and install new versions in the background"), isOn: $autoDownloadUpdates)
                     .onChange(of: autoDownloadUpdates) { _, _ in updates.startBackgroundUpdates() }
-                Text("Off by default: Jukto then makes no connection of its own — it checks for a new version only when you click its version in the footer or in About. Usually only a small update is downloaded (the app without the unchanged yt-dlp, ffmpeg and deno). It is checked and put in place quietly; the new version opens the next time Jukto starts, or press Restart Now.")
+                Text(L("Off by default: Jukto then makes no connection of its own — it checks for a new version only when you click its version in the footer or in About. Usually only a small update is downloaded (the app without the unchanged yt-dlp, ffmpeg and deno). It is checked and put in place quietly; the new version opens the next time Jukto starts, or press Restart Now."))
                     .font(.jukto(11)).foregroundStyle(.secondary)
             }
-            Section("Components") {
+            Section(L("Components")) {
                 LabeledContent("yt-dlp", value: updates.currentVersion ?? "—")
                 LabeledContent("ffmpeg", value: updates.ffmpegVersion ?? "—")
                 HStack {
-                    Button("Check for Updates") { Task { await updates.check(silent: false) } }
+                    Button(L("Check for Updates")) { Task { await updates.check(silent: false) } }
                         .disabled(updates.isChecking || updates.isUpdating)
-                    Button("Update Now") { Task { await updates.updateAll() } }
+                    Button(L("Update Now")) { Task { await updates.updateAll() } }
                         .disabled(!updates.updateAvailable || updates.isUpdating)
                 }
                 if let e = updates.errorMessage { Text(e).font(.jukto(11)).foregroundStyle(Color.juktoCoral) }
-                Text("Updates are downloaded over HTTPS, checked against the publisher's SHA-256 and self-tested before use.")
+                Text(L("Updates are downloaded over HTTPS, checked against the publisher's SHA-256 and self-tested before use."))
                     .font(.jukto(11)).foregroundStyle(.secondary)
             }
             Section {
                 LabeledContent("Jukto", value: "v\(JuktoConstants.appVersion)")
-                LabeledContent("Made by", value: JuktoConstants.author)
+                LabeledContent(L("Made by"), value: JuktoConstants.author)
                 HStack {
-                    Button("About Jukto…") { AboutWindow.show() }
+                    Button(L("About Jukto…")) { AboutWindow.show() }
                     Link("GitHub", destination: JuktoConstants.githubURL)
                 }
             }

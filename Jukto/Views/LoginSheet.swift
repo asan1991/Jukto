@@ -95,7 +95,7 @@ final class LoginController: NSObject, ObservableObject, WKNavigationDelegate, W
             if hasSession(await relevantCookies()) {
                 if !finalizing { await save() }
             } else {
-                message = "No sign-in detected yet. Finish signing in, then try again."
+                message = L("No sign-in detected yet. Finish signing in, then try again.")
             }
         }
     }
@@ -158,8 +158,8 @@ struct LoginSheet: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "lock.shield.fill").font(.jukto(26)).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Sign in to \(platform.displayName)").font(.jukto(13, .semibold))
-                    Text("Your password goes straight to the website — Jukto never sees or stores it. Only the session is kept, encrypted in your Keychain and unlocked with Touch ID. Remove it any time in Settings → Accounts.")
+                    Text(L("Sign in to {0}", platform.displayName)).font(.jukto(13, .semibold))
+                    Text(L("Your password goes straight to the website — Jukto never sees or stores it. Only the session is kept, encrypted in your Keychain and unlocked with Touch ID. Remove it any time in Settings → Accounts."))
                         .font(.jukto(11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
@@ -177,8 +177,8 @@ struct LoginSheet: View {
             HStack {
                 if let m = ctl.message { Text(m).font(.jukto(11)).foregroundStyle(Color.juktoCoral) }
                 Spacer()
-                Button("Cancel") { ctl.cancel() }.buttonStyle(PillButtonStyle())
-                Button("I'm signed in") { ctl.confirmManually() }.buttonStyle(PillButtonStyle(prominent: true))
+                Button(L("Cancel|dialog")) { ctl.cancel() }.buttonStyle(PillButtonStyle())
+                Button(L("I'm signed in")) { ctl.confirmManually() }.buttonStyle(PillButtonStyle(prominent: true))
             }
             .padding(12)
         }

@@ -64,9 +64,9 @@ public static class Updater
         using var resp = await NoRedirect.SendAsync(req);
         var loc = resp.Headers.Location?.ToString() ?? "";
         var i = loc.IndexOf("/tag/", StringComparison.Ordinal);
-        if (i < 0) throw new JuktoException("Couldn't read the latest release version.");
+        if (i < 0) throw new JuktoException(L("Couldn't read the latest release version."));
         var tag = Uri.UnescapeDataString(loc[(i + 5)..]).Trim('/');
-        if (tag.Length == 0 || !tag.All(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_')) throw new JuktoException("Unexpected release name.");
+        if (tag.Length == 0 || !tag.All(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_')) throw new JuktoException(L("Unexpected release name."));
         return tag;
     }
 
@@ -87,9 +87,9 @@ public static class Updater
         var url = $"{RepoUrl}/releases/download/{tag}/Jukto-{version}-Windows-update.json";
         using var resp = await Http.GetAsync(url);
         if (!resp.IsSuccessStatusCode)
-            throw new JuktoException($"Jukto {version} is out, but its Windows version isn't ready yet. Try again a little later.");
+            throw new JuktoException(L("Jukto {0} is out, but its Windows version isn't ready yet. Try again a little later.", version));
         var manifest = JsonSerializer.Deserialize<UpdateManifest>(await resp.Content.ReadAsStringAsync())
-                       ?? throw new JuktoException("Couldn't read the update information.");
+                       ?? throw new JuktoException(L("Couldn't read the update information."));
         return await PlanAsync(manifest, tag, $"{RepoUrl}/releases/download/{tag}/", false);
     }
 
@@ -102,7 +102,7 @@ public static class Updater
         var patch = manifest.Patch;
         var usePatch = patch != null && needed.All(SafeRelative) && needed.All(n => patch.Files.Contains(n, StringComparer.OrdinalIgnoreCase))
                        && CanWrite(AppInfo.InstallDir) && File.Exists(AppInfo.ExePath);
-        if (!usePatch && manifest.Setup == null) throw new JuktoException("The release has no Windows installer.");
+        if (!usePatch && manifest.Setup == null) throw new JuktoException(L("The release has no Windows installer."));
         return new UpdatePlan { Tag = tag, Version = version, Manifest = manifest, Needed = needed, UsePatch = usePatch, Source = source, LocalTest = localTest };
     }
 
@@ -143,7 +143,7 @@ public static class Updater
             {
                 var f = Path.Combine(dir, rel);
                 if (!File.Exists(f) || !string.Equals(Hash(f), plan.Manifest.Files[rel], StringComparison.OrdinalIgnoreCase))
-                    throw new JuktoException("The update didn't match its checksum — nothing was changed.");
+                    throw new JuktoException(L("The update didn't match its checksum — nothing was changed."));
             }
             ApplyFiles(dir, plan.Needed);
             Log.Record("update", $"patched to {plan.Version} ({plan.Needed.Count} files)");
@@ -188,7 +188,7 @@ public static class Updater
             {
                 try { if (File.Exists(dest)) File.Delete(dest); if (old != null) File.Move(old, dest); } catch { }
             }
-            throw new JuktoException("Couldn't replace Jukto's files: " + e.Message);
+            throw new JuktoException(L("Couldn't replace Jukto's files: {0}", e.Message));
         }
     }
 
@@ -208,7 +208,7 @@ public static class Updater
         if (plan.LocalTest)
         {
             File.Copy(Path.Combine(plan.Source, name), dest, true);
-            if (!string.Equals(Hash(dest), sha256, StringComparison.OrdinalIgnoreCase)) throw new JuktoException("Checksum mismatch.");
+            if (!string.Equals(Hash(dest), sha256, StringComparison.OrdinalIgnoreCase)) throw new JuktoException(L("Checksum mismatch — update stopped for your safety."));
             return;
         }
         await DownloadAsync(plan.Source + name, dest, sha256, progress);
@@ -216,9 +216,9 @@ public static class Updater
 
     private static async Task DownloadAsync(string url, string dest, string sha256, IProgress<double> progress)
     {
-        if (!url.StartsWith("https://")) throw new JuktoException("Refusing non-HTTPS download.");
+        if (!url.StartsWith("https://")) throw new JuktoException(L("Refusing non-HTTPS download."));
         using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
-        if (!resp.IsSuccessStatusCode) throw new JuktoException("Download failed (" + (int)resp.StatusCode + ").");
+        if (!resp.IsSuccessStatusCode) throw new JuktoException(L("Download failed ({0}).", (int)resp.StatusCode));
         var total = resp.Content.Headers.ContentLength ?? 0;
         await using (var src = await resp.Content.ReadAsStreamAsync())
         await using (var fs = File.Create(dest))
@@ -235,7 +235,7 @@ public static class Updater
         if (!string.Equals(Hash(dest), sha256, StringComparison.OrdinalIgnoreCase))
         {
             try { File.Delete(dest); } catch { }
-            throw new JuktoException("Checksum mismatch — update stopped for your safety.");
+            throw new JuktoException(L("Checksum mismatch — update stopped for your safety."));
         }
     }
 
@@ -267,17 +267,17 @@ public static class Updater
     {
         var tag = await LatestTagAsync("https://github.com/yt-dlp/yt-dlp");
         var current = await YtDlp.VersionAsync();
-        if (current == tag) return $"yt-dlp {tag} is already the latest.";
+        if (current == tag) return L("yt-dlp {0} is already the latest.", tag);
         var baseUrl = $"https://github.com/yt-dlp/yt-dlp/releases/download/{tag}/";
         var sums = await Http.GetStringAsync(baseUrl + "SHA2-256SUMS");
         var line = sums.Split('\n').FirstOrDefault(l => l.TrimEnd().EndsWith(" yt-dlp.exe") || l.TrimEnd().EndsWith("*yt-dlp.exe"));
-        var expected = line?.Split(' ', '\t').FirstOrDefault(t => t.Length == 64) ?? throw new JuktoException("No published checksum for yt-dlp — update skipped.");
+        var expected = line?.Split(' ', '\t').FirstOrDefault(t => t.Length == 64) ?? throw new JuktoException(L("No published checksum for yt-dlp — update skipped."));
         var tmp = Path.Combine(AppInfo.UpdatedBin, "yt-dlp.exe.download");
         await DownloadAsync(baseUrl + "yt-dlp.exe", tmp, expected, progress);
         WarmYtDlp.Close();        // the one kept ready would hold the file
         try { File.Move(tmp, Path.Combine(AppInfo.UpdatedBin, "yt-dlp.exe"), true); }
         finally { WarmYtDlp.Open(); WarmYtDlp.Prepare(WarmYtDlp.Role.Analyze); }
-        return $"yt-dlp updated to {tag}.";
+        return L("yt-dlp updated to {0}.", tag);
     }
 
     public static void ResetYtDlp()

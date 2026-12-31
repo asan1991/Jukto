@@ -76,7 +76,7 @@ final class ReportCenter: ObservableObject {
             comment = ""
         } catch ProblemReporter.SendError.notConfigured {
             openGitHub()
-            errorMessage = "Direct sending isn't available right now, so the report was opened as a GitHub issue (and copied)."
+            errorMessage = L("Direct sending isn't available right now, so the report was opened as a GitHub issue (and copied).")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -90,7 +90,7 @@ final class ReportCenter: ObservableObject {
 
     func saveFile() {
         if ProblemReporter.saveToFile(buildReport()) == nil {
-            ToastCenter.shared.show("Couldn't save the report.", seconds: 2)
+            ToastCenter.shared.show(L("Couldn't save the report."), seconds: 2)
         }
     }
 
@@ -113,9 +113,9 @@ struct ReportProblemView: View {
                 Image(systemName: center.crashedLastTime ? "exclamationmark.triangle.fill" : "ladybug")
                     .font(.jukto(26)).foregroundStyle(center.crashedLastTime ? Color.orange : Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(center.crashedLastTime ? "Jukto quit unexpectedly" : "Report a Problem")
+                    Text(center.crashedLastTime ? L("Jukto quit unexpectedly") : L("Report a Problem"))
                         .font(.jukto(17, .semibold))
-                    Text("Send the details to the developer so it can be fixed in the next version.")
+                    Text(L("Send the details to the developer so it can be fixed in the next version."))
                         .font(.jukto(12)).foregroundStyle(.secondary)
                 }
             }
@@ -134,7 +134,7 @@ struct ReportProblemView: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("What were you doing when it happened? (optional)").font(.jukto(12, .medium))
+            Text(L("What were you doing when it happened? (optional)")).font(.jukto(12, .medium))
             TextEditor(text: $center.comment)
                 .font(.jukto(13))
                 .frame(height: 96)
@@ -142,14 +142,14 @@ struct ReportProblemView: View {
                 .padding(6)
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
 
-            TextField("Telegram or e-mail for a reply (optional)", text: $center.contact)
+            TextField(L("Telegram or e-mail for a reply (optional)"), text: $center.contact)
                 .textFieldStyle(.roundedBorder)
 
             if center.crashes.isEmpty {
-                Text("No crash reports from Jukto were found on this Mac.").font(.jukto(11)).foregroundStyle(.secondary)
+                Text(L("No crash reports from Jukto were found on this Mac.")).font(.jukto(11)).foregroundStyle(.secondary)
             } else {
                 HStack {
-                    Toggle("Attach crash report", isOn: $center.includeCrash)
+                    Toggle(L("Attach crash report"), isOn: $center.includeCrash)
                     Picker("", selection: $center.selectedCrash) {
                         ForEach(center.crashes) { c in
                             Text(c.date.formatted(date: .abbreviated, time: .shortened)).tag(Optional(c.url))
@@ -160,9 +160,9 @@ struct ReportProblemView: View {
                     .disabled(!center.includeCrash)
                 }
             }
-            Toggle("Attach Jukto's recent error messages", isOn: $center.includeEvents)
+            Toggle(L("Attach Jukto's recent error messages"), isOn: $center.includeEvents)
 
-            DisclosureGroup("What will be sent", isExpanded: $showPreview) {
+            DisclosureGroup(L("What will be sent"), isExpanded: $showPreview) {
                 ScrollView {
                     Text(showPreview ? center.buildReport().text : "")
                         .font(.juktoMono(10))
@@ -172,7 +172,7 @@ struct ReportProblemView: View {
                 .frame(height: 160)
             }
             .font(.jukto(12))
-            Text("Only what is shown above is sent: app and macOS version, Mac model, your comment and the attached reports. Your user name and home folder are removed.")
+            Text(L("Only what is shown above is sent: app and macOS version, Mac model, your comment and the attached reports. Your user name and home folder are removed."))
                 .font(.jukto(11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 
             if let e = center.errorMessage {
@@ -180,22 +180,22 @@ struct ReportProblemView: View {
             }
 
             HStack(spacing: 8) {
-                Menu("Other ways") {
-                    Button("Open on GitHub") { center.openGitHub() }
-                    Button("Save to File") { center.saveFile() }
+                Menu(L("Other ways")) {
+                    Button(L("Open on GitHub")) { center.openGitHub() }
+                    Button(L("Save to File")) { center.saveFile() }
                 }
                 .fixedSize()
                 if center.crashedLastTime {
-                    Toggle("Don't ask after a crash", isOn: $mute).toggleStyle(.checkbox).font(.jukto(11))
+                    Toggle(L("Don't ask after a crash"), isOn: $mute).toggleStyle(.checkbox).font(.jukto(11))
                 }
                 Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Cancel|dialog")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button {
                         Task { await center.send() }
                     } label: {
                         HStack(spacing: 4) {
                             if center.isSending { ProgressView().controlSize(.mini) }
-                            Text("Send Report")
+                            Text(L("Send Report"))
                         }
                     }
                 .keyboardShortcut(.defaultAction)
@@ -207,10 +207,10 @@ struct ReportProblemView: View {
     private var sentView: some View {
         VStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill").font(.jukto(40)).foregroundStyle(Color.juktoSuccess)
-            Text("Thank you! The report was sent.").font(.jukto(15, .semibold))
-            Text("Fixes arrive in the next Jukto version: About Jukto → Check for Updates.")
+            Text(L("Thank you! The report was sent.")).font(.jukto(15, .semibold))
+            Text(L("Fixes arrive in the next Jukto version: About Jukto → Check for Updates."))
                 .font(.jukto(11)).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button("Close") { dismiss() }.keyboardShortcut(.defaultAction)
+            Button(L("Close")) { dismiss() }.keyboardShortcut(.defaultAction)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

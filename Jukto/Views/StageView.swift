@@ -77,24 +77,24 @@ struct StageView: View {
             }
         } else if main.isAnalyzing {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Reading the page…").font(.jukto(narrow ? 20 : 26, .bold)).foregroundStyle(.white)
+                Text(L("Reading the page…")).font(.jukto(narrow ? 20 : 26, .bold)).foregroundStyle(.white)
                 RunningBar().frame(height: 4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if let error = main.errorMessage {
             VStack(alignment: .leading, spacing: 12) {
-                Label("This link didn't work", systemImage: "exclamationmark.triangle.fill")
+                Label(L("This link didn't work"), systemImage: "exclamationmark.triangle.fill")
                     .font(.jukto(narrow ? 20 : 26, .bold)).foregroundStyle(.white)
-                Text(error).font(.jukto(14, .medium)).foregroundStyle(.white.opacity(0.85))
+                Text(Localization.shared.siteError(error)).font(.jukto(14, .medium)).foregroundStyle(.white.opacity(0.85))
                     .lineLimit(5).textSelection(.enabled)
                 HStack(spacing: 10) {
                     if main.canCapture, let u = main.lastURL {
                         Button { main.captureRequest = CaptureRequest(url: u) } label: {
-                            Label("Find the video on the page…", systemImage: "scope")
+                            Label(L("Find the video on the page…"), systemImage: "scope")
                         }
                         .buttonStyle(BarButtonStyle(look: .on, height: JuktoBar.smallHeight))
                     }
-                    Button("Try again") { main.analyze(userInitiated: true) }
+                    Button(L("Try again")) { main.analyze(userInitiated: true) }
                         .buttonStyle(BarButtonStyle(height: JuktoBar.smallHeight))
                 }
             }
@@ -113,8 +113,8 @@ struct StageView: View {
         if let d = md.duration, d > 0 { parts.append(d.timecode) }
         if let c = md.offer.choices.first {
             let fps = c.streams.map(\.fps).max() ?? 0
-            parts.append("up to \(c.label)" + (fps > 30 ? ", \(fps) fps" : ""))
-        } else if let h = md.maxHeight { parts.append("up to \(qualityName(h))") }
+            parts.append(L("up to {0}", c.label) + (fps > 30 ? ", " + L("{0} fps", fps) : ""))
+        } else if let h = md.maxHeight { parts.append(L("up to {0}", qualityName(h))) }
         return parts.joined(separator: "  ·  ")
     }
 }
@@ -132,8 +132,8 @@ private struct PlayButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(PlainDip())
-        .help(site == .unknown ? "Play on its page" : "Play on \(site.displayName)")
-        .accessibilityLabel("Play on its page")
+        .help(site == .unknown ? L("Play on its page") : L("Play on {0}", site.displayName))
+        .accessibilityLabel(L("Play on its page"))
     }
 }
 
@@ -213,12 +213,12 @@ private struct EmptyStage: View {
                 .padding(.top, JuktoBar.header + (narrow ? 4 : 12))
                 .padding([.horizontal, .bottom], narrow ? 18 : 28)
             VStack(spacing: 10) {
-                Text("Paste a link to a video").font(.jukto(narrow ? 22 : 30, .bold)).tracking(-0.4).foregroundStyle(Color.juktoInk)
-                Text("YouTube, Instagram, TikTok, X, Reddit and hundreds of other sites. You can also drop the link here.")
+                Text(L("Paste a link to a video")).font(.jukto(narrow ? 22 : 30, .bold)).tracking(-0.4).foregroundStyle(Color.juktoInk)
+                Text(L("YouTube, Instagram, TikTok, X, Reddit and hundreds of other sites. You can also drop the link here."))
                     .font(.jukto(14, .medium)).foregroundStyle(Color.juktoSub).multilineTextAlignment(.center)
                     .frame(maxWidth: 400)
                 Button { main.paste(analyze: true) } label: {
-                    HStack(spacing: 10) { Image(systemName: "doc.on.clipboard"); Text("Paste") }
+                    HStack(spacing: 10) { Image(systemName: "doc.on.clipboard"); Text(L("Paste")) }
                 }
                 .buttonStyle(BarButtonStyle(look: .main))
                 .padding(.top, 14)
@@ -263,8 +263,8 @@ struct HeaderBar: View {
             LinkField(onPicture: onPicture)
             SettingsLink { Image(systemName: "gearshape").font(.system(size: 17, weight: .medium)) }
                 .buttonStyle(HeaderIconStyle())
-                .help("Settings")
-                .accessibilityLabel("Settings")
+                .help(L("Settings"))
+                .accessibilityLabel(L("Settings"))
         }
         // Room for the window's red, yellow and green buttons, which don't grow with the text size.
         .padding(.leading, frame.fullScreen ? 20 : WindowState.lightsWidth / JuktoZoom.clamp(stored))
@@ -307,7 +307,7 @@ struct LinkField: View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         HStack(spacing: 10) {
             Image(systemName: "link").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.juktoSub)
-            TextField("Video link", text: $main.urlText, prompt: Text("https://…").foregroundStyle(Color.juktoSub))
+            TextField(L("Video link"), text: $main.urlText, prompt: Text("https://…").foregroundStyle(Color.juktoSub))
                 .textFieldStyle(.plain)
                 .font(.jukto(14, .medium)).foregroundStyle(Color.juktoInk)
                 .focused($focused)
@@ -317,11 +317,11 @@ struct LinkField: View {
                     Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.juktoSub)
                         .frame(width: 26, height: 32).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).help("Clear").accessibilityLabel("Clear the link")
+                .buttonStyle(.plain).help(L("Clear")).accessibilityLabel(L("Clear the link"))
             }
             Button { typed ? main.analyze(userInitiated: true) : main.paste() } label: {
                 ZStack {
-                    Text(typed ? "Analyze" : "Paste").opacity(main.isAnalyzing ? 0 : 1)
+                    Text(typed ? L("Analyze") : L("Paste")).opacity(main.isAnalyzing ? 0 : 1)
                     if main.isAnalyzing { ProgressView().controlSize(.small) }
                 }
                 .font(.jukto(13, .semibold))

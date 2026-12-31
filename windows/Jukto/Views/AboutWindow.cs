@@ -12,7 +12,7 @@ public sealed class AboutWindow : Window
 {
     public AboutWindow()
     {
-        Ui.Setup(this, "About Jukto", 520);
+        Ui.Setup(this, L("About Jukto"), 520);
         var stack = new StackPanel { Margin = new Thickness(24, 2, 24, 24) };
 
         var logo = new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Assets/Logo.png")), Width = 72, Height = 72, HorizontalAlignment = HorizontalAlignment.Center };
@@ -20,9 +20,9 @@ public sealed class AboutWindow : Window
         stack.Children.Add(logo);
         var name = Ui.Text("Jukto", 22, FontWeights.Bold); name.HorizontalAlignment = HorizontalAlignment.Center; name.Margin = new Thickness(0, 10, 0, 0);
         stack.Children.Add(name);
-        var ver = Ui.Text($"Version {AppInfo.Version} for Windows", 13, brush: "TextSecondary"); ver.HorizontalAlignment = HorizontalAlignment.Center;
+        var ver = Ui.Text(L("Version {0} for Windows", AppInfo.Version), 13, brush: "TextSecondary"); ver.HorizontalAlignment = HorizontalAlignment.Center;
         stack.Children.Add(ver);
-        var by = Ui.Text("Made by " + AppInfo.Author, 13, brush: "TextSecondary"); by.HorizontalAlignment = HorizontalAlignment.Center; by.Margin = new Thickness(0, 2, 0, 16);
+        var by = Ui.Text(L("Made by {0}", AppInfo.Author), 13, brush: "TextSecondary"); by.HorizontalAlignment = HorizontalAlignment.Center; by.Margin = new Thickness(0, 2, 0, 16);
         stack.Children.Add(by);
 
         var links = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 18) };
@@ -30,14 +30,14 @@ public sealed class AboutWindow : Window
         links.Children.Add(Ui.Button("Telegram", (_, _) => Ui.OpenUrl(AppInfo.TelegramUrl)));
         stack.Children.Add(links);
 
-        var support = Ui.Text("If you'd like to say thank you :)", 14, FontWeights.SemiBold); support.HorizontalAlignment = HorizontalAlignment.Center; support.Margin = new Thickness(0, 0, 0, 10);
+        var support = Ui.Text(L("If you'd like to say thank you :)"), 14, FontWeights.SemiBold); support.HorizontalAlignment = HorizontalAlignment.Center; support.Margin = new Thickness(0, 0, 0, 10);
         stack.Children.Add(support);
         var qrs = new UniformGrid();
         qrs.Children.Add(Qr("Mbank.jpg", "MBank\n" + AppInfo.MBankLabel, null));
         qrs.Children.Add(Qr("USDT.jpg", "USDT (TRC20/ERC20)", AppInfo.UsdtAddress));
         stack.Children.Add(qrs);
 
-        var close = Ui.Button("Close", (_, _) => Close(), accent: true);
+        var close = Ui.Button(L("Close"), (_, _) => Close(), accent: true);
         close.HorizontalAlignment = HorizontalAlignment.Right; close.Margin = new Thickness(0, 18, 0, 0); close.IsDefault = true; close.IsCancel = true;
         stack.Children.Add(close);
         Content = stack;
@@ -54,8 +54,8 @@ public sealed class AboutWindow : Window
         if (copy != null)
         {
             var b = new Button { Style = Ui.Res<Style>("LinkButton"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0),
-                                 Content = new TextBlock { Text = "Copy address", FontSize = 12 }, ToolTip = copy };
-            b.Click += (_, _) => { try { Clipboard.SetText(copy); ((TextBlock)b.Content).Text = "Copied"; } catch { } };
+                                 Content = new TextBlock { Text = L("Copy address"), FontSize = 12 }, ToolTip = copy };
+            b.Click += (_, _) => { try { Clipboard.SetText(copy); ((TextBlock)b.Content).Text = L("Copied"); } catch { } };
             p.Children.Add(b);
         }
         return p;

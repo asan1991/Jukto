@@ -15,7 +15,7 @@ actor YTDLPService {
     func fetchMetadata(for url: URL) async throws -> VideoMetadata {
         try JuktoEnvironment.ensureExecutable(JuktoEnvironment.ytdlpPath)
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
-            throw JuktoError.message("Only http(s) links are supported.")
+            throw JuktoError.message(L("Only http(s) links are supported."))
         }
         let platform = Platform.detect(url)
 
@@ -107,7 +107,7 @@ actor YTDLPService {
         let code = try await WarmYTDLP.run(args, role: .analyze, onOut: { out.append($0) }, onErr: { err.append($0) })
         guard code == 0 else { throw Self.classify(err, platform: platform, hadCookies: cookies != nil, code: code) }
         guard let json = out.lines.last(where: { $0.hasPrefix("{") })?.data(using: .utf8) else {
-            throw JuktoError.message("Couldn't read video information.")
+            throw JuktoError.message(L("Couldn't read video information."))
         }
         return try VideoMetadata.parse(json, originalURL: url, platform: platform)
     }
@@ -204,9 +204,9 @@ actor YTDLPService {
                         let sp = bytes.flatMap { meter.update(bytes: $0) }
                         let frac = totalLen.flatMap { $0 > 0 ? min(0.95, t / $0) : nil }
                         onProgress(ProgressUpdate(fraction: frac,
-                                                  speed: sp.map(Self.speedText) ?? "",
+                                                  speed: sp.map(speedText) ?? "",
                                                   eta: "",
-                                                  size: bytes.map(Self.sizeText) ?? ""))
+                                                  size: bytes.map(sizeText) ?? ""))
                     }
                 } else {
                     errors.append(line)
@@ -278,7 +278,7 @@ actor YTDLPService {
         if handle.isCancelled { Self.removeLeftovers(in: tempDir, stamp: stamp); throw CancellationError() }
         if result.code == 0 { Self.removeLeftovers(in: tempDir, stamp: stamp) }
         if filesOnly, result.code == 0, result.path == nil {
-            throw JuktoError.message("Nothing was saved: this video has no subtitles or cover in the chosen form.")
+            throw JuktoError.message(L("Nothing was saved: this video has no subtitles or cover in the chosen form."))
         }
         guard result.code == 0, let path = result.path, FileManager.default.fileExists(atPath: path) else {
             throw Self.classify(result.errors, platform: metadata.platform, hadCookies: cookies != nil, code: result.code)
@@ -384,10 +384,10 @@ actor YTDLPService {
     }
 
     private static func classify(_ err: LockedLines, platform: Platform, hadCookies: Bool, code: Int32) -> JuktoError {
-        let msg = err.lastError ?? "yt-dlp exited with code \(code)"
+        let msg = err.lastError ?? L("yt-dlp exited with code {0}", code)
         if platform.supportsLogin, AuthDetector.looksLikeAuthError(err.lines.joined(separator: " ")) {
             if !hadCookies { return .authRequired(platform, msg) }
-            return .message(msg + "\n\nYour saved \(platform.displayName) sign-in may have expired. Sign in again from Settings → Accounts.")
+            return .message(msg + "\n\n" + L("Your saved {0} sign-in may have expired. Sign in again from Settings → Accounts.", platform.displayName))
         }
         return .message(msg)
     }
@@ -530,13 +530,6 @@ actor YTDLPService {
         if unit.hasPrefix("m") { return n * 1_048_576 }
         if unit.hasPrefix("g") { return n * 1_073_741_824 }
         return n
-    }
-
-    private static func speedText(_ bps: Double) -> String {
-        ByteCountFormatter.string(fromByteCount: bps.isFinite ? Int64(min(max(0, bps), 1e15)) : 0, countStyle: .file) + "/s"
-    }
-    private static func sizeText(_ bytes: Double) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes.isFinite ? Int64(min(max(0, bytes), 1e15)) : 0, countStyle: .file)
     }
 
     private static func parseProgress(_ line: String, meter: SpeedMeter) -> ProgressUpdate? {

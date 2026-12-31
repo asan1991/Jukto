@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.9.0]
+
+### Added
+- **Jukto in Russian and Kyrgyz**, on the Mac and on Windows, beside English: the window, the menus, Settings, messages and the common errors of the sites. Units and dates follow the language too.
+- **A language switch** at the bottom of the window (EN · РУ · КЫ), and the same choice in Settings. The change is immediate. The first time, Jukto takes the language of the system.
+- The Kyrgyz letter ң is now part of Jukto's fonts.
+
+### Fixed
+- The page browser no longer says that ads are blocked: blocking them is a choice, and is off at first.
+
+### Good to know
+- On the Mac, the menus and dialogs that macOS draws itself follow the chosen language the next time Jukto opens.
+- The Jukto tag in Chrome follows the language of Chrome (English or Russian).
+
 ## [1.8.0]
 
 ### Added

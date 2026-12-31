@@ -61,7 +61,7 @@ public sealed class DownloadItem : Observable
     public bool IsFailed => State is DownloadState.Failed;
     /// Failed or cancelled: it can be tried again.
     public bool IsStopped => State is DownloadState.Failed or DownloadState.Cancelled;
-    public string Problem => State == DownloadState.Failed ? (Error ?? "Failed").Split('\n')[0] : "";
+    public string Problem => State == DownloadState.Failed ? SiteError(Error ?? L("Failed")).Split('\n')[0] : "";
 
     private double _progress;
     public double Progress { get => _progress; set { if (Set(ref _progress, value)) Raise(nameof(Indeterminate)); } }
@@ -77,19 +77,21 @@ public sealed class DownloadItem : Observable
 
     public string StatusText => State switch
     {
-        DownloadState.Preparing => string.IsNullOrEmpty(Detail) ? "Reading the page" : Detail,
-        DownloadState.Queued => "Waiting",
-        DownloadState.Downloading => string.IsNullOrEmpty(Detail) ? "Starting" : Detail,
-        DownloadState.Done => "Saved" + (SavedBytes is { } b ? " · " + Format.Size(b) : ""),
-        DownloadState.Failed => "Failed",
-        _ => "Cancelled",
+        DownloadState.Preparing => string.IsNullOrEmpty(Detail) ? L("Reading the page") : Detail,
+        DownloadState.Queued => L("Waiting"),
+        DownloadState.Downloading => string.IsNullOrEmpty(Detail) ? L("Starting") : Detail,
+        DownloadState.Done => L("Saved") + (SavedBytes is { } b ? " · " + Format.Size(b) : ""),
+        DownloadState.Failed => L("Failed"),
+        _ => L("Cancelled"),
     };
+
+    public void LanguageChanged() { Raise(nameof(StatusText)); Raise(nameof(Problem)); }
 
     public void Apply(ProgressUpdate u)
     {
         if (u.Fraction is { } f) { _hasFraction = true; Progress = f; }
         // percent (or, when the total is unknown, the size so far) · speed · time left: always something to show
-        var parts = new[] { u.Phase, u.Fraction is { } p ? $"{p * 100:0}%" : u.Size, u.Speed, string.IsNullOrEmpty(u.Eta) ? null : u.Eta + " left" }
+        var parts = new[] { u.Phase, u.Fraction is { } p ? $"{p * 100:0}%" : u.Size, u.Speed, string.IsNullOrEmpty(u.Eta) ? null : L("{0} left", u.Eta) }
             .Where(s => !string.IsNullOrEmpty(s));
         if (string.Join(" · ", parts) is { Length: > 0 } text) Detail = text;
         Raise(nameof(Indeterminate));
@@ -132,7 +134,7 @@ public sealed class DownloadManager : Observable
         {
             var item = new DownloadItem(j.Metadata, j.Options, j.Directory, j.Stamp);
             Items.Insert(0, item);
-            if (!Settings.Current.ResumeOnLaunch) { item.Error = "Interrupted. Press Try again to continue."; item.State = DownloadState.Failed; }
+            if (!Settings.Current.ResumeOnLaunch) { item.Error = L("Interrupted. Press Try again to continue."); item.State = DownloadState.Failed; }
         }
         Pump();
     }

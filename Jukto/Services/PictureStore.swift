@@ -93,8 +93,3 @@ func qualityName(_ height: Int) -> String {
     default: return "\(height)p"
     }
 }
-
-/// 1 400 000 000 → "1.4 GB", 248 000 000 → "248 MB" (the way Finder counts).
-func sizeText(_ bytes: Double) -> String {
-    bytes >= 999_500_000 ? String(format: "%.1f GB", bytes / 1e9) : "\(max(1, Int((bytes / 1e6).rounded()))) MB"
-}

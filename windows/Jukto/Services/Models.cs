@@ -7,7 +7,7 @@ public sealed record SubtitleTrack(string Code, string Name, bool IsAuto)
 
 public sealed class VideoMetadata
 {
-    public string Title { get; set; } = "Untitled";
+    public string Title { get; set; } = L("Untitled");
     public string? Uploader { get; set; }
     public double? Duration { get; set; }
     public string? Thumbnail { get; set; }
@@ -107,8 +107,8 @@ public static class Format
     }
 
     /// 1 400 000 000 → "1.4 GB", 248 000 000 → "248 MB".
-    public static string Size(double b) => b >= 999_500_000 ? (b / 1e9).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " GB"
-                                                            : $"{Math.Max(1, (int)Math.Round(b / 1e6))} MB";
+    public static string Size(double b) => b >= 999_500_000 ? (b / 1e9).ToString("0.0", Culture) + " " + L("GB")
+                                                            : Math.Max(1, (int)Math.Round(b / 1e6)) + " " + L("MB");
 
     /// "1:23", "1:02:03", "83", "83.5" → seconds.
     public static double? ParseTime(string? text)
@@ -140,7 +140,7 @@ public static class Format
         string[] u = { "bytes", "KB", "MB", "GB", "TB" };
         int i = 0;
         while (b >= 1000 && i < u.Length - 1) { b /= 1000; i++; }
-        return i == 0 ? $"{b:0} {u[i]}" : $"{b:0.0} {u[i]}";
+        return i == 0 ? $"{b:0} {u[i]}" : b.ToString("0.0", Culture) + " " + L(u[i]);
     }
 
     public static string SanitizeFileName(string s)

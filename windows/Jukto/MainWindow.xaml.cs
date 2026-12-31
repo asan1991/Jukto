@@ -26,6 +26,8 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _analyzeCts;
     private string? _lastClipboard, _lastUrl;
     private bool _updating;
+    /// The newer version shown in the last line.
+    private string? _offered;
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(12) };
 
     public MainWindow(bool preview = false)
@@ -59,6 +61,9 @@ public partial class MainWindow : Window
         RefreshOptions();
         RefreshShelf();
 
+        LanguageChanged();
+        Loc.Shared.PropertyChanged += (_, _) => LanguageChanged();
+
         Drop += OnDrop;
         DragOver += (_, e) =>
         {
@@ -88,8 +93,8 @@ public partial class MainWindow : Window
             await RefreshToolVersion();
             if (Reporter.TakeLastCrash() is { } crash)
             {
-                var ask = Dialog.Ask(this, "Jukto quit unexpectedly last time",
-                    "Would you like to send a short report so it can be fixed? You'll see everything before it is sent.", "Report…", "Not now");
+                var ask = Dialog.Ask(this, L("Jukto quit unexpectedly last time"),
+                    L("Would you like to send a short report so it can be fixed? You'll see everything before it is sent."), L("Report…"), L("Not now"));
                 if (ask) new ReportWindow(crash) { Owner = this }.ShowDialog();
             }
             if (Settings.Current.CheckUpdatesInBackground)
@@ -101,6 +106,30 @@ public partial class MainWindow : Window
         _updateTimer.Tick += async (_, _) => { if (Settings.Current.CheckUpdatesInBackground) await BackgroundUpdateCheck(); };
         _updateTimer.Start();
     }
+
+    // MARK: the language
+    /// The texts made in code; those in XAML ({local:Tr …}) follow by themselves.
+    private void LanguageChanged()
+    {
+        foreach (var b in LanguageRow.Children.OfType<RadioButton>()) b.IsChecked = (string)b.Tag == Loc.Shared.Language;
+        LanguageNext.Text = Loc.All.First(l => l.Code == Loc.Shared.Language).Short;
+        FitFrame();
+        UpdateFolderText();
+        RefreshLinkField();
+        if (_metadata is { } md) ShowFacts(md);
+        if (_stage == StageState.Error) ErrorText.Text = SiteError(_error);
+        DownloadText.Text = _justAdded ? L("Added") : L("Download");
+        RefreshOptions();
+        RefreshShelf();
+        foreach (var i in DownloadManager.Shared.Items) i.LanguageChanged();
+        foreach (var e in History.Shared.Entries) e.LanguageChanged();
+        if (_offered != null && !_updating) ShowVersion(L("Update to {0}", _offered), important: true);
+    }
+
+    private void Language_Click(object sender, RoutedEventArgs e) => Loc.Choose((string)((FrameworkElement)sender).Tag);
+    /// In a narrow window: one button, a click goes to the next language.
+    private void LanguageNext_Click(object sender, RoutedEventArgs e) =>
+        Loc.Choose(Loc.All[(Array.FindIndex(Loc.All, l => l.Code == Loc.Shared.Language) + 1) % Loc.All.Length].Code);
 
     // MARK: the stage
     private enum StageState { Empty, Reading, Video, Error }
@@ -152,17 +181,22 @@ public partial class MainWindow : Window
     {
         _metadata = md;
         TitleText.Text = md.Title;
+        ShowFacts(md);
+        ShowStage(StageState.Video);
+        ShowPicture(Pictures.Covers(md.Thumbnail, md.OriginalUrl), keep: true);
+        ResetOptions();
+    }
+
+    private void ShowFacts(VideoMetadata md)
+    {
         var facts = new List<string> { md.Platform.DisplayName() };
         if (!string.IsNullOrEmpty(md.Uploader)) facts.Add(md.Uploader);
         if (md.Duration is > 0) facts.Add(Format.Timecode(md.Duration.Value));
         if (md.Offer.Choices.FirstOrDefault() is { } top)
-            facts.Add("up to " + top.Label + (top.Streams.Max(x => x.Fps) is > 30 and var fps ? $", {fps} fps" : ""));
-        else if (md.MaxHeight is { } h) facts.Add("up to " + Format.HeightName(h));
+            facts.Add(L("up to {0}", top.Label) + (top.Streams.Max(x => x.Fps) is > 30 and var fps ? ", " + L("{0} fps", fps) : ""));
+        else if (md.MaxHeight is { } h) facts.Add(L("up to {0}", Format.HeightName(h)));
         FactsText.Text = string.Join("  ·  ", facts);
-        PlayButton.ToolTip = md.Platform is Platform.Web ? "Play on its page" : "Play on " + md.Platform.DisplayName();
-        ShowStage(StageState.Video);
-        ShowPicture(Pictures.Covers(md.Thumbnail, md.OriginalUrl), keep: true);
-        ResetOptions();
+        PlayButton.ToolTip = md.Platform is Platform.Web ? L("Play on its page") : L("Play on {0}", md.Platform.DisplayName());
     }
 
     private void Play_Click(object sender, RoutedEventArgs e) { if (_metadata != null) Ui.OpenUrl(_metadata.OriginalUrl); }
@@ -189,7 +223,8 @@ public partial class MainWindow : Window
         TrimRow.Margin = new Thickness(0, 0, 0, narrow ? 12 : 16);
         Strip.Margin = new Thickness(narrow ? 10 : 18, 0, narrow ? 10 : 18, 0);
         Shelf.Margin = Footer.Margin = new Thickness(side, 0, side, 0);
-        ChromeText.Visibility = AuthorButton.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        LanguageNextBox.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
+        ChromeText.Visibility = AuthorButton.Visibility = LanguageBox.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         FolderText.MaxWidth = narrow ? 150 : 260;
 
         // Rows of the list that fit without taking the picture's place.
@@ -232,7 +267,7 @@ public partial class MainWindow : Window
     {
         var reading = _stage == StageState.Reading;
         PasteButton.Tag = HasNewLink && !reading ? "main" : null;
-        PasteButton.Content = reading ? "Reading" : HasNewLink ? "Analyze" : "Paste";
+        PasteButton.Content = reading ? L("Reading") : HasNewLink ? L("Analyze") : L("Paste");
         PasteButton.IsEnabled = !reading;
         ClearButton.Visibility = UrlBox.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         LinkFrame.SetResourceReference(SmoothBorder.BorderBrushProperty, UrlBox.IsKeyboardFocused ? "Accent" : "FieldBorder");
@@ -262,7 +297,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            if (!Clipboard.ContainsText()) { Say("Copy a video's link first, then press Paste."); return; }
+            if (!Clipboard.ContainsText()) { Say(L("Copy a video's link first, then press Paste.")); return; }
             UrlBox.Text = Clipboard.GetText().Trim();
             _lastClipboard = UrlBox.Text;
             Analyze();
@@ -326,9 +361,11 @@ public partial class MainWindow : Window
         }
     }
 
+    private string _error = "";
     private void ShowError(string message)
     {
-        ErrorText.Text = message;
+        _error = message;
+        ErrorText.Text = SiteError(message);
         ErrorText.ToolTip = message;
         ShowStage(StageState.Error);
     }
@@ -357,7 +394,7 @@ public partial class MainWindow : Window
         WindowShape.CornerRadius = WindowRim.CornerRadius = max ? 0 : 14;
         ShadowShape.Visibility = WindowRim.Visibility = max ? Visibility.Collapsed : Visibility.Visible;
         MaxButton.Content = max ? "\uE923" : "\uE922";
-        MaxButton.ToolTip = max ? "Restore" : "Maximize";
+        MaxButton.ToolTip = max ? L("Restore") : L("Maximize");
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -378,18 +415,18 @@ public partial class MainWindow : Window
     {
         if (_updating) return;
         _updating = true;
-        ShowVersion("Checking…");
+        ShowVersion(L("Checking…"));
         try
         {
             var plan = await Updater.CheckAsync();
             ShowVersion();
-            if (plan == null) { Dialog.Info(this, "Jukto is up to date", $"You have the latest version, {AppInfo.Version}."); return; }
+            if (plan == null) { Dialog.Info(this, L("Jukto is up to date"), L("You have the latest version, {0}.", AppInfo.Version)); return; }
             await OfferUpdate(plan);
         }
         catch (Exception ex)
         {
             ShowVersion();
-            Dialog.Info(this, "Couldn't check for updates", ex.Message);
+            Dialog.Info(this, L("Couldn't check for updates"), ex.Message);
         }
         finally { _updating = false; }
     }
@@ -397,7 +434,7 @@ public partial class MainWindow : Window
     private async Task BackgroundUpdateCheck()
     {
         if (_updating) return;
-        try { if (await Updater.CheckAsync() is { } plan) ShowVersion($"Update to {plan.Version}", important: true); }
+        try { if (await Updater.CheckAsync() is { } plan) ShowVersion(L("Update to {0}", _offered = plan.Version), important: true); }
         catch { }
     }
 
@@ -405,17 +442,17 @@ public partial class MainWindow : Window
     {
         var size = plan.DownloadSize > 0 ? Format.Bytes(plan.DownloadSize) : "";
         var how = plan.UsePatch
-            ? $"Only the changed files are downloaded ({size}); Jukto restarts by itself."
-            : $"The full installer is downloaded ({size}); Jukto closes and reopens by itself.";
+            ? L("Only the changed files are downloaded ({0}); Jukto restarts by itself.", size)
+            : L("The full installer is downloaded ({0}); Jukto closes and reopens by itself.", size);
         var active = DownloadManager.Shared.ActiveCount;
         var warn = active == 0 ? "" : Settings.Current.ResumeOnLaunch
-            ? $"\n\n{active} download(s) still running will pause and continue in the new version."
-            : $"\n\n{active} download(s) still running will be stopped (press Try again in the new version to continue them).";
-        if (!Dialog.Ask(this, $"Jukto {plan.Version} is available", $"You have {AppInfo.Version}. {how}{warn}", "Update now", "Later"))
-        { ShowVersion($"Update to {plan.Version}", important: true); return; }
+            ? "\n\n" + L("{0} download(s) still running will pause and continue in the new version.", active)
+            : "\n\n" + L("{0} download(s) still running will be stopped (press Try again in the new version to continue them).", active);
+        if (!Dialog.Ask(this, L("Jukto {0} is available", plan.Version), L("You have {0}.", AppInfo.Version) + " " + how + warn, L("Update now"), L("Later")))
+        { ShowVersion(L("Update to {0}", _offered = plan.Version), important: true); return; }
 
-        ShowVersion("Updating 0%", important: true);
-        var progress = new Progress<double>(p => ShowVersion($"Updating {p * 100:0}%", important: true));
+        ShowVersion(L("Updating {0}%", 0), important: true);
+        var progress = new Progress<double>(p => ShowVersion(L("Updating {0}%", $"{p * 100:0}"), important: true));
         try
         {
             await Updater.InstallAsync(plan, progress);
@@ -424,8 +461,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            ShowVersion($"Update to {plan.Version}", important: true);
-            Dialog.Info(this, "The update didn't finish", ex.Message + "\n\nYou can always download Jukto from GitHub.");
+            ShowVersion(L("Update to {0}", _offered = plan.Version), important: true);
+            Dialog.Info(this, L("The update didn't finish"), ex.Message + "\n\n" + L("You can always download Jukto from GitHub."));
         }
     }
 
@@ -471,7 +508,7 @@ public partial class MainWindow : Window
         var o = r.Mode == "mp3" ? new DownloadOptions { Format = OutputFormat.Mp3, Kind = SaveKind.Audio } : new DownloadOptions { Format = _container };
         var dir = Settings.Current.SaveDirectory;
         var shown = new VideoMetadata { Title = r.Title ?? new Uri(r.Page).Host, Platform = PlatformInfo.Detect(r.Page), OriginalUrl = r.Page, DownloadUrl = r.Page };
-        var row = DownloadManager.Shared.ShowPreparing(shown, o, dir, "Reading the page");
+        var row = DownloadManager.Shared.ShowPreparing(shown, o, dir, L("Reading the page"));
         try
         {
             // the page is often already being read: the pointer rested on the Jukto tag before the click

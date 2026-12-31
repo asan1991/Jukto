@@ -57,14 +57,14 @@ struct OptionRows: View {
     @ViewBuilder private func row(_ part: Part) -> some View {
         switch part {
         case .kind:
-            line("Save") {
+            line(L("Save")) {
                 ForEach(DownloadOptions.Kind.allCases) { k in
-                    ChoicePill(title: k.rawValue, isSelected: o.kind == k) { main.kind = k }
+                    ChoicePill(title: k.title, isSelected: o.kind == k) { main.kind = k }
                 }
             }
         case .container:
             if o.kind == .video {
-                line("Format") {
+                line(L("Format")) {
                     ForEach(OutputFormat.allCases.filter { !$0.isAudio }) { f in
                         ChoicePill(title: f.label, isSelected: o.format == f) { main.options.format = f }
                     }
@@ -72,7 +72,7 @@ struct OptionRows: View {
             }
         case .resolution:
             if o.kind == .video, !main.offer.choices.isEmpty {
-                line("Quality") {
+                line(L("Quality")) {
                     ForEach(main.offer.choices) { c in
                         ChoicePill(title: c.label, isSelected: c == main.choice) { main.pick(c) }
                     }
@@ -83,11 +83,11 @@ struct OptionRows: View {
         case .language:
             if languages.count > 1, !extras { language }
         case .cover:
-            line("Cover") {
-                ChoicePill(title: "Off", isSelected: o.coverMode == .off) { main.options.coverMode = .off }
-                ChoicePill(title: "JPG file", isSelected: o.coverMode == .file) { main.options.coverMode = .file }
+            line(L("Cover")) {
+                ChoicePill(title: L("Off"), isSelected: o.coverMode == .off) { main.options.coverMode = .off }
+                ChoicePill(title: L("JPG file"), isSelected: o.coverMode == .file) { main.options.coverMode = .file }
                 if o.format != .webm, !o.isExtrasOnly {
-                    ChoicePill(title: "Inside the file", isSelected: o.coverMode == .embed) { main.options.coverMode = .embed }
+                    ChoicePill(title: L("Inside the file"), isSelected: o.coverMode == .embed) { main.options.coverMode = .embed }
                 }
             }
         case .limit:
@@ -98,17 +98,17 @@ struct OptionRows: View {
     // MARK: rows
     @ViewBuilder private var subtitles: some View {
         if tracks.isEmpty {
-            if extras { line("Subtitles") { Text("This video has none").font(.jukto(12, .medium)).foregroundStyle(Color.juktoSub).padding(.vertical, 6) } }
+            if extras { line(L("Subtitles")) { Text(L("This video has none")).font(.jukto(12, .medium)).foregroundStyle(Color.juktoSub).padding(.vertical, 6) } }
         } else {
-            line("Subtitles") {
-                ChoicePill(title: "Off", isSelected: o.subtitleMode == .off) { main.options.subtitleMode = .off }
-                if o.format != .mov, !extras { ChoicePill(title: "Inside the video", isSelected: o.subtitleMode == .embed) { set(.embed) } }
-                ChoicePill(title: "SRT file", isSelected: o.subtitleMode == .srt) { set(.srt) }
-                ChoicePill(title: "VTT file", isSelected: o.subtitleMode == .vtt) { set(.vtt) }
+            line(L("Subtitles")) {
+                ChoicePill(title: L("Off"), isSelected: o.subtitleMode == .off) { main.options.subtitleMode = .off }
+                if o.format != .mov, !extras { ChoicePill(title: L("Inside the video"), isSelected: o.subtitleMode == .embed) { set(.embed) } }
+                ChoicePill(title: L("SRT file"), isSelected: o.subtitleMode == .srt) { set(.srt) }
+                ChoicePill(title: L("VTT file"), isSelected: o.subtitleMode == .vtt) { set(.vtt) }
             }
             if o.subtitleMode != .off {
                 line("") {
-                    MenuPill(title: chosenTrack ?? "Choose the language", isSelected: false) {
+                    MenuPill(title: chosenTrack ?? L("Choose the language"), isSelected: false) {
                         ForEach(tracks) { t in
                             Button(t.name) { main.options.subtitleCode = t.code; main.options.subtitleIsAuto = t.isAuto }
                         }
@@ -126,25 +126,25 @@ struct OptionRows: View {
     private var chosenTrack: String? { tracks.first { $0.code == o.subtitleCode && $0.isAuto == o.subtitleIsAuto }?.name }
 
     private var language: some View {
-        line("Language") {
-            ChoicePill(title: "Default", isSelected: o.audioTrack == nil) { main.options.audioTrack = nil }
-            MenuPill(title: o.audioTrack.flatMap { $0 == "*" ? nil : name($0) } ?? "Choose", isSelected: o.audioTrack != nil && o.audioTrack != "*") {
+        line(L("Language")) {
+            ChoicePill(title: L("Default"), isSelected: o.audioTrack == nil) { main.options.audioTrack = nil }
+            MenuPill(title: o.audioTrack.flatMap { $0 == "*" ? nil : name($0) } ?? L("Choose"), isSelected: o.audioTrack != nil && o.audioTrack != "*") {
                 ForEach(languages, id: \.self) { code in Button(name(code)) { main.options.audioTrack = code } }
             }
-            if o.kind == .video { ChoicePill(title: "All of them", isSelected: o.audioTrack == "*") { main.options.audioTrack = "*" } }
+            if o.kind == .video { ChoicePill(title: L("All of them"), isSelected: o.audioTrack == "*") { main.options.audioTrack = "*" } }
         }
     }
-    private func name(_ code: String) -> String { Locale.current.localizedString(forIdentifier: code) ?? code }
+    private func name(_ code: String) -> String { Localization.languageName(code) }
 
     private var limit: some View {
-        line("Size limit") {
-            ChoicePill(title: "None", isSelected: o.targetSizeMB == nil) { main.options.targetSizeMB = nil }
-            ChoicePill(title: "Fit into…", isSelected: o.targetSizeMB != nil) { if o.targetSizeMB == nil { main.options.targetSizeMB = 25 } }
+        line(L("Size limit")) {
+            ChoicePill(title: L("None"), isSelected: o.targetSizeMB == nil) { main.options.targetSizeMB = nil }
+            ChoicePill(title: L("Fit into…"), isSelected: o.targetSizeMB != nil) { if o.targetSizeMB == nil { main.options.targetSizeMB = 25 } }
             if o.targetSizeMB != nil {
                 HStack(spacing: 4) {
-                    TextField("MB", value: Binding(get: { main.options.targetSizeMB ?? 25 }, set: { main.options.targetSizeMB = max(1, $0) }), format: .number)
+                    TextField(L("MB"), value: Binding(get: { main.options.targetSizeMB ?? 25 }, set: { main.options.targetSizeMB = max(1, $0) }), format: .number)
                         .textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 46)
-                    Text("MB").foregroundStyle(Color.juktoSub)
+                    Text(L("MB")).foregroundStyle(Color.juktoSub)
                 }
                 .font(.juktoMono(12, .medium))
                 .padding(.horizontal, 12).padding(.vertical, 6)
@@ -161,7 +161,7 @@ struct OptionRows: View {
             }
         } else {
             HStack(spacing: 6) {
-                Text(title).font(.jukto(13, .medium)).foregroundStyle(Color.juktoSub).frame(width: 84, alignment: .leading)
+                Text(title).font(.jukto(13, .medium)).foregroundStyle(Color.juktoSub).frame(width: Localization.shared.language == .english ? 84 : 108, alignment: .leading)
                 content()
             }
         }

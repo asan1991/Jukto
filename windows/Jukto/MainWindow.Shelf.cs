@@ -20,11 +20,11 @@ public partial class MainWindow
         var history = HistoryTab.IsChecked == true;
         var items = DownloadManager.Shared.Items;
         var count = history ? History.Shared.Entries.Count : items.Count;
-        ShelfEmpty.Text = history ? "Finished downloads are kept here." : "What you download appears here.";
+        ShelfEmpty.Text = history ? L("Finished downloads are kept here.") : L("What you download appears here.");
         ShelfEmpty.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
         DownloadList.Visibility = !history && count > 0 ? Visibility.Visible : Visibility.Collapsed;
         HistoryList.Visibility = history && count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ClearListText.Text = history ? "Clear history" : "Clear finished";
+        ClearListText.Text = history ? L("Clear history") : L("Clear finished");
         ClearListButton.Visibility = history ? (count > 0 ? Visibility.Visible : Visibility.Collapsed)
                                              : items.Any(i => !i.IsActive) ? Visibility.Visible : Visibility.Collapsed;
         if (items.Any(i => i.IsActive) && !_taskbarTimer.IsEnabled) { _taskbarTimer.Tick -= TaskbarTick; _taskbarTimer.Tick += TaskbarTick; _taskbarTimer.Start(); }
@@ -88,12 +88,12 @@ public partial class MainWindow
     {
         var d = Settings.Current.SaveDirectory;
         FolderText.Text = Path.GetFileName(d.TrimEnd('\\')) is { Length: > 0 } n ? n : d;
-        FolderButton.ToolTip = $"Files are saved to {d}. Click to choose another folder.";
+        FolderButton.ToolTip = L("Files are saved to {0}. Click to choose another folder.", d);
     }
 
     private void Folder_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Save downloads to", InitialDirectory = Settings.Current.SaveDirectory };
+        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = L("Save downloads to"), InitialDirectory = Settings.Current.SaveDirectory };
         if (dlg.ShowDialog(this) != true) return;
         Settings.Current.SaveDirectory = dlg.FolderName;
         Settings.Current.Save();
@@ -101,7 +101,7 @@ public partial class MainWindow
         RefreshOptions();
     }
 
-    private void AddToChrome_Click(object sender, RoutedEventArgs e) => Dialog.Info(this, "Jukto for Chrome", ChromeExtension.Install());
+    private void AddToChrome_Click(object sender, RoutedEventArgs e) => Dialog.Info(this, L("Jukto for Chrome"), ChromeExtension.Install());
     private void Author_Click(object sender, RoutedEventArgs e) => Ui.OpenUrl(AppInfo.TelegramUrl);
 
     private void ShowThemeIcon() => ThemeButton.Content = App.IsDark ? "\uE708" : "\uE706";
@@ -127,20 +127,20 @@ public partial class MainWindow
     private async Task RefreshToolVersion()
     {
         var v = await YtDlp.VersionAsync();
-        ToolText.Text = v != null ? $"yt-dlp {v}" : "yt-dlp missing";
+        ToolText.Text = v != null ? $"yt-dlp {v}" : L("yt-dlp missing");
     }
 
     private async void Tool_Click(object sender, RoutedEventArgs e)
     {
         ToolButton.IsEnabled = false;
-        ToolText.Text = "Checking…";
+        ToolText.Text = L("Checking…");
         try
         {
             var message = await Updater.UpdateYtDlpAsync(new Progress<double>(p => ToolText.Text = $"yt-dlp {p * 100:0}%"));
             await RefreshToolVersion();
             Say(message);
         }
-        catch (Exception ex) { await RefreshToolVersion(); Say("Couldn't update yt-dlp: " + ex.Message); }
+        catch (Exception ex) { await RefreshToolVersion(); Say(L("Couldn't update yt-dlp: {0}", ex.Message)); }
         finally { ToolButton.IsEnabled = true; }
     }
 }

@@ -47,7 +47,7 @@ struct OptionsBar: View {
     }
 
     private func kinds(_ height: CGFloat) -> some View {
-        Segments(values: DownloadOptions.Kind.allCases, title: \.rawValue, selection: $main.kind, height: height)
+        Segments(values: DownloadOptions.Kind.allCases, title: \.title, selection: $main.kind, height: height)
     }
 
     // MARK: how good
@@ -61,7 +61,7 @@ struct OptionsBar: View {
         }
         .buttonStyle(BarButtonStyle(height: height))
         .fixedSize()
-        .help("Choose the quality")
+        .help(L("Choose the quality"))
         .popover(isPresented: $showQuality, arrowEdge: .top) {
             PopoverContent {
                 QualityPanel { showQuality = false }.environmentObject(main)
@@ -74,13 +74,13 @@ struct OptionsBar: View {
         let o = main.options
         switch o.kind {
         case .video:
-            let size = main.choice?.label ?? (o.resolution == .best ? "Best quality" : o.resolution.label)
+            let size = main.choice?.label ?? (o.resolution == .best ? L("Best quality") : o.resolution.label)
             return (size, o.format.label)
         case .audio:
-            return o.isExtrasOnly ? ("Original", "sound track") : ("MP3", nil)
+            return o.isExtrasOnly ? (L("Original"), L("sound track")) : ("MP3", nil)
         case .extras:
-            let parts = [o.subtitleMode != .off ? "Subtitles" : nil, o.coverMode != .off ? "Cover" : nil].compactMap { $0 }
-            return (parts.isEmpty ? "Nothing chosen" : parts.joined(separator: " + "), nil)
+            let parts = [o.subtitleMode != .off ? L("Subtitles") : nil, o.coverMode != .off ? L("Cover") : nil].compactMap { $0 }
+            return (parts.isEmpty ? L("Nothing chosen") : parts.joined(separator: " + "), nil)
         }
     }
 
@@ -92,15 +92,15 @@ struct OptionsBar: View {
                 HStack(spacing: 8) {
                     Image(systemName: "scissors").font(.system(size: 15, weight: .medium))
                     if words {
-                        Text(on ? (main.options.clipEnd - main.options.clipStart).timecode : "Trim")
+                        Text(on ? (main.options.clipEnd - main.options.clipStart).timecode : L("Trim"))
                             .font(on ? .juktoMono(14, .medium) : .jukto(14, .semibold))
                     }
                 }
             }
             .buttonStyle(BarButtonStyle(look: on ? .on : .quiet, square: !words, height: height))
             .fixedSize()
-            .help(on ? "Save the whole video" : "Save only a part of the video")
-            .accessibilityLabel("Trim").accessibilityAddTraits(on ? .isSelected : [])
+            .help(on ? L("Save the whole video") : L("Save only a part of the video"))
+            .accessibilityLabel(L("Trim")).accessibilityAddTraits(on ? .isSelected : [])
         }
     }
 
@@ -115,8 +115,8 @@ struct OptionsBar: View {
                     }
             }
             .buttonStyle(BarButtonStyle(square: true, height: height))
-            .help("Format, subtitles, language, cover, size limit")
-            .accessibilityLabel("More options")
+            .help(L("Format, subtitles, language, cover, size limit"))
+            .accessibilityLabel(L("More options"))
             .popover(isPresented: $showMore, arrowEdge: .top) {
                 PopoverContent { MorePanel().environmentObject(main) }
             }
@@ -133,7 +133,7 @@ struct OptionsBar: View {
         Button { main.download(with: downloads) } label: {
             HStack(spacing: 10) {
                 Image(systemName: main.justAdded ? "checkmark" : "arrow.down.to.line").font(.system(size: 16, weight: .bold))
-                Text(main.justAdded ? "Added" : "Download")
+                Text(main.justAdded ? L("Added") : L("Download"))
                 if size, !main.justAdded, let s = main.downloadSize { Text(s).font(.juktoMono(14, .medium)).opacity(0.92) }
             }
             .frame(maxWidth: wide ? .infinity : nil)
@@ -142,7 +142,7 @@ struct OptionsBar: View {
         .fixedSize(horizontal: !wide, vertical: false)
         .keyboardShortcut(.defaultAction)
         .disabled(main.options.kind == .extras && !main.options.hasExtras)
-        .help("Save to \(main.saveDirectory.lastPathComponent)")
+        .help(L("Save to {0}", main.saveDirectory.lastPathComponent))
     }
 }
 
@@ -161,14 +161,14 @@ struct QualityPanel: View {
     }
 
     private func list<C: View>(@ViewBuilder _ rows: () -> C) -> some View {
-        VStack(spacing: 2) { rows() }.padding(8).frame(width: 340)
+        VStack(spacing: 2) { rows() }.padding(8).frame(width: Localization.shared.language == .english ? 340 : 400)   // "converted for QuickTime" is longer
     }
 
     @ViewBuilder private var videoRows: some View {
         if main.offer.choices.isEmpty {
             // The page doesn't say which sizes it has.
             ForEach(Resolution.allCases.filter { r in r == .best || (main.metadata?.maxHeight).map { r.rawValue <= $0 } ?? (r.rawValue <= 1080) }) { r in
-                row(r == .best ? "Best" : r.label, r == .best ? "the largest there is" : "at most", nil, on: main.options.resolution == r) { main.pick(r) }
+                row(r == .best ? L("Best") : r.label, r == .best ? L("the largest there is") : L("at most"), nil, on: main.options.resolution == r) { main.pick(r) }
             }
         } else {
             ForEach(main.offer.choices) { c in
@@ -178,15 +178,15 @@ struct QualityPanel: View {
     }
 
     @ViewBuilder private var soundRows: some View {
-        row("MP3", "plays anywhere", main.soundSize(original: false)?.text, on: !main.options.isExtrasOnly) { main.pickSound(original: false) }
-        row("Original", "as the site has it", main.soundSize(original: true)?.text, on: main.options.isExtrasOnly) { main.pickSound(original: true) }
+        row("MP3", L("plays anywhere"), main.soundSize(original: false)?.text, on: !main.options.isExtrasOnly) { main.pickSound(original: false) }
+        row(L("Original"), L("as the site has it"), main.soundSize(original: true)?.text, on: main.options.isExtrasOnly) { main.pickSound(original: true) }
     }
 
     /// "H.264, 60 fps", or that this Mac needs the file converted first.
     private func note(_ c: QualityChoice) -> String {
         guard let e = main.estimate(c) else { return main.options.format.label }
-        let fps = e.fps > 30 ? ", \(e.fps) fps" : ""
-        if main.converts(c, e) { return "converted for QuickTime" }
+        let fps = e.fps > 30 ? ", " + L("{0} fps", e.fps) : ""
+        if main.converts(c, e) { return L("converted for QuickTime") }
         return (e.codec == .other ? main.options.format.label : e.codec.rawValue) + fps
     }
 
@@ -211,7 +211,7 @@ private struct QualityRowStyle: ButtonStyle {
         var body: some View {
             let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
             HStack(spacing: 10) {
-                Text(style.title).font(.jukto(14, .semibold)).frame(width: 66, alignment: .leading)
+                Text(style.title).font(.jukto(14, .semibold)).fixedSize().frame(minWidth: 66, alignment: .leading)
                 Text(style.note).font(.jukto(13, .medium)).opacity(style.on ? 0.92 : 1)
                     .foregroundStyle(style.on ? Color.white : Color.juktoSub).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)

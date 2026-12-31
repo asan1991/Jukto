@@ -15,7 +15,7 @@ enum Resolution: Int, CaseIterable, Codable, Identifiable {
     var id: Int { rawValue }
     var label: String {
         switch self {
-        case .best: return "Max"
+        case .best: return L("Max")
         case .p8640: return "16K"
         case .p4320: return "8K"
         case .p2160: return "4K"
@@ -52,8 +52,9 @@ struct DownloadOptions: Codable, Equatable {
 
     /// The three things the window lets one choose between.
     enum Kind: String, CaseIterable, Identifiable {
-        case video = "Video", audio = "Audio", extras = "Extras"
+        case video, audio, extras
         var id: String { rawValue }
+        var title: String { switch self { case .video: L("Video"); case .audio: L("Audio"); case .extras: L("Extras") } }
     }
     var kind: Kind {
         if isExtrasOnly { return wantsExtraAudio ? .audio : .extras }

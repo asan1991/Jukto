@@ -64,7 +64,7 @@ final class DownloadViewModel: ObservableObject {
             observers[item.id] = item.objectWillChange.sink { [weak self] _ in
                 DispatchQueue.main.async { self?.refreshOverall() }
             }
-            if !auto { item.status = .failed("Interrupted. Press Try again to continue.") }
+            if !auto { item.status = .failed(L("Interrupted. Press Try again to continue.")) }
         }
         refreshOverall()
         startNextQueued()
@@ -81,7 +81,7 @@ final class DownloadViewModel: ObservableObject {
         NSPasteboard.general.setString(url.absoluteString, forType: .string)
         AppState.shared.monitor.markHandled()
         NSWorkspace.shared.open(url)                      // opens in the default browser
-        ToastCenter.shared.show("Link copied to clipboard.", seconds: 1.5)
+        ToastCenter.shared.show(L("Link copied to clipboard."), seconds: 1.5)
     }
 
     /// Called after every enqueue / completion / failure / cancel.
@@ -105,7 +105,7 @@ final class DownloadViewModel: ObservableObject {
 
                 if let r = item.options.clipRange, YTDLPService.usesLocalCut(item.metadata, item.options) {
                     // the whole video was downloaded (faster): cut the clip out, frame-exactly, in one pass
-                    item.status = .compressing; item.phaseNote = "Trimming"
+                    item.status = .compressing; item.phaseNote = L("Trimming")
                     item.progress = 0; item.speed = ""; item.eta = ""
                     file = try await FFmpegService.cutPrecisely(
                         input: file, range: r, format: item.options.format, handle: handle,
@@ -115,7 +115,7 @@ final class DownloadViewModel: ObservableObject {
                         input: file, expected: r.upperBound - r.lowerBound, format: item.options.format, handle: handle,
                         onStart: {
                             Task { @MainActor in
-                                item.status = .compressing; item.phaseNote = "Cleaning the trimmed clip"
+                                item.status = .compressing; item.phaseNote = L("Cleaning the trimmed clip")
                                 item.progress = 0; item.speed = ""; item.eta = ""
                             }
                         },
@@ -129,7 +129,7 @@ final class DownloadViewModel: ObservableObject {
                         input: file, format: item.options.format, handle: handle,
                         onStart: {
                             Task { @MainActor in
-                                item.status = .compressing; item.phaseNote = "Converting for QuickTime"
+                                item.status = .compressing; item.phaseNote = L("Converting for QuickTime")
                                 item.progress = 0; item.speed = ""; item.eta = ""
                             }
                         },
@@ -139,7 +139,7 @@ final class DownloadViewModel: ObservableObject {
                         input: file, format: item.options.format, handle: handle,
                         onStart: {
                             Task { @MainActor in
-                                item.status = .compressing; item.phaseNote = "Fixing frame rate"
+                                item.status = .compressing; item.phaseNote = L("Fixing frame rate")
                                 item.progress = 0; item.speed = ""; item.eta = ""
                             }
                         },
@@ -147,7 +147,7 @@ final class DownloadViewModel: ObservableObject {
                 }
 
                 if let mb = item.options.targetSizeMB, mb > 0, !item.options.isExtrasOnly {
-                    item.status = .compressing; item.phaseNote = "Compressing to \(mb) MB"
+                    item.status = .compressing; item.phaseNote = L("Compressing to {0} MB", mb)
                     item.progress = 0; item.speed = ""; item.eta = ""
                     file = try await FFmpegService.compress(
                         input: file, format: item.options.format, targetMB: mb, handle: handle
@@ -172,7 +172,7 @@ final class DownloadViewModel: ObservableObject {
                     self?.pending.remove(item.id)
                 } else if case JuktoError.authRequired(let p, _) = error {
                     item.authPlatform = p
-                    item.status = .failed("Sign in to \(p.displayName) to download this.")
+                    item.status = .failed(L("Sign in to {0} to download this.", p.displayName))
                     AppState.shared.auth.requestLogin(p)
                     MainWindow.show()
                 } else {

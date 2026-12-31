@@ -38,7 +38,7 @@ public static class ProcessRunner
     /// Starts a tool with its input open and nobody listening yet (see WarmYtDlp).
     public static Process Start(string exe, IEnumerable<string> args, bool lowPriority)
     {
-        if (!File.Exists(exe)) throw new JuktoException($"{Path.GetFileName(exe)} is missing. Please reinstall Jukto.");
+        if (!File.Exists(exe)) throw new JuktoException(L("{0} is missing. Please reinstall Jukto.", Path.GetFileName(exe)));
         var psi = new ProcessStartInfo(exe)
         {
             UseShellExecute = false,

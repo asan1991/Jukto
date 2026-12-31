@@ -114,7 +114,7 @@ public partial class App : Application
             Shutdown(3);
             return;
         }
-        MessageBox.Show("Something went wrong: " + e.Exception.Message + "\n\nYou can send a report from Settings.",
+        MessageBox.Show(L("Something went wrong: {0}\n\nYou can send a report from Settings.", e.Exception.Message),
                         "Jukto", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 

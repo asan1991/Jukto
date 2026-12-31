@@ -215,7 +215,7 @@ enum ProblemReporter {
         case notConfigured, failed(String)
         var errorDescription: String? {
             switch self {
-            case .notConfigured: return "Direct sending isn't set up in this build."
+            case .notConfigured: return L("Direct sending isn't set up in this build.")
             case .failed(let m): return m
             }
         }
@@ -251,7 +251,7 @@ enum ProblemReporter {
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         let body = String(decoding: data, as: UTF8.self)
         guard code == 200, body.contains("\"ok\":true") else {
-            throw SendError.failed("The report server answered \(code). Try again later or use “Open on GitHub”.")
+            throw SendError.failed(L("The report server answered {0}. Try again later or use “Open on GitHub”.", code))
         }
     }
 
