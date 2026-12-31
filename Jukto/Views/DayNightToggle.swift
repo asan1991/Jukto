@@ -32,7 +32,7 @@ struct DayNightToggle: View {
             .glassRim(Capsule(style: .continuous))
         }
         .buttonStyle(.plain)
-        .help(isDark ? "Switch to light theme" : "Switch to dark theme")
-        .accessibilityLabel("Day and night theme")
+        .help(isDark ? L("Switch to light theme") : L("Switch to dark theme"))
+        .accessibilityLabel(L("Day and night theme"))
     }
 }

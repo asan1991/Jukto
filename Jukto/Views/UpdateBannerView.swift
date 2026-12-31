@@ -25,10 +25,10 @@ struct UpdateBannerView: View {
                 } else if updates.isUpdating {
                     ProgressView().controlSize(.small)
                 } else if updates.stagedAppVersion != nil {
-                    Button("Restart Now") { updates.restartToUpdate() }
+                    Button(L("Restart Now")) { updates.restartToUpdate() }
                         .buttonStyle(PillButtonStyle(prominent: true))
                 } else if updates.updateAvailable {
-                    Button("Update") { Task { await updates.updateAll() } }
+                    Button(L("Update")) { Task { await updates.updateAll() } }
                         .buttonStyle(PillButtonStyle(prominent: true))
                 }
             }
@@ -51,14 +51,14 @@ struct UpdateBannerView: View {
     }
     private var title: String {
         if let e = updates.errorMessage { return e }
-        if updates.isUpdating { return updates.statusMessage ?? "Updating…" }
-        if let v = updates.stagedAppVersion { return "Jukto \(v) is ready" }
-        if updates.updateAvailable { return "Updates available" }
+        if updates.isUpdating { return updates.statusMessage ?? L("Updating…") }
+        if let v = updates.stagedAppVersion { return L("Jukto {0} is ready", v) }
+        if updates.updateAvailable { return L("Updates available") }
         return updates.statusMessage ?? ""
     }
     private var detail: String? {
         if updates.stagedAppVersion != nil, !updates.isUpdating {
-            return "Restart to use it now, or it installs by itself when you quit Jukto."
+            return L("Restart to use it now, or it installs by itself when you quit Jukto.")
         }
         guard updates.updateAvailable, !updates.isUpdating else { return nil }
         var parts: [String] = []

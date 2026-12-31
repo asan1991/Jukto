@@ -30,7 +30,7 @@ enum ComponentUpdater {
         let (_, resp) = try await URLSession.shared.data(for: req)
         guard let url = resp.url, url.pathComponents.contains("tag"),
               let tag = url.pathComponents.last, tag != "tag", !tag.isEmpty else {
-            throw JuktoError.message("Couldn't read the latest release version.")
+            throw JuktoError.message(L("Couldn't read the latest release version."))
         }
         return tag
     }
@@ -61,20 +61,20 @@ enum ComponentUpdater {
     /// Returns the verified file in a temporary folder.
     static func downloadApp(tag: String, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> URL {
         guard !tag.isEmpty, tag.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" || $0 == "_" }) else {
-            throw JuktoError.message("Unexpected release name.")
+            throw JuktoError.message(L("Unexpected release name."))
         }
         let version = appVersion(fromTag: tag)
         let base = "\(appRepoURL)/releases/download/\(tag)/"
         let name = "Jukto-\(version)-\(appDMGKind).dmg"
         guard let sumsURL = URL(string: base + "Jukto-\(version).sha256"), let dmgURL = URL(string: base + name) else {
-            throw JuktoError.message("Unexpected release name.")
+            throw JuktoError.message(L("Unexpected release name."))
         }
         // Either one file for both disk images (Jukto-<ver>.sha256) or one per image (<image>.sha256).
         var sums = (try? await fetchText(sumsURL)) ?? ""
         if !sums.contains(name), let single = URL(string: base + name + ".sha256") { sums = (try? await fetchText(single)) ?? "" }
         guard let line = sums.split(separator: "\n").first(where: { $0.contains(name) }),
               let expected = firstHex64(String(line)) else {
-            throw JuktoError.message("The release has no checksum for \(name) — download skipped.")
+            throw JuktoError.message(L("The release has no checksum for {0} — download skipped.", name))
         }
         let file = try await download(dmgURL, progress: progress)
         try verify(file, expected: expected)
@@ -147,16 +147,16 @@ enum ComponentUpdater {
     static func latestFFmpeg() async throws -> String { try await latestTag(of: ffRepo) }
 
     private static func fetchText(_ url: URL) async throws -> String {
-        guard url.scheme == "https" else { throw JuktoError.message("Refusing non-HTTPS download.") }
+        guard url.scheme == "https" else { throw JuktoError.message(L("Refusing non-HTTPS download.")) }
         let (data, resp) = try await URLSession.shared.data(from: url)
-        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw JuktoError.message("Couldn't fetch release information.") }
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw JuktoError.message(L("Couldn't fetch release information.")) }
         return String(decoding: data, as: UTF8.self)
     }
 
     private static func download(_ url: URL, progress: (@Sendable (Double) -> Void)? = nil) async throws -> URL {
-        guard url.scheme == "https" else { throw JuktoError.message("Refusing non-HTTPS download.") }
+        guard url.scheme == "https" else { throw JuktoError.message(L("Refusing non-HTTPS download.")) }
         let (tmp, resp) = try await URLSession.shared.download(from: url, delegate: progress.map(DownloadProgress.init))
-        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw JuktoError.message("Download failed.") }
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw JuktoError.message(L("Download failed.")) }
         let dest = FileManager.default.temporaryDirectory.appendingPathComponent("jukto-dl-\(UUID().uuidString)")
         try FileManager.default.moveItem(at: tmp, to: dest)
         return dest
@@ -165,7 +165,7 @@ enum ComponentUpdater {
     private static func verify(_ file: URL, expected: String) throws {
         guard try Hashing.sha256(of: file) == expected.lowercased() else {
             try? FileManager.default.removeItem(at: file)
-            throw JuktoError.message("Checksum mismatch — update aborted for your safety.")
+            throw JuktoError.message(L("Checksum mismatch — update aborted for your safety."))
         }
     }
 
@@ -189,7 +189,7 @@ enum ComponentUpdater {
         let sums = try await fetchText(URL(string: base + "SHA2-256SUMS")!)
         guard let line = sums.split(separator: "\n").first(where: { $0.hasSuffix("yt-dlp_macos") }),
               let expected = firstHex64(String(line)) else {
-            throw JuktoError.message("No published checksum for yt-dlp — update skipped.")
+            throw JuktoError.message(L("No published checksum for yt-dlp — update skipped."))
         }
         let file = try await download(URL(string: base + "yt-dlp_macos")!)
         try verify(file, expected: expected)
@@ -200,7 +200,7 @@ enum ComponentUpdater {
                                         onOut: { out.append($0) })
         guard code == 0, out.lines.first != nil else {
             ComponentStore.remove("yt-dlp")
-            throw JuktoError.message("The new yt-dlp failed its self-test and was discarded.")
+            throw JuktoError.message(L("The new {0} failed its self-test and was discarded.", "yt-dlp"))
         }
     }
 
@@ -210,7 +210,7 @@ enum ComponentUpdater {
         for name in ["ffmpeg", "ffprobe"] {
             let asset = "\(name)-osx-\(ffArch)"
             guard let expected = githubDigest(in: html, asset: asset) else {
-                throw JuktoError.message("No published checksum for \(asset) — update skipped.")
+                throw JuktoError.message(L("No published checksum for {0} — update skipped.", asset))
             }
             let file = try await download(URL(string: "\(ffRepo)/releases/download/\(tag)/\(asset)")!)
             try verify(file, expected: expected)
@@ -220,7 +220,7 @@ enum ComponentUpdater {
             let test = try await runProcess(ComponentStore.binDir.appendingPathComponent(name).path, ["-version"])
             guard test == 0 else {
                 ComponentStore.remove(name)
-                throw JuktoError.message("The new \(name) failed its self-test and was discarded.")
+                throw JuktoError.message(L("The new {0} failed its self-test and was discarded.", name))
             }
         }
         UserDefaults.standard.set(tag, forKey: ffTagKey)
@@ -270,11 +270,11 @@ final class UpdateService: ObservableObject {
         currentVersion = await YTDLPService.shared.version()
         ffmpegVersion = await FFmpegService.version()
         do { latestVersion = try await ComponentUpdater.latestYTDLP() }
-        catch { if !silent { errorMessage = "Couldn't check yt-dlp: \(error.localizedDescription)" } }
+        catch { if !silent { errorMessage = L("Couldn't check yt-dlp: {0}", error.localizedDescription) } }
         latestFFmpeg = try? await ComponentUpdater.latestFFmpeg()
         do { latestAppTag = try await ComponentUpdater.latestApp() }
-        catch { latestAppTag = nil; if !silent, errorMessage == nil { errorMessage = "Couldn't check Jukto: \(error.localizedDescription)" } }
-        if !updateAvailable && !silent && errorMessage == nil { flash("Everything is up to date") }
+        catch { latestAppTag = nil; if !silent, errorMessage == nil { errorMessage = L("Couldn't check Jukto: {0}", error.localizedDescription) } }
+        if !updateAvailable && !silent && errorMessage == nil { flash(L("Everything is up to date")) }
     }
 
     /// Only Jukto itself (the footer "Jukto vX" button): one quick request to GitHub, nothing else is touched.
@@ -286,12 +286,12 @@ final class UpdateService: ObservableObject {
             latestAppTag = try await ComponentUpdater.latestApp()
             if appUpdateAvailable, let v = latestAppVersion {
                 statusMessage = nil
-                ToastCenter.shared.show("Jukto \(v) is available.", seconds: 2)
+                ToastCenter.shared.show(L("Jukto {0} is available.", v), seconds: 2)
             } else {
-                flash("Jukto \(JuktoConstants.appVersion) is the latest version")
+                flash(L("Jukto {0} is the latest version", JuktoConstants.appVersion))
             }
         } catch {
-            errorMessage = "Couldn't check for a new Jukto: \(error.localizedDescription)"
+            errorMessage = L("Couldn't check for a new Jukto: {0}", error.localizedDescription)
         }
     }
 
@@ -299,8 +299,8 @@ final class UpdateService: ObservableObject {
         guard !isUpdating else { return }
         isUpdating = true; errorMessage = nil
         do {
-            if ytdlpUpdateAvailable { statusMessage = "Updating yt-dlp…"; try await ComponentUpdater.updateYTDLP() }
-            if ffmpegUpdateAvailable { statusMessage = "Updating ffmpeg…"; try await ComponentUpdater.updateFFmpeg() }
+            if ytdlpUpdateAvailable { statusMessage = L("Updating yt-dlp…"); try await ComponentUpdater.updateYTDLP() }
+            if ffmpegUpdateAvailable { statusMessage = L("Updating ffmpeg…"); try await ComponentUpdater.updateFFmpeg() }
             var appDMG: URL?
             var staged = false
             if appUpdateAvailable, let tag = latestAppTag {
@@ -312,9 +312,9 @@ final class UpdateService: ObservableObject {
             await check(silent: true)
             if let dmg = appDMG {
                 NSWorkspace.shared.open(dmg)     // mounts the disk image: drag Jukto into Applications
-                flash("Jukto downloaded to Downloads — drag it into Applications")
+                flash(L("Jukto downloaded to Downloads — drag it into Applications"))
             } else if !staged {
-                flash("Updated successfully")
+                flash(L("Updated successfully"))
             }
         } catch {
             isUpdating = false
@@ -328,7 +328,7 @@ final class UpdateService: ObservableObject {
     @discardableResult
     func updateApp(tag: String, revealIfNeeded: Bool) async throws -> URL? {
         let version = ComponentUpdater.appVersion(fromTag: tag)
-        statusMessage = "Downloading Jukto \(version)…"
+        statusMessage = L("Downloading Jukto {0}…", version)
         appDownloadProgress = 0
         defer { appDownloadProgress = nil }
         let onProgress: @Sendable (Double) -> Void = { f in
@@ -338,7 +338,7 @@ final class UpdateService: ObservableObject {
             do {
                 if let app = try await ComponentUpdater.downloadPatch(tag: tag, progress: onProgress) {
                     defer { try? FileManager.default.removeItem(at: app.deletingLastPathComponent()) }
-                    statusMessage = "Preparing Jukto \(version)…"
+                    statusMessage = L("Preparing Jukto {0}…", version)
                     appDownloadProgress = nil
                     try await AppInstaller.stage(app: app, version: version)
                     downloadedAppTag = tag
@@ -350,12 +350,12 @@ final class UpdateService: ObservableObject {
                 JuktoLog.record("update", "small update failed, downloading the full one: \(error.localizedDescription)")
             }
             appDownloadProgress = 0
-            statusMessage = "Downloading Jukto \(version)…"
+            statusMessage = L("Downloading Jukto {0}…", version)
         }
         let dmg = try await ComponentUpdater.downloadApp(tag: tag, progress: onProgress)
         downloadedAppTag = tag
         if AppInstaller.canReplaceItself {
-            statusMessage = "Preparing Jukto \(version)…"
+            statusMessage = L("Preparing Jukto {0}…", version)
             appDownloadProgress = nil
             do {
                 try await AppInstaller.stage(dmg: dmg, version: version)
@@ -397,7 +397,7 @@ final class UpdateService: ObservableObject {
         defer { isUpdating = false }
         do {
             try await updateApp(tag: tag, revealIfNeeded: false)
-            if let v = stagedAppVersion { ToastCenter.shared.show("Jukto \(v) is ready — it opens next time, or press Restart Now.", seconds: 4) }
+            if let v = stagedAppVersion { ToastCenter.shared.show(L("Jukto {0} is ready — it opens next time, or press Restart Now.", v), seconds: 4) }
         } catch {
             statusMessage = nil
             JuktoLog.record("update", "background update failed: \(error.localizedDescription)")
@@ -459,7 +459,7 @@ enum AppInstaller {
         try fm.createDirectory(at: mount, withIntermediateDirectories: true)
         let attach = try await runProcess("/usr/bin/hdiutil",
             ["attach", "-nobrowse", "-readonly", "-noautoopen", "-noverify", "-mountpoint", mount.path, dmg.path])
-        guard attach == 0 else { throw JuktoError.message("Couldn't open the downloaded disk image.") }
+        guard attach == 0 else { throw JuktoError.message(L("Couldn't open the downloaded disk image.")) }
         defer {
             Task.detached { _ = try? await runProcess("/usr/bin/hdiutil", ["detach", mount.path, "-force"]) }
         }
@@ -473,16 +473,16 @@ enum AppInstaller {
         guard let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")) as? [String: Any],
               info["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
               info["CFBundleShortVersionString"] as? String == version else {
-            throw JuktoError.message("The downloaded disk image doesn't contain the expected Jukto \(version).")
+            throw JuktoError.message(L("The downloaded disk image doesn't contain the expected Jukto {0}.", version))
         }
         guard try await runProcess("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path]) == 0 else {
-            throw JuktoError.message("The downloaded Jukto failed its signature check.")
+            throw JuktoError.message(L("The downloaded Jukto failed its signature check."))
         }
 
         try? fm.removeItem(at: stagedApp)
         guard try await runProcess("/usr/bin/ditto", [app.path, stagedApp.path]) == 0 else {
             try? fm.removeItem(at: stagedApp)
-            throw JuktoError.message("Couldn't copy the new Jukto.")
+            throw JuktoError.message(L("Couldn't copy the new Jukto."))
         }
         _ = try? await runProcess("/usr/bin/xattr", ["-dr", "com.apple.quarantine", stagedApp.path])
         installOnQuit(relaunch: false)

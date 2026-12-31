@@ -22,7 +22,7 @@ private struct QRTile: View {
                 Button {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(c, forType: .string)
-                    ToastCenter.shared.show("Copied to clipboard.", seconds: 1)
+                    ToastCenter.shared.show(L("Copied to clipboard."), seconds: 1)
                 } label: {
                     Text(c)
                         .font(.juktoMono(10.5))
@@ -50,7 +50,7 @@ struct AboutView: View {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
                 VStack(spacing: 4) {
                     Text(JuktoConstants.appName).font(.jukto(22, .semibold))
-                    Text("Version \(JuktoConstants.appVersion) (\(JuktoConstants.buildNumber)) · \(AppChecksum.variant)")
+                    Text(L("Version {0} ({1}) · {2}", JuktoConstants.appVersion, JuktoConstants.buildNumber, AppChecksum.variant))
                         .font(.jukto(12)).foregroundStyle(.secondary).textSelection(.enabled)
                 }
 
@@ -66,7 +66,7 @@ struct AboutView: View {
                     } label: {
                         HStack(spacing: 4) {
                             if updates.isChecking { ProgressView().controlSize(.mini) }
-                            Text("Check for Updates")
+                            Text(L("Check for Updates"))
                         }
                     }
                     .buttonStyle(PillButtonStyle())
@@ -78,20 +78,20 @@ struct AboutView: View {
                 if let p = updates.appDownloadProgress {
                     VStack(spacing: 4) {
                         ProgressView(value: p).frame(width: 220)
-                        Text("Downloading… \(Int((p * 100).rounded()))%").font(.juktoMono(11)).foregroundStyle(.secondary)
+                        Text(L("Downloading… {0}%", Int((p * 100).rounded()))).font(.juktoMono(11)).foregroundStyle(.secondary)
                     }
                 } else if let v = updates.stagedAppVersion {
-                    Button("Restart to Update to \(v)") { updates.restartToUpdate() }
+                    Button(L("Restart to Update to {0}", v)) { updates.restartToUpdate() }
                         .buttonStyle(PillButtonStyle(prominent: true))
                 } else if updates.appUpdateAvailable, let v = updates.latestAppVersion {
-                    Button("Update to Jukto \(v)") { Task { await updates.updateAll() } }
+                    Button(L("Update to Jukto {0}", v)) { Task { await updates.updateAll() } }
                         .buttonStyle(PillButtonStyle(prominent: true))
                         .disabled(updates.isUpdating)
                 }
 
                 Divider().padding(.horizontal, 20)
 
-                Text("If you'd like to say thank you :)")
+                Text(L("If you'd like to say thank you :)"))
                     .font(.jukto(15, .semibold))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -107,22 +107,22 @@ struct AboutView: View {
                     Button {
                         Task {
                             let sum = await Task.detached(priority: .utility) { try? AppChecksum.compute() }.value
-                            guard let sum else { ToastCenter.shared.show("Couldn't compute the SHA-256.", seconds: 2); return }
+                            guard let sum else { ToastCenter.shared.show(L("Couldn't compute the SHA-256."), seconds: 2); return }
                             checksum = sum
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(sum, forType: .string)
-                            ToastCenter.shared.show("SHA-256 copied to clipboard.", seconds: 2)
+                            ToastCenter.shared.show(L("SHA-256 copied to clipboard."), seconds: 2)
                         }
-                    } label: { Text("Show this app's SHA-256") }
+                    } label: { Text(L("Show this app's SHA-256")) }
                     .buttonStyle(.link)
-                    .help("The same value is in the release's in-app checksum file")
+                    .help(L("The same value is in the release's in-app checksum file"))
                     if let sum = checksum {
                         Text(sum).font(.juktoMono(10)).foregroundStyle(.secondary)
                             .textSelection(.enabled).multilineTextAlignment(.center)
                     }
-                    Button("Report a Problem…") { ReportWindow.show() }
+                    Button(L("Report a Problem…")) { ReportWindow.show() }
                         .buttonStyle(.link).font(.jukto(11))
-                    Link("Made by \(JuktoConstants.author)", destination: JuktoConstants.telegramURL)
+                    Link(L("Made by {0}", JuktoConstants.author), destination: JuktoConstants.telegramURL)
                         .font(.jukto(11))
                 }
             }

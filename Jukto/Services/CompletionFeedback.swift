@@ -22,7 +22,7 @@ enum CompletionFeedback {
         center.requestAuthorization(options: [.alert]) { granted, _ in
             guard granted else { return }
             let c = UNMutableNotificationContent()
-            c.title = "Download complete"
+            c.title = L("Download complete")
             c.body = title
             center.add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
         }

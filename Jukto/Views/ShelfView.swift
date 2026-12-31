@@ -8,7 +8,10 @@ struct ShelfView: View {
     var rows: Int
     var narrow: Bool
 
-    enum Tab: String, CaseIterable { case downloads = "Downloads", history = "History" }
+    enum Tab: CaseIterable {
+        case downloads, history
+        var title: String { self == .downloads ? L("Downloads") : L("History") }
+    }
     static let rowHeight: CGFloat = 52
 
     private var count: Int { tab == .downloads ? downloads.items.count : downloads.history.entries.count }
@@ -18,7 +21,7 @@ struct ShelfView: View {
             HStack(spacing: 18) {
                 ForEach(Tab.allCases, id: \.self) { t in
                     Button { tab = t } label: {
-                        Text(t.rawValue)
+                        Text(t.title)
                             .font(.jukto(13, .semibold))
                             .foregroundStyle(tab == t ? Color.juktoInk : Color.juktoSub)
                             .frame(height: 38)
@@ -32,14 +35,14 @@ struct ShelfView: View {
                 }
                 Spacer(minLength: 0)
                 if tab == .downloads, downloads.items.contains(where: { $0.status.isFinished }) {
-                    Button("Clear finished") { downloads.clearFinished() }.buttonStyle(QuietLink())
+                    Button(L("Clear finished")) { downloads.clearFinished() }.buttonStyle(QuietLink())
                 }
                 if tab == .history, !downloads.history.entries.isEmpty {
-                    Button("Clear history") { downloads.history.clear() }.buttonStyle(QuietLink())
+                    Button(L("Clear history")) { downloads.history.clear() }.buttonStyle(QuietLink())
                 }
             }
             if count == 0 {
-                Text(tab == .downloads ? "What you download appears here." : "Finished downloads are kept here.")
+                Text(tab == .downloads ? L("What you download appears here.") : L("Finished downloads are kept here."))
                     .font(.jukto(13, .medium)).foregroundStyle(Color.juktoSub)
                     .frame(maxWidth: .infinity, minHeight: 34, alignment: .topLeading)
             } else if rows > 0 {
@@ -124,7 +127,7 @@ struct DownloadRow: View {
                  mono: item.status.isActive || item.status == .completed, narrow: narrow) {
             switch item.status {
             case .failed(let why):
-                Text(why).font(.jukto(12.5, .medium)).foregroundStyle(Color.juktoCoral).lineLimit(narrow ? 1 : 2)
+                Text(Localization.shared.siteError(why)).font(.jukto(12.5, .medium)).foregroundStyle(Color.juktoCoral).lineLimit(narrow ? 1 : 2)
                     .frame(maxWidth: .infinity, alignment: .leading).help(why)
             case .cancelled: Color.clear.frame(height: 1)
             case .completed: GlassProgressBar(value: 1, tint: .juktoSuccess)
@@ -135,40 +138,40 @@ struct DownloadRow: View {
             switch item.status {
             case .queued, .downloading, .compressing:
                 Button { downloads.cancel(item) } label: { Image(systemName: "xmark") }
-                    .buttonStyle(IconButtonStyle()).help("Cancel").accessibilityLabel("Cancel")
+                    .buttonStyle(IconButtonStyle()).help(L("Cancel")).accessibilityLabel(L("Cancel"))
             case .completed:
                 Group {
                     if !narrow { linkButton }
                     Button { downloads.remove(item) } label: { Image(systemName: "xmark") }
-                        .buttonStyle(IconButtonStyle()).help("Remove from the list (the file stays)").accessibilityLabel("Remove from the list")
+                        .buttonStyle(IconButtonStyle()).help(L("Remove from the list (the file stays)")).accessibilityLabel(L("Remove from the list"))
                 }
                 .opacity(hovering ? 1 : 0)
                 if let url = item.outputURL {
                     Button { downloads.reveal(url) } label: { Image(systemName: "folder") }
-                        .buttonStyle(IconButtonStyle()).help("Show in Finder").accessibilityLabel("Show in Finder")
+                        .buttonStyle(IconButtonStyle()).help(L("Show in Finder")).accessibilityLabel(L("Show in Finder"))
                 }
             case .failed, .cancelled:
                 Button { downloads.remove(item) } label: { Image(systemName: "xmark") }
-                    .buttonStyle(IconButtonStyle()).help("Remove from the list").accessibilityLabel("Remove from the list")
+                    .buttonStyle(IconButtonStyle()).help(L("Remove from the list")).accessibilityLabel(L("Remove from the list"))
                 Button { downloads.retry(item) } label: { Image(systemName: "arrow.clockwise") }
-                    .buttonStyle(IconButtonStyle(tint: .juktoInk)).help("Try again").accessibilityLabel("Try again")
+                    .buttonStyle(IconButtonStyle(tint: .juktoInk)).help(L("Try again")).accessibilityLabel(L("Try again"))
             }
         }
         .onTapGesture(count: 2) { if let url = item.outputURL { NSWorkspace.shared.open(url) } }
         .contextMenu {
             if let url = item.outputURL {
-                Button("Open") { NSWorkspace.shared.open(url) }
-                Button("Show in Finder") { downloads.reveal(url) }
+                Button(L("Open")) { NSWorkspace.shared.open(url) }
+                Button(L("Show in Finder")) { downloads.reveal(url) }
                 Divider()
             }
-            Button("Open Its Page and Copy the Link") { downloads.openSource(item.metadata.originalURL) }
-            Button("Remove from the List") { downloads.remove(item) }
+            Button(L("Open Its Page and Copy the Link")) { downloads.openSource(item.metadata.originalURL) }
+            Button(L("Remove from the List")) { downloads.remove(item) }
         }
     }
 
     private var linkButton: some View {
         Button { downloads.openSource(item.metadata.originalURL) } label: { Image(systemName: "link") }
-            .buttonStyle(IconButtonStyle()).help("Open its page in the browser and copy the link").accessibilityLabel("Open its page")
+            .buttonStyle(IconButtonStyle()).help(L("Open its page in the browser and copy the link")).accessibilityLabel(L("Open its page"))
     }
 
     private var infoColor: Color {
@@ -180,21 +183,21 @@ struct DownloadRow: View {
 
     private var info: String {
         switch item.status {
-        case .queued: return "Waiting"
+        case .queued: return L("Waiting")
         case .downloading:
-            if item.progress >= 0.99 { return "Finishing" }
+            if item.progress >= 0.99 { return L("Finishing") }
             // percent (or, when the total is unknown, the size so far) · speed · time left: always something to show
             var parts: [String] = []
             if item.progress >= 0.005 { parts.append(String(format: "%.0f%%", item.progress * 100)) }
             else if !item.sizeText.isEmpty { parts.append(item.sizeText) }
             if !item.speed.isEmpty { parts.append(item.speed) }
-            if !item.eta.isEmpty { parts.append("\(item.eta) left") }
+            if !item.eta.isEmpty { parts.append(L("{0} left", item.eta)) }
             if !parts.isEmpty { return parts.joined(separator: " · ") }
-            return item.phaseNote ?? (item.options.clipRange != nil ? "Cutting the clip" : "Starting")
-        case .compressing: return String(format: "%@ · %.0f%%", item.phaseNote ?? "Working", item.progress * 100)
-        case .completed: return ["Saved", item.savedBytes.map { sizeText($0) }].compactMap { $0 }.joined(separator: " · ")
-        case .failed: return "Failed"
-        case .cancelled: return "Cancelled"
+            return item.phaseNote ?? (item.options.clipRange != nil ? L("Cutting the clip") : L("Starting"))
+        case .compressing: return String(format: "%@ · %.0f%%", item.phaseNote ?? L("Working"), item.progress * 100)
+        case .completed: return [L("Saved"), item.savedBytes.map { sizeText($0) }].compactMap { $0 }.joined(separator: " · ")
+        case .failed: return L("Failed")
+        case .cancelled: return L("Cancelled")
         }
     }
 }
@@ -207,22 +210,22 @@ struct HistoryRow: View {
 
     var body: some View {
         ShelfRow(cover: entry.thumbnail.flatMap(URL.init(string:)), title: entry.title,
-                 info: entry.date.formatted(date: .abbreviated, time: .shortened), mono: false, narrow: narrow) {
-            Text("\(entry.platform.displayName)  ·  \(entry.format.uppercased())" + (exists ? "" : "  ·  moved or deleted"))
+                 info: entry.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Localization.shared.language.locale)), mono: false, narrow: narrow) {
+            Text("\(entry.platform.displayName)  ·  \(entry.format.uppercased())" + (exists ? "" : "  ·  " + L("moved or deleted")))
                 .font(.jukto(12.5, .medium)).foregroundStyle(Color.juktoSub).lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } actions: { hovering in
             Group {
                 if !narrow, let src = entry.sourceURL.flatMap(URL.init(string:)) {
                     Button { downloads.openSource(src) } label: { Image(systemName: "link") }
-                        .buttonStyle(IconButtonStyle()).help("Open its page in the browser and copy the link").accessibilityLabel("Open its page")
+                        .buttonStyle(IconButtonStyle()).help(L("Open its page in the browser and copy the link")).accessibilityLabel(L("Open its page"))
                 }
                 Button { downloads.history.remove(entry) } label: { Image(systemName: "xmark") }
-                    .buttonStyle(IconButtonStyle()).help("Remove from the history (the file stays)").accessibilityLabel("Remove from the history")
+                    .buttonStyle(IconButtonStyle()).help(L("Remove from the history (the file stays)")).accessibilityLabel(L("Remove from the history"))
             }
             .opacity(hovering ? 1 : 0)
             Button { downloads.reveal(URL(fileURLWithPath: entry.path)) } label: { Image(systemName: "folder") }
-                .buttonStyle(IconButtonStyle()).help("Show in Finder").accessibilityLabel("Show in Finder")
+                .buttonStyle(IconButtonStyle()).help(L("Show in Finder")).accessibilityLabel(L("Show in Finder"))
                 .disabled(!exists).opacity(exists ? 1 : 0.3)
         }
         .onTapGesture(count: 2) { if exists { NSWorkspace.shared.open(URL(fileURLWithPath: entry.path)) } }
@@ -257,6 +260,7 @@ struct FooterView: View {
     @EnvironmentObject var main: MainViewModel
     @EnvironmentObject var updates: UpdateService
     @EnvironmentObject var monitor: ClipboardMonitor
+    @Environment(\.openSettings) private var openSettings
     var narrow: Bool
 
     var body: some View {
@@ -267,20 +271,20 @@ struct FooterView: View {
                     Text(main.saveDirectory.lastPathComponent).lineLimit(1).truncationMode(.middle)
                 }
             }
-            .help("Files are saved to \(main.saveDirectory.path). Click to choose another folder.")
+            .help(L("Files are saved to {0}. Click to choose another folder.", main.saveDirectory.path))
             if monitor.isRunning, !narrow {
-                Image(systemName: "doc.on.clipboard").foregroundStyle(Color.juktoSub).help("Watching the clipboard for links")
+                Image(systemName: "doc.on.clipboard").foregroundStyle(Color.juktoSub).help(L("Watching the clipboard for links"))
             }
             Spacer(minLength: 0)
             // Puts the Jukto browser extension into Chrome (Services/ChromeExtension.swift).
             Button { ChromeExtension.install() } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "puzzlepiece.extension")
-                    if !narrow { Text("Add to Chrome") }
+                    if !narrow { Text(L("Add to Chrome")) }
                 }
             }
-            .help("Install the Jukto button for videos in Chrome")
-            .accessibilityLabel("Add to Chrome")
+            .help(L("Install the Jukto button for videos in Chrome"))
+            .accessibilityLabel(L("Add to Chrome"))
             // The versions: a click checks for a newer one.
             Button { Task { await updates.check(silent: false) } } label: {
                 HStack(spacing: 5) {
@@ -289,13 +293,14 @@ struct FooterView: View {
                 }
             }
             .disabled(updates.isChecking || updates.isUpdating)
-            .help("Check for updates")
+            .help(L("Check for updates"))
             Button { Task { await updates.checkApp() } } label: { Text("Jukto \(JuktoConstants.appVersion)").font(.juktoMono(11)) }
                 .disabled(updates.isChecking || updates.isUpdating)
-                .help("Check GitHub for a newer Jukto")
+                .help(L("Check GitHub for a newer Jukto"))
             if !narrow {
-                Link(JuktoConstants.author, destination: JuktoConstants.telegramURL).help("Jukto on Telegram")
+                Link(JuktoConstants.author, destination: JuktoConstants.telegramURL).help(L("Jukto on Telegram"))
             }
+            LanguageSwitch(narrow: narrow)
             DayNightToggle()
         }
         .buttonStyle(FooterLink())
@@ -305,6 +310,7 @@ struct FooterView: View {
         .frame(height: 38)
         .background(Color.juktoPanel)
         .overlay(alignment: .top) { Color.juktoLine.frame(height: 1) }
+        .onAppear { if DesignPreview.scene == "settings" { openSettings() } }
     }
 }
 

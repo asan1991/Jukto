@@ -147,7 +147,7 @@ final class MainViewModel: ObservableObject {
     }
     /// The figure on the Download button.
     var downloadSize: String? {
-        if let mb = options.targetSizeMB, !options.isExtrasOnly { return "\(mb) MB" }
+        if let mb = options.targetSizeMB, !options.isExtrasOnly { return "\(mb) " + L("MB") }
         switch options.kind {
         case .video: return choice.flatMap(size(of:))?.text
         case .audio: return soundSize(original: options.isExtrasOnly)?.text
@@ -189,7 +189,7 @@ final class MainViewModel: ObservableObject {
     func analyze(userInitiated: Bool = false, fallback: VideoMetadata? = nil) {
         let trimmed = urlText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URLDetector.firstURL(in: trimmed) else {
-            errorMessage = "That doesn't look like a link."; return
+            errorMessage = L("That doesn't look like a link."); return
         }
         lastURL = url
         handedOver = false
@@ -200,7 +200,7 @@ final class MainViewModel: ObservableObject {
                 errorMessage = nil
                 captureRequest = CaptureRequest(url: url, choosing: true)
             } else {
-                errorMessage = "This link has no specific video. Press Analyze to open the page and choose one."
+                errorMessage = L("This link has no specific video. Press Analyze to open the page and choose one.")
             }
             return
         }
@@ -218,7 +218,7 @@ final class MainViewModel: ObservableObject {
                 if error is CancellationError {
                     // stopped from elsewhere: nothing to say
                 } else if case JuktoError.authRequired(let p, _) = error {
-                    self?.errorMessage = "Sign in to \(p.displayName) to continue."
+                    self?.errorMessage = L("Sign in to {0} to continue.", p.displayName)
                     AppState.shared.auth.requestLogin(p)
                     MainWindow.show()
                 } else if let fb = fallback, let self {
@@ -295,7 +295,7 @@ final class MainViewModel: ObservableObject {
     func chooseDirectory() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.canCreateDirectories = true
-        panel.directoryURL = saveDirectory; panel.prompt = "Choose"
+        panel.directoryURL = saveDirectory; panel.prompt = L("Choose")
         if panel.runModal() == .OK, let url = panel.url { saveDirectory = url }
     }
 }

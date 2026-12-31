@@ -355,7 +355,7 @@ enum FFmpegService {
             }
             try? FileManager.default.removeItem(at: tmp)
         }
-        throw JuktoError.message("Couldn't trim the video.")
+        throw JuktoError.message(L("Couldn't trim the video."))
     }
 
     static func duration(of url: URL) async -> Double? { await probe(url)?.formatDur }
@@ -400,7 +400,7 @@ enum FFmpegService {
         if handle.isCancelled { try? FileManager.default.removeItem(at: tmp); throw CancellationError() }
         guard code == 0 else {
             try? FileManager.default.removeItem(at: tmp)
-            throw JuktoError.message(errors.lastError ?? "ffmpeg exited with code \(code)")
+            throw JuktoError.message(errors.lastError ?? L("ffmpeg exited with code {0}", code))
         }
         _ = try FileManager.default.replaceItemAt(input, withItemAt: tmp)
         return input

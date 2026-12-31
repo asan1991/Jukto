@@ -152,37 +152,37 @@ struct JuktoApp: App {
         .defaultSize(width: 1000, height: 720)  // wide by default: every option fits on one line
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("About Jukto") { AboutWindow.show() }
+                Button(L("About Jukto")) { AboutWindow.show() }
             }
             CommandGroup(replacing: .help) {
-                Button("Report a Problem…") { ReportWindow.show() }
-                Button("Jukto on GitHub") { NSWorkspace.shared.open(JuktoConstants.githubURL) }
+                Button(L("Report a Problem…")) { ReportWindow.show() }
+                Button(L("Jukto on GitHub")) { NSWorkspace.shared.open(JuktoConstants.githubURL) }
             }
             CommandGroup(replacing: .newItem) {
-                Button("Paste & Analyze Link") { state.main.paste(analyze: true); MainWindow.show() }
+                Button(L("Paste & Analyze Link")) { state.main.paste(analyze: true); MainWindow.show() }
                     .keyboardShortcut("v", modifiers: [.command, .shift])
             }
             CommandGroup(after: .toolbar) {
-                Button("Increase Text Size") { JuktoZoom.zoomIn() }.keyboardShortcut("+", modifiers: .command)
-                Button("Decrease Text Size") { JuktoZoom.zoomOut() }.keyboardShortcut("-", modifiers: .command)
-                Button("Actual Text Size") { JuktoZoom.reset() }.keyboardShortcut("0", modifiers: .command)
+                Button(L("Increase Text Size")) { JuktoZoom.zoomIn() }.keyboardShortcut("+", modifiers: .command)
+                Button(L("Decrease Text Size")) { JuktoZoom.zoomOut() }.keyboardShortcut("-", modifiers: .command)
+                Button(L("Actual Text Size")) { JuktoZoom.reset() }.keyboardShortcut("0", modifiers: .command)
             }
             CommandGroup(after: .windowArrangement) {
-                Button("Snap to Left Half") { JuktoZoom.snap(.left) }.keyboardShortcut(.leftArrow, modifiers: [.control, .command])
-                Button("Snap to Right Half") { JuktoZoom.snap(.right) }.keyboardShortcut(.rightArrow, modifiers: [.control, .command])
-                Button("Fill Screen") { JuktoZoom.snap(.fill) }.keyboardShortcut(.upArrow, modifiers: [.control, .command])
-                Button("Center Window") { JuktoZoom.snap(.center) }.keyboardShortcut(.downArrow, modifiers: [.control, .command])
+                Button(L("Snap to Left Half")) { JuktoZoom.snap(.left) }.keyboardShortcut(.leftArrow, modifiers: [.control, .command])
+                Button(L("Snap to Right Half")) { JuktoZoom.snap(.right) }.keyboardShortcut(.rightArrow, modifiers: [.control, .command])
+                Button(L("Fill Screen")) { JuktoZoom.snap(.fill) }.keyboardShortcut(.upArrow, modifiers: [.control, .command])
+                Button(L("Center Window")) { JuktoZoom.snap(.center) }.keyboardShortcut(.downArrow, modifiers: [.control, .command])
             }
         }
 
-        Window("Report a Problem", id: ReportWindow.id) {
-            ReportProblemView().font(.jukto(13)).background { TranslucentWindowBackground(isMain: false) }
+        Window(L("Report a Problem"), id: ReportWindow.id) {
+            ReportProblemView().navigationTitle(L("Report a Problem")).font(.jukto(13)).background { TranslucentWindowBackground(isMain: false) }
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
 
-        Window("About Jukto", id: AboutWindow.id) {
-            AboutView().environmentObject(state.updates).font(.jukto(13)).background { TranslucentWindowBackground(isMain: false) }
+        Window(L("About Jukto"), id: AboutWindow.id) {
+            AboutView().environmentObject(state.updates).navigationTitle(L("About Jukto")).font(.jukto(13)).background { TranslucentWindowBackground(isMain: false) }
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)

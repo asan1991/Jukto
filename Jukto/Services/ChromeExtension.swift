@@ -14,7 +14,7 @@ enum ChromeExtension {
         case glass, light, tab
         var id: String { rawValue }
         var title: String {
-            switch self { case .glass: "Glass (dark)"; case .light: "Light"; case .tab: "Tab" }
+            switch self { case .glass: L("Glass (dark)"); case .light: L("Light"); case .tab: L("Tab") }
         }
     }
     static let lookKey = "chromeExtensionLook"
@@ -89,7 +89,7 @@ enum ChromeExtension {
             return
         }
         guard copy() else {
-            alert("Couldn't prepare the extension", "Jukto couldn't copy it to \(installFolder.path).")
+            alert(L("Couldn't prepare the extension"), L("Jukto couldn't copy it to {0}.", installFolder.path))
             return
         }
         NSPasteboard.general.clearContents()
@@ -98,23 +98,13 @@ enum ChromeExtension {
 
         guard let browser = browserURL else {
             NSWorkspace.shared.activateFileViewerSelecting([installFolder])
-            alert("Chrome isn't installed",
-                  "Install Google Chrome (or Brave, Edge, Arc, Vivaldi), then press Add to Chrome again. " +
-                  "The extension is ready in the folder shown in Finder.")
+            alert(L("Chrome isn't installed"),
+                  L("Install Google Chrome (or Brave, Edge, Arc, Vivaldi), then press Add to Chrome again. The extension is ready in the folder shown in Finder."))
             return
         }
         let name = FileManager.default.displayName(atPath: browser.path).replacingOccurrences(of: ".app", with: "")
-        let ok = alert("Add Jukto to \(name)",
-              """
-              Jukto will open \(name)'s Extensions page and show the "Jukto Chrome Extension" folder in Finder.
-
-              1. Turn on Developer mode (top right of the Extensions page).
-              2. Drag the folder from Finder onto the page — or press Load unpacked and choose it \
-              (its path is copied: press ⌘⇧G, then ⌘V).
-              3. The first time you use the Jukto button, allow \(name) to open Jukto.
-
-              A Jukto button then appears on every video that plays.
-              """, button: "Open \(name)", cancel: true)
+        let ok = alert(L("Add Jukto to {0}", name),
+              L("Jukto will open {0}'s Extensions page and show the \"Jukto Chrome Extension\" folder in Finder.\n\n1. Turn on Developer mode (top right of the Extensions page).\n2. Drag the folder from Finder onto the page — or press Load unpacked and choose it (its path is copied: press ⌘⇧G, then ⌘V).\n3. The first time you use the Jukto button, allow {0} to open Jukto.\n\nA Jukto button then appears on every video that plays.", name), button: L("Open {0}", name), cancel: true)
         guard ok else { return }
         let cfg = NSWorkspace.OpenConfiguration()
         cfg.activates = true
@@ -127,13 +117,13 @@ enum ChromeExtension {
     }
 
     @discardableResult
-    private static func alert(_ title: String, _ text: String, button: String = "OK", cancel: Bool = false) -> Bool {
+    private static func alert(_ title: String, _ text: String, button: String = L("OK"), cancel: Bool = false) -> Bool {
         let a = NSAlert()
         a.messageText = title
         a.informativeText = text
         a.icon = NSApp.applicationIconImage
         a.addButton(withTitle: button)
-        if cancel { a.addButton(withTitle: "Cancel") }
+        if cancel { a.addButton(withTitle: L("Cancel|dialog")) }
         NSApp.activate(ignoringOtherApps: true)
         return a.runModal() == .alertFirstButtonReturn
     }

@@ -33,7 +33,7 @@ enum RedditResolver {
         let thumb = (preview ?? post["thumbnail"] as? String).flatMap(URL.init(string:))
 
         return VideoMetadata(
-            title: (post["title"] as? String) ?? "Reddit video",
+            title: (post["title"] as? String) ?? L("Reddit video"),
             uploader: (post["author"] as? String).map { "u/\($0)" },
             duration: (rv["duration"] as? NSNumber)?.doubleValue,
             thumbnail: thumb,

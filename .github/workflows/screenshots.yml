@@ -3,7 +3,7 @@ name: Screenshots
 # Design branches: build Jukto and photograph its window in every state, dark and light (no network, sample video from docs/preview).
 on:
   push:
-    branches: ["design-*"]
+    branches: ["design-*", "claude/project-thread-fn2nz6"]
   workflow_dispatch:
 
 permissions:
@@ -43,10 +43,10 @@ jobs:
           defaults write $D autoDownloadUpdates -bool false
           defaults write $D dontOfferCrashReports -bool true
           defaults write $D widenedForFrameLayout -bool true
-          shot() {   # file, scene, appearance, window size, text size
+          shot() {   # file, scene, appearance, window size, text size, language
             rm -f "$HOME/Library/Application Support/Jukto/history.json"
             defaults delete $D "NSWindow Frame main" 2>/dev/null || true
-            defaults write $D appearance "$3"; defaults write $D textScale -float "${5:-1}"
+            defaults write $D appearance "$3"; defaults write $D textScale -float "${5:-1}"; defaults write $D language "${6:-en}"
             JUKTO_SIZE="$4" "$APP/Contents/MacOS/Jukto" -JuktoDesignPreview "$2" > "shots/$1.log" 2>&1 &
             PID=$!
             sleep 6
@@ -71,6 +71,20 @@ jobs:
           shot narrow-dark main dark 480x640
           shot half-light main light 720x800
           shot large-dark main dark 1300x900 1.3
+          for l in ru ky; do
+            shot $l-main-dark main dark 1000x720 1 $l
+            shot $l-quality-light quality light 1000x720 1 $l
+            shot $l-more-dark more dark 1000x720 1 $l
+            shot $l-extras-light extras light 1000x720 1 $l
+            shot $l-history-dark history dark 1000x720 1 $l
+            shot $l-error-light error light 1000x720 1 $l
+            shot $l-empty-dark empty dark 1000x720 1 $l
+            shot $l-narrow-dark main dark 480x640 1 $l
+            shot $l-half-light main light 720x800 1 $l
+          done
+          shot switch-dark switch dark 1000x720
+          shot ru-settings-dark settings dark 480x640 1 ru
+          shot ky-settings-light settings light 480x640 1 ky
           ls -la shots
           cat shots/*.log | sort | uniq -c | head -40
       - name: Publish the pictures on the design-shots branch

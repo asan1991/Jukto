@@ -55,7 +55,7 @@ extension VideoMetadata {
     /// Reads the `yt-dlp -J` answer. Lenient about everything but the outermost shape, so odd JSON can't break analysis.
     static func parse(_ data: Data, originalURL: URL, platform: Platform) throws -> VideoMetadata {
         guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-            throw JuktoError.message("Couldn't read video information.")
+            throw JuktoError.message(L("Couldn't read video information."))
         }
         // Carousels / playlists: use the first entry.
         let root = (obj["entries"] as? [Any])?.compactMap { $0 as? [String: Any] }.first ?? obj
@@ -64,7 +64,7 @@ extension VideoMetadata {
         let formats = (root["formats"] as? [[String: Any]]) ?? []
         let offer = MediaOffer(formats: formats, duration: duration)
         var md = VideoMetadata(
-            title: text("title") ?? "Untitled",
+            title: text("title") ?? L("Untitled"),
             uploader: (root["uploader"] as? String) ?? (root["channel"] as? String) ?? (obj["uploader"] as? String),
             duration: duration,
             thumbnail: text("thumbnail").flatMap(URL.init(string:)),
@@ -85,7 +85,7 @@ extension VideoMetadata {
         let videoLang = (root["language"] as? String)?.lowercased()
         func displayName(_ code: String, _ v: Any?) -> String {
             if let n = (v as? [[String: Any]])?.compactMap({ $0["name"] as? String }).first, !n.isEmpty { return n }
-            return Locale.current.localizedString(forIdentifier: code) ?? code
+            return Localization.shared.language.locale.localizedString(forIdentifier: code) ?? code
         }
 
         var tracks: [SubtitleTrack] = []
@@ -101,7 +101,7 @@ extension VideoMetadata {
             var autoTracks: [SubtitleTrack] = []
             for (code, v) in auto {
                 let isOriginal = code.hasSuffix("-orig") || (videoLang != nil && code.lowercased() == videoLang)
-                if isOriginal { autoTracks.append(SubtitleTrack(code: code, name: displayName(code, v) + " (auto)", isAuto: true)) }
+                if isOriginal { autoTracks.append(SubtitleTrack(code: code, name: L("{0} (auto)", displayName(code, v)), isAuto: true)) }
             }
             autoTracks.sort { $0.name < $1.name }
             tracks += autoTracks
