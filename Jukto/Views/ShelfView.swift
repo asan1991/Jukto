@@ -80,6 +80,7 @@ private struct ShelfRow<Middle: View, Actions: View>: View {
     let info: String
     var infoColor: Color = .juktoSub
     var mono = true
+    var infoWidth: CGFloat = 264
     var narrow: Bool
     @ViewBuilder var middle: () -> Middle
     @ViewBuilder var actions: (_ hovering: Bool) -> Actions
@@ -99,7 +100,7 @@ private struct ShelfRow<Middle: View, Actions: View>: View {
             } else {
                 name.frame(minWidth: 160, idealWidth: 300, maxWidth: 300, alignment: .leading)
                 middle().frame(maxWidth: .infinity)
-                details.minimumScaleFactor(0.85).frame(width: 264, alignment: .trailing)
+                details.minimumScaleFactor(0.85).frame(width: infoWidth, alignment: .trailing)
             }
             // the same width in every row, so the bars line up
             HStack(spacing: 0) { actions(hovering) }.frame(width: narrow ? 68 : 102, alignment: .trailing)
@@ -210,7 +211,7 @@ struct HistoryRow: View {
 
     var body: some View {
         ShelfRow(cover: entry.thumbnail.flatMap(URL.init(string:)), title: entry.title,
-                 info: entry.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Localization.shared.language.locale)), mono: false, narrow: narrow) {
+                 info: entry.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Localization.shared.language.locale)), mono: false, infoWidth: 180, narrow: narrow) {
             Text("\(entry.platform.displayName)  ·  \(entry.format.uppercased())" + (exists ? "" : "  ·  " + L("moved or deleted")))
                 .font(.jukto(12.5, .medium)).foregroundStyle(Color.juktoSub).lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -161,7 +161,7 @@ struct QualityPanel: View {
     }
 
     private func list<C: View>(@ViewBuilder _ rows: () -> C) -> some View {
-        VStack(spacing: 2) { rows() }.padding(8).frame(width: 340)
+        VStack(spacing: 2) { rows() }.padding(8).frame(width: Localization.shared.language == .english ? 340 : 400)   // "converted for QuickTime" is longer
     }
 
     @ViewBuilder private var videoRows: some View {

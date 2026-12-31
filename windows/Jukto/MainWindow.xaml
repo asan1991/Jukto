@@ -171,7 +171,7 @@
                 <TextBlock x:Name="Middle" Grid.Column="2" Grid.RowSpan="2" Text="{Binding Details, Mode=OneWay}" FontSize="12.5" FontWeight="Medium"
                            Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                 <TextBlock x:Name="Info" Grid.Column="3" Grid.RowSpan="2" Text="{Binding When, Mode=OneWay}" FontSize="12.5" FontWeight="Medium"
-                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" Width="226" TextAlignment="Right"/>
+                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="14,0,0,0" Width="180" TextAlignment="Right"/>
                 <!-- the same width in every row, so the bars line up -->
                 <Grid x:Name="Actions" Grid.Column="4" Grid.RowSpan="2" Width="108" Margin="8,0,-10,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">

@@ -188,7 +188,7 @@ struct JuktoApp: App {
         .defaultPosition(.center)
 
         Settings {
-            SettingsView()
+            SettingsView().navigationTitle(L("Jukto Settings"))
                 .environmentObject(state.updates)
                 .environmentObject(state.auth)
                 .font(.jukto(13))
