@@ -1,0 +1,5 @@
+click at 27: _NSThemeCloseWidget
+click at 200: AppKitTextField
+click at 240: AppKitTextField
+click at 442: NSHostingView<ModifiedContent<AnyView, RootModifier>>
+window 480 x 640, close button at (20.0, 26.0, 14.0, 16.0)
